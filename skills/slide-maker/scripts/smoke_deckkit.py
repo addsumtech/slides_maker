@@ -58,6 +58,9 @@ def raises(name, fn):                       # a guard that SHOULD reject bad inp
 
 s = S()
 ok("box (hex colours)", lambda: dk.box(s, 0, 0, 3, 1, fill="C0362C", line="333333"))     # unified colour API
+ok("text (hex and tuple colours)", lambda: [dk.text(s, 0, 1, 3, 1, [[("x", 14, c, False, False)]])
+                                             for c in ("C0362C", "#C0362C", (192, 54, 44))])
+raises("text rejects a colour it cannot read", lambda: dk.text(s, 0, 1, 3, 1, [[("x", 14, (1.5, 2, 3), False, False)]]))
 ok("text", lambda: dk.text(s, 0, 2, 4, 1, [[("hi", 18, C("222222"), True, False)]]))
 ok("title_bar/footer", lambda: (dk.title_bar(s, "T", kicker="k"), dk.footer(s, "tag", 1)))
 ok("columns/rows", lambda: (dk.columns(3, slide=s), dk.rows(2, slide=s)))

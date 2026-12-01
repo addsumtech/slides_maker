@@ -1235,7 +1235,11 @@ def set_font(run, size, color, bold=False, italic=False, font=None, ea=None):
     run.font.size = Pt(size)
     run.font.bold = bold
     run.font.italic = italic
-    run.font.color.rgb = color
+    rgb = _as_rgb(color)                  # RGBColor, 'RRGGBB' or (r, g, b)
+    if not isinstance(rgb, RGBColor):
+        raise ValueError("text colour {!r}: pass an RGBColor, 'RRGGBB' hex or an (r, g, b) tuple of 0-255 "
+                         "ints".format(color))
+    run.font.color.rgb = rgb
     eaf = ea or EAFONT                     # also tag CJK font when set (mixed CN/EN stays correct)
     if eaf:
         _apply_ea(run, _ea_for_text(eaf, getattr(run, "text", "")))   # a face that cannot draw the script yields

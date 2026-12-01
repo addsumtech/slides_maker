@@ -18,6 +18,8 @@ section is a distilled summary — the full notes live on the
   body sizes, title alignment and weight, background), and stretches the master and layouts to the canvas. The slides
   are not touched: renders of the example and visual-language sample decks are pixel-identical before and after.
   Decks opened from a template keep their own theme.
+- `text()` / `set_font()` take a colour as an RGBColor, `'RRGGBB'` hex or an `(r, g, b)` tuple, like `box()`; anything
+  else is refused with a message that says what a colour can be (a tuple used to fail as "assigned value must be type RGBColor").
 
 **Every genre's playbook audited against its sources, and detail floors for all genres.**
 - Each playbook rule now traces to a named source, is corrected where the source said otherwise (investor deck size by

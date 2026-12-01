@@ -63,8 +63,8 @@ CALL-SHAPE CONTRACTS (the ones that have actually gone wrong):
     later check happily agrees with.
         h = dk.measure_text([(cmd, False)], w, 12, font=dk.MONO)                 # measure IN MONO
         dk.text(s, x, y, w, h, [[(cmd, 12, dk.DEEP, False, False, dk.MONO)]])    # place
-  · colours passed to set_font / box(line=) / anything typed RGBColor must BE RGBColor, not "RRGGBB".
-    box(fill=) and box(grad=) do accept a hex string. When unsure, wrap: RGBColor.from_string(h).
+  · text runs / set_font and box(fill=, grad=) take an RGBColor, "RRGGBB" or (r, g, b). box(line=) and
+    anything else typed RGBColor must BE RGBColor. When unsure, wrap: RGBColor.from_string(h).
   · picture(slide, PATH, x, y, w, h, fit=…) takes the path SECOND — before the geometry, unlike
     every other placing helper. Passing it after w/h raises a `stat: path should be string … not
     float`, which reads as a broken file rather than a swapped argument.
