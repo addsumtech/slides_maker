@@ -23,7 +23,7 @@ section is a distilled summary — the full notes live on the
   successful write; `directions.json` is kept at the deck root; a `fast` round under auto with majors open runs
   one more round automatically; detail-floor sizes are canvas-relative; the generic example uses `slide_background`.
 - Second round from the two test builds and a user review: `CUT_UNIT` (a declared bleed that slices one unit of a
-  repeated row is overflow, not bleed); grouped author-year markers `(A, 2019; B, 2020)` / `（A；B）` are parsed;
+  repeated row is overflow, not bleed); grouped author-year markers `(A, 2019; B, 2020)` are parsed, in ASCII or full-width punctuation;
   reference lines keep "et al." for Latin-script works in a Chinese deck (GB/T 7714) and add no full stop after
   `?`/`!`; `reference_page` heading follows `y`, takes `w=`, uses the body face for CJK and measures rows with
   `measure_text`; `HEADLINE_CROWDED` picks the largest FONT, not the tallest block (`_max_font_pt` never existed);
@@ -52,8 +52,8 @@ section is a distilled summary — the full notes live on the
   and automatically when `deck_gates.py picks --set purpose=…` records it, so every runtime plans from it.
 - Five new genres: student presentation, client proposal, investor pitch, training/onboarding, all-hands/keynote.
   Teaching gains a *check for understanding* section and an age-band question; work status gains *risks*;
-  the pitch gains *proof* and *next step*. Everyday wording now binds in English and Chinese (课堂汇报, 融资路演,
-  年会, 新员工培训, client proposal, sales pitch …), where before it bound nothing and went unchecked.
+  the pitch gains *proof* and *next step*. Everyday wording now binds in English and Chinese (class presentation, fundraising
+  roadshow, annual meeting, new-hire training, client proposal, sales pitch …), where before it bound nothing and went unchecked.
 - New components `check_question` (choose, answer revealed on the next click) and `prompt_card`
   (try · predict · discuss · think-pair-share), themed by whatever direction the deck uses.
 
@@ -133,7 +133,7 @@ sheets, each pair shown in both orders. Two briefs, one run each: a direction, n
 - **The art director's Design plan is a file the gate re-reads** (`scripts/design_plan_record.py`): it must carry
   `agents/slide-design.md`'s Output sections and its self-verify checks, and records whether a dispatched art
   director wrote it. On a host that can dispatch subagents, the art director and the critic are subagents.
-- **Balanced density (图文均衡) by default**, also for a delegated pick; a density waiver now counts only when the
+- **Balanced density by default**, also for a delegated pick; a density waiver now counts only when the
   user chose text-heavy.
 - **A visual language is a vocabulary, not the deck's layouts**: stock page functions for the standard pages, the
   signature, densest and key-data pages composed for the content.
@@ -144,7 +144,7 @@ sheets, each pair shown in both orders. Two briefs, one run each: a direction, n
 - **The user sees the run.** The first full render opens the contact sheet on a desktop session (not CI, not SSH;
   `SLIDE_MAKER_NO_OPEN=1` turns it off), and the commands that mark each stage print one line to tell the user.
 - **Numbers.** `source_check.py` reads the Codex evidence record, accepts a derived figure in the slide's own unit
-  (万元) and treats month labels as dates; `--write-rows` records the unambiguous rows.
+  (e.g. ten-thousands of yuan) and treats month labels as dates; `--write-rows` records the unambiguous rows.
 - **Brand step from a website** (#8): offers `easybrandkit@0.4.0` (pinned) and runs it only on a yes.
 - **For maintainers:** `scripts/design_benchmark.py` (advisory design numbers) and `scripts/design_bench/`
   (gallery content as test material, blind side-by-side sheets). README: the twelve example decks are back.
