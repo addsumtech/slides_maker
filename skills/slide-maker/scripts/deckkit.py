@@ -8049,7 +8049,246 @@ def blank_deck(w_in=10.0, h_in=5.625):
     set_theme(None)   # a new deck starts with no visual language; vl.use() sets one (an earlier deck's must not leak)
     prs = Presentation()
     prs.slide_width = Inches(w_in); prs.slide_height = Inches(h_in)
+    save = prs.save
+
+    def _save(file):
+        _deck_theme(prs)
+        return save(file)
+    prs.save = _save      # a build script's plain `prs.save(OUT)` writes the deck's own theme first
     return prs
+
+
+_STOCK_SLD = (9144000, 6858000)       # python-pptx's built-in master: 4:3, 10 x 7.5 in
+_DECK_THEME_NAME = "slide-maker deck"
+
+
+def _deck_theme(prs):
+    """Write the look the slides already have into the parts PowerPoint uses for anything NEW.
+
+    MEASURED (2026-12-01): a from-scratch deck shipped on python-pptx's stock Office theme — Calibri,
+    Office-blue accent1, a 4:3 master whose body placeholder ends 6.7 in down a 5.625 in page — while
+    every slide carried hard RGB and per-run faces. So in PowerPoint "New Slide" came out Calibri on
+    Office blue with the body running off the page, an inserted chart or shape took the Office
+    palette, and Design > Variants recoloured nothing. The user hand-edits the deck after delivery;
+    that is where it showed.
+
+    This reads the built slides and writes: the theme colours (dk1/lt1 = ink/ground, dk2/lt2,
+    accent1-6 = the deck's saturated colours by use), the heading and body faces (East Asian too),
+    the master's title/body sizes and title alignment, and — once, on the stock master — the master
+    and layout geometry stretched from 4:3 to this canvas. The slides themselves are not touched, and
+    a slide that inherits the master background keeps its colour: the theme's ground is then the
+    colour those slides show now, so the render does not change.
+    """
+    from collections import Counter
+    from pptx.opc.constants import RELATIONSHIP_TYPE as RT
+    from lxml import etree
+    master = prs.slide_masters[0]
+    tpart = master.part.part_related_by(RT.THEME)
+    theme = parse_xml(tpart.blob)
+    cs = theme.find(".//" + qn("a:clrScheme"))
+    mroot = master._element
+
+    def _slot_hex(name):
+        el = cs.find(qn("a:" + name))
+        c = el[0] if el is not None and len(el) else None
+        if c is None:
+            return None
+        return (c.get("val") if c.tag == qn("a:srgbClr") else c.get("lastClr"))
+
+    def _master_bg():                                   # the colour an inheriting slide shows now
+        bg = mroot.find(qn("p:cSld") + "/" + qn("p:bg"))
+        if bg is None:
+            return "FFFFFF"
+        c = bg.find(".//" + qn("a:srgbClr"))
+        if c is not None:
+            return c.get("val")
+        sc = bg.find(".//" + qn("a:schemeClr"))
+        if sc is None:
+            return "FFFFFF"
+        cm = mroot.find(qn("p:clrMap"))
+        slot = cm.get(sc.get("val"), sc.get("val")) if cm is not None else sc.get("val")
+        return _slot_hex(slot) or "FFFFFF"
+
+    W, H = int(prs.slide_width), int(prs.slide_height)
+    first = theme.get("name") != _DECK_THEME_NAME
+    if first:                                           # stock 4:3 master/layouts -> this canvas, once
+        sx, sy = W / _STOCK_SLD[0], H / _STOCK_SLD[1]
+        for part_el in [mroot] + [l._element for l in master.slide_layouts]:
+            for xf in part_el.iter(qn("a:xfrm")):
+                for tag, kx, ky in (("a:off", "x", "y"), ("a:ext", "cx", "cy")):
+                    e = xf.find(qn(tag))
+                    if e is not None:
+                        e.set(kx, str(int(round(int(e.get(kx)) * sx))))
+                        e.set(ky, str(int(round(int(e.get(ky)) * sy))))
+            if part_el is not mroot:                    # layouts inherit the master's (measured) sizes
+                for e in part_el.iter(qn("a:defRPr")):
+                    e.attrib.pop("sz", None)
+    inherited = _master_bg()
+
+    faces, eas, inks, sizes = Counter(), Counter(), Counter(), Counter()
+    head_faces, head_eas, head_algn, head_sz, head_bold = Counter(), Counter(), Counter(), [], 0
+    grounds, colour_w, n_inherit = Counter(), Counter(), 0
+    area_all = float(W) * H
+    for slide in prs.slides:
+        root = slide._element
+        bg = root.find(qn("p:cSld") + "/" + qn("p:bg"))
+        if bg is None:
+            # an opaque full-canvas rectangle at the bottom of the stack hides the master background
+            sp0 = next((k for k in root.find(qn("p:cSld") + "/" + qn("p:spTree"))
+                        if k.tag in (qn("p:sp"), qn("p:pic"), qn("p:grpSp"), qn("p:graphicFrame"),
+                                     qn("p:cxnSp"))), None)
+            off = sp0.find(qn("p:spPr") + "/" + qn("a:xfrm") + "/" + qn("a:off")) if sp0 is not None else None
+            ext = sp0.find(qn("p:spPr") + "/" + qn("a:xfrm") + "/" + qn("a:ext")) if sp0 is not None else None
+            f = sp0.find(qn("p:spPr") + "/" + qn("a:solidFill") + "/" + qn("a:srgbClr")) if sp0 is not None else None
+            geom = sp0.find(qn("p:spPr") + "/" + qn("a:prstGeom")) if sp0 is not None else None
+            if (f is not None and len(f) == 0 and off is not None and ext is not None
+                    and geom is not None and geom.get("prst") == "rect"
+                    and int(off.get("x")) <= 0 and int(off.get("y")) <= 0
+                    and int(off.get("x")) + int(ext.get("cx")) >= W and int(off.get("y")) + int(ext.get("cy")) >= H):
+                grounds[f.get("val")] += 1
+            else:
+                n_inherit += 1
+        else:
+            c = bg.find(".//" + qn("a:srgbClr"))
+            blip = bg.find(".//" + qn("a:blip"))
+            if c is not None:
+                grounds[c.get("val")] += 1
+            elif blip is not None:                      # a texture/photo ground: its mean colour
+                try:
+                    import io
+                    from PIL import Image
+                    im = Image.open(io.BytesIO(slide.part.related_part(blip.get(qn("r:embed"))).blob))
+                    px = im.convert("RGB").resize((1, 1), Image.BOX).getpixel((0, 0))
+                    grounds["%02X%02X%02X" % px] += 1
+                except Exception:               # noqa: BLE001 — an unreadable image leaves the ground unvoted
+                    pass
+        best = None
+        for r in root.iter(qn("a:r")):
+            if any(sp.find(qn("p:nvSpPr") + "/" + qn("p:cNvPr")).get("name") == A11Y_TITLE_TAG
+                   for sp in r.iterancestors(qn("p:sp"))):
+                continue
+            t = "".join(x.text or "" for x in r.iter(qn("a:t"))).strip()
+            rpr = r.find(qn("a:rPr"))
+            if not t or rpr is None:
+                continue
+            n, lat, ea = len(t), rpr.find(qn("a:latin")), rpr.find(qn("a:ea"))
+            fill = rpr.find(qn("a:solidFill") + "/" + qn("a:srgbClr"))
+            if lat is not None and not lat.get("typeface", "+").startswith("+"):
+                faces[lat.get("typeface")] += n
+            cjk = _has_cjk(t)
+            if cjk and ea is not None and not ea.get("typeface", "+").startswith("+"):
+                eas[ea.get("typeface")] += n
+            if fill is not None:
+                inks[fill.get("val")] += n
+                colour_w[fill.get("val")] += n
+            if rpr.get("sz"):
+                sz = int(rpr.get("sz"))
+                sizes[sz] += n
+                if best is None or sz > best[0]:
+                    ppr = r.getparent().find(qn("a:pPr"))
+                    best = (sz, lat, ea if cjk else None, (ppr.get("algn") if ppr is not None else None) or "l",
+                            rpr.get("b") in ("1", "true"))
+        if best is not None:
+            head_sz.append(best[0]); head_algn[best[3]] += 1; head_bold += best[4]
+            if best[1] is not None and not best[1].get("typeface", "+").startswith("+"):
+                head_faces[best[1].get("typeface")] += 1
+            if best[2] is not None and not best[2].get("typeface", "+").startswith("+"):
+                head_eas[best[2].get("typeface")] += 1
+        for sp in root.iter(qn("p:sp")):
+            f = sp.find(qn("p:spPr") + "/" + qn("a:solidFill") + "/" + qn("a:srgbClr"))
+            ext = sp.find(qn("p:spPr") + "/" + qn("a:xfrm") + "/" + qn("a:ext"))
+            if f is None or ext is None:
+                continue
+            a = int(ext.get("cx")) * int(ext.get("cy"))
+            if a < 0.95 * area_all:                     # a full-canvas backdrop is a ground, not an accent
+                colour_w[f.get("val")] += a / 914400.0 ** 2 * 40     # ~40 characters' weight per in²
+
+    if not sizes and not grounds:                       # nothing built yet: geometry only
+        theme.set("name", _DECK_THEME_NAME)
+        tpart._blob = _serialize_part(theme)
+        return
+
+    def top(cnt):
+        return sorted(cnt.items(), key=lambda kv: (-kv[1], kv[0]))[0][0] if cnt else None
+
+    def rgb(h):
+        return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+    def mix(a, b, t):
+        return "%02X%02X%02X" % tuple(int(round(x + (y - x) * t)) for x, y in zip(rgb(a), rgb(b)))
+
+    ground = inherited if n_inherit else (top(grounds) or inherited)
+    ink = next((h for h, _ in sorted(inks.items(), key=lambda kv: (-kv[1], kv[0]))
+                if contrast_ratio(h, ground) >= 4.5), None)
+    dark = contrast_ratio(ground, "000000") < contrast_ratio(ground, "FFFFFF")
+    ink = ink or ("F2F2F2" if dark else "111111")
+
+    import colorsys
+    accents, neutrals = [], []
+    for h, _w in sorted(colour_w.items(), key=lambda kv: (-kv[1], kv[0])):
+        if h in (ground, ink):
+            continue
+        _hh, s, v = colorsys.rgb_to_hsv(*[x / 255.0 for x in rgb(h)])
+        pool = accents if (s >= 0.25 and v >= 0.25) else neutrals
+        if all(max(abs(x - y) for x, y in zip(rgb(h), rgb(k))) > 24 for k in accents + neutrals):
+            pool.append(h)
+    accents = (accents + neutrals + [mix(ink, ground, t) for t in (0.35, 0.55, 0.75, 0.2, 0.45, 0.65)])[:6]
+
+    bg1, tx1 = ground, ink
+    bg2, tx2 = mix(ground, ink, 0.08), mix(ink, ground, 0.3)
+    slots = ({"dk1": bg1, "lt1": tx1, "dk2": bg2, "lt2": tx2} if dark
+             else {"dk1": tx1, "lt1": bg1, "dk2": tx2, "lt2": bg2})
+    slots.update({"accent%d" % (i + 1): a for i, a in enumerate(accents)})
+    cs.set("name", _DECK_THEME_NAME)
+    for name, hx in slots.items():
+        el = cs.find(qn("a:" + name))
+        for ch in list(el):
+            el.remove(ch)
+        etree.SubElement(el, qn("a:srgbClr")).set("val", hx)
+
+    fs = theme.find(".//" + qn("a:fontScheme"))
+    fs.set("name", _DECK_THEME_NAME)
+    body_face, body_ea = top(faces), top(eas)
+    for tag, face, ea in (("a:majorFont", top(head_faces) or body_face, top(head_eas) or body_ea),
+                          ("a:minorFont", body_face, body_ea)):
+        fe = fs.find(qn(tag))
+        if face:
+            fe.find(qn("a:latin")).set("typeface", face)
+        if ea:
+            fe.find(qn("a:ea")).set("typeface", ea)
+            for sf in fe.findall(qn("a:font")):
+                if sf.get("script") in ("Hans", "Hant"):
+                    sf.set("typeface", ea)
+    theme.set("name", _DECK_THEME_NAME)
+    tpart._blob = _serialize_part(theme)
+
+    cm = mroot.find(qn("p:clrMap"))
+    for k, v in ((("bg1", "dk1"), ("tx1", "lt1"), ("bg2", "dk2"), ("tx2", "lt2")) if dark
+                 else (("bg1", "lt1"), ("tx1", "dk1"), ("bg2", "lt2"), ("tx2", "dk2"))):
+        cm.set(k, v)
+    bg = mroot.find(qn("p:cSld") + "/" + qn("p:bg"))
+    if bg is None or bg.find(qn("p:bgPr")) is None:     # a background painted on the master stays
+        if bg is not None:
+            bg.getparent().remove(bg)
+        mroot.find(qn("p:cSld")).insert(0, parse_xml(
+            '<p:bg %s><p:bgRef idx="1001"><a:schemeClr val="bg1"/></p:bgRef></p:bg>' % nsdecls("p", "a")))
+
+    tx = mroot.find(qn("p:txStyles"))
+    body_sz = top(sizes)
+    title_sz = sorted(head_sz)[len(head_sz) // 2] if head_sz else None
+    if title_sz and body_sz:            # a display numeral is no title: keep it 1.25-3x the body
+        title_sz = int(round(min(max(title_sz, body_sz * 1.25), body_sz * 3) / 100.0)) * 100
+    t1 = tx.find(qn("p:titleStyle") + "/" + qn("a:lvl1pPr"))
+    t1.set("algn", top(head_algn) or "l")
+    if title_sz:
+        t1.find(qn("a:defRPr")).set("sz", str(title_sz))
+    t1.find(qn("a:defRPr")).set("b", "1" if head_bold * 2 > len(head_sz) else "0")
+    if body_sz:
+        for i in range(1, 10):
+            lv = tx.find(qn("p:bodyStyle") + "/" + qn("a:lvl%dpPr" % i))
+            if lv is not None and lv.find(qn("a:defRPr")) is not None:
+                f = 1.0 if i == 1 else (0.9 if i == 2 else 0.8)
+                lv.find(qn("a:defRPr")).set("sz", str(int(round(body_sz * f / 100.0)) * 100))
 
 
 def slide_background(slide, color):

@@ -1628,6 +1628,13 @@ jobs:
           grep -qE "\\] ok$" /tmp/a11y_title.log || {
             echo "::error::test_a11y_title did not run to completion"; exit 1; }
 
+      - name: A blank deck saves with its own theme and master (New Slide matches the deck)
+        run: |
+          set -o pipefail
+          python tests/test_deck_theme.py | tee /tmp/deck_theme.log
+          grep -qE "\\] ok$" /tmp/deck_theme.log || {
+            echo "::error::test_deck_theme did not run to completion"; exit 1; }
+
       - name: Codex gate — a user-named look records design.direction branch user-named
         run: |
           set -o pipefail

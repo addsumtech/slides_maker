@@ -9,6 +9,16 @@ section is a distilled summary — the full notes live on the
 
 ## [Unreleased]
 
+**A from-scratch deck saves with its own theme and master (New Slide in PowerPoint matches the deck).**
+- It used to ship on python-pptx's stock Office theme
+  (Calibri, Office-blue accent) with a 4:3 master, so in PowerPoint a New Slide came out Calibri on Office blue with
+  its body placeholder running off a 16:9 page, an inserted chart or shape took the Office palette, and Design >
+  Variants recoloured nothing. Saving a `blank_deck()` deck now writes the look the slides already have into the
+  theme (ground and ink, six accents by use, heading and body faces including East Asian) and the master (title and
+  body sizes, title alignment and weight, background), and stretches the master and layouts to the canvas. The slides
+  are not touched: renders of the example and visual-language sample decks are pixel-identical before and after.
+  Decks opened from a template keep their own theme.
+
 **Every genre's playbook audited against its sources, and detail floors for all genres.**
 - Each playbook rule now traces to a named source, is corrected where the source said otherwise (investor deck size by
   use; Sequoia vs Kawasaki attribution; builds used sparingly in a research talk; the all-hands "wow" moment optional;
