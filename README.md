@@ -23,6 +23,10 @@ slide-maker is an open-source AI skill for creating editable presentations. It r
 
 Choose a built-in template or bring a reference deck. Confirm the outline and design before the build, then view the rendered slides and choose the level of independent review.
 
+https://github.com/user-attachments/assets/79a52453-a6ec-45ea-ad15-a83cb2759320
+
+<p align="center"><sub>▶ <a href="https://slides.addsum.top/?lang=en#intro">Watch it in HD on slides.addsum.top</a> · Made with <a href="https://github.com/addsumtech/topic-to-video"><strong>topic-to-video</strong></a>, our open-source skill that turns any topic or deck into a narrated video</sub></p>
+
 <p align="center">
   <a href="https://slides.addsum.top/?lang=en#intro"><strong>Intro video</strong></a> ·
   <a href="#template-library"><strong>Templates</strong></a> ·
