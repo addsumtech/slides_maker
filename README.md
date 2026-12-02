@@ -14,7 +14,7 @@
 
 <p align="center">
   <a href="https://clawhub.ai/dong845/skills/slide-maker"><img alt="ClawHub" src="docs/badges/clawhub.svg"></a>
-  <!-- vl:vl-badge --><a href="https://slides.addsum.top/#languages"><img alt="Templates: 30" src="https://img.shields.io/badge/templates-30-c2410c"></a><!-- /vl -->
+  <!-- vl:vl-badge --><a href="https://slides.addsum.top/?lang=en#languages"><img alt="Templates: 30" src="https://img.shields.io/badge/templates-30-c2410c"></a><!-- /vl -->
 </p>
 
 <p align="center"><sub>Free and open source, built by <a href="https://addsum.top/"><strong>Addsum</strong></a></sub></p>
@@ -24,7 +24,7 @@ slide-maker is an open-source AI skill for creating editable presentations. It r
 Choose a built-in template or bring a reference deck. Confirm the outline and design before the build, then view the rendered slides and choose the level of independent review.
 
 <p align="center">
-  <a href="https://slides.addsum.top/#intro"><strong>Intro video</strong></a> ·
+  <a href="https://slides.addsum.top/?lang=en#intro"><strong>Intro video</strong></a> ·
   <a href="#template-library"><strong>Templates</strong></a> ·
   <a href="#example-decks"><strong>Examples</strong></a> ·
   <a href="#features-and-deliverables"><strong>Features</strong></a> ·
@@ -66,78 +66,78 @@ Twelve selected styles are shown below. Select “Preview all pages” beneath a
     <td align="center" width="33%">
       <picture><img src="skills/slide-maker/assets/vl/samples/editorial.jpg" alt="editorial template sample pages"></picture><br/>
       <sub><strong>Editorial magazine</strong><br/>Photo layouts<br/>
-      <a href="https://slides.addsum.top/#vl-editorial">Preview all pages</a></sub>
+      <a href="https://slides.addsum.top/?lang=en#vl-editorial">Preview all pages</a></sub>
     </td>
     <td align="center" width="33%">
       <picture><img src="skills/slide-maker/assets/vl/samples/poster.jpg" alt="poster template sample pages"></picture><br/>
       <sub><strong>Type poster</strong><br/>launch, manifesto, opinion<br/>
-      <a href="https://slides.addsum.top/#vl-poster">Preview all pages</a></sub>
+      <a href="https://slides.addsum.top/?lang=en#vl-poster">Preview all pages</a></sub>
     </td>
     <td align="center" width="33%">
       <picture><img src="skills/slide-maker/assets/vl/samples/ink.jpg" alt="ink template sample pages"></picture><br/>
       <sub><strong>Ink wash</strong><br/>culture, history, craft<br/>
-      <a href="https://slides.addsum.top/#vl-ink">Preview all pages</a></sub>
+      <a href="https://slides.addsum.top/?lang=en#vl-ink">Preview all pages</a></sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="33%">
       <picture><img src="skills/slide-maker/assets/vl/samples/comic.jpg" alt="comic template sample pages"></picture><br/>
       <sub><strong>Comic panels</strong><br/>storytelling, user journey, explainer<br/>
-      <a href="https://slides.addsum.top/#vl-comic">Preview all pages</a></sub>
+      <a href="https://slides.addsum.top/?lang=en#vl-comic">Preview all pages</a></sub>
     </td>
     <td align="center" width="33%">
       <picture><img src="skills/slide-maker/assets/vl/samples/vinyl.jpg" alt="vinyl template sample pages"></picture><br/>
       <sub><strong>Vinyl record</strong><br/>music, podcast, culture<br/>
-      <a href="https://slides.addsum.top/#vl-vinyl">Preview all pages</a></sub>
+      <a href="https://slides.addsum.top/?lang=en#vl-vinyl">Preview all pages</a></sub>
     </td>
     <td align="center" width="33%">
       <picture><img src="skills/slide-maker/assets/vl/samples/stainedglass.jpg" alt="stainedglass template sample pages"></picture><br/>
       <sub><strong>Stained glass</strong><br/>heritage, culture, celebrations<br/>
-      <a href="https://slides.addsum.top/#vl-stainedglass">Preview all pages</a></sub>
+      <a href="https://slides.addsum.top/?lang=en#vl-stainedglass">Preview all pages</a></sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="33%">
       <picture><img src="skills/slide-maker/assets/vl/samples/wayfinding.jpg" alt="wayfinding template sample pages"></picture><br/>
       <sub><strong>Wayfinding</strong><br/>roadmap, process, onboarding<br/>
-      <a href="https://slides.addsum.top/#vl-wayfinding">Preview all pages</a></sub>
+      <a href="https://slides.addsum.top/?lang=en#vl-wayfinding">Preview all pages</a></sub>
     </td>
     <td align="center" width="33%">
       <picture><img src="skills/slide-maker/assets/vl/samples/chalkboard.jpg" alt="chalkboard template sample pages"></picture><br/>
       <sub><strong>Chalkboard</strong><br/>lesson, class, training<br/>
-      <a href="https://slides.addsum.top/#vl-chalkboard">Preview all pages</a></sub>
+      <a href="https://slides.addsum.top/?lang=en#vl-chalkboard">Preview all pages</a></sub>
     </td>
     <td align="center" width="33%">
       <picture><img src="skills/slide-maker/assets/vl/samples/recipe.jpg" alt="recipe template sample pages"></picture><br/>
       <sub><strong>Recipe card</strong><br/>food, cooking, recipes<br/>
-      <a href="https://slides.addsum.top/#vl-recipe">Preview all pages</a></sub>
+      <a href="https://slides.addsum.top/?lang=en#vl-recipe">Preview all pages</a></sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="33%">
       <picture><img src="skills/slide-maker/assets/vl/samples/circuit.jpg" alt="circuit template sample pages"></picture><br/>
       <sub><strong>Circuit board</strong><br/>hardware, IoT, embedded systems<br/>
-      <a href="https://slides.addsum.top/#vl-circuit">Preview all pages</a></sub>
+      <a href="https://slides.addsum.top/?lang=en#vl-circuit">Preview all pages</a></sub>
     </td>
     <td align="center" width="33%">
       <picture><img src="skills/slide-maker/assets/vl/samples/storybook.jpg" alt="storybook template sample pages"></picture><br/>
       <sub><strong>Watercolour storybook</strong><br/>Illustrated storytelling<br/>
-      <a href="https://slides.addsum.top/#vl-storybook">Preview all pages</a></sub>
+      <a href="https://slides.addsum.top/?lang=en#vl-storybook">Preview all pages</a></sub>
     </td>
     <td align="center" width="33%">
       <picture><img src="skills/slide-maker/assets/vl/samples/scoreboard.jpg" alt="scoreboard template sample pages"></picture><br/>
       <sub><strong>Scoreboard</strong><br/>sports, competition, team results<br/>
-      <a href="https://slides.addsum.top/#vl-scoreboard">Preview all pages</a></sub>
+      <a href="https://slides.addsum.top/?lang=en#vl-scoreboard">Preview all pages</a></sub>
     </td>
   </tr>
 </table>
 <!-- /vl -->
 
-<p align="center"><a href="https://slides.addsum.top/#languages"><strong>Browse all <!-- vl:count-all -->thirty<!-- /vl --> templates</strong></a></p>
+<p align="center"><a href="https://slides.addsum.top/?lang=en#languages"><strong>Browse all <!-- vl:count-all -->thirty<!-- /vl --> templates</strong></a></p>
 
 ### Using a template
 
-Choose a style in the [online library](https://slides.addsum.top/#languages), copy its prompt and paste it into the AI assistant where you installed slide-maker. Add your material, audience and slide count. For example:
+Choose a style in the [online library](https://slides.addsum.top/?lang=en#languages), copy its prompt and paste it into the AI assistant where you installed slide-maker. Add your material, audience and slide count. For example:
 
 ```text
 Use slide-maker with the Herbarium (herbarium) template and its light palette.
