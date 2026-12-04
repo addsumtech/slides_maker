@@ -9,6 +9,8 @@ section is a distilled summary — the full notes live on the
 
 ## [Unreleased]
 
+## [6.4.0] — 2026-12-04
+
 **Russian, Arabic, Hindi, Thai and more: language tags read from every major script, a complex-script font, right-to-left paragraphs.**
 - The language tag is now read for Russian / Ukrainian, Arabic / Persian / Urdu, Hebrew, Hindi, Thai, Greek,
   Vietnamese and German too.
