@@ -123,12 +123,56 @@ check("JA_IN_CHINESE_FACE" not in codes(deck(["营收同比增长百分之四十
 dk.EAFONT = None
 
 # 7. the interview asks in seven languages, the same four axes in each
-check(set(dg.INTERVIEW_QUESTIONS) == {"en", "zh", "ja", "ko", "es", "pt", "fr"}, "interview languages")
+check(set(dg.INTERVIEW_QUESTIONS) == {"en", "zh", "ja", "ko", "es", "pt", "fr", "ru", "ar"}, "interview languages")
 check(all([a for a, _ in q] == list(dg.INTERVIEW_AXES) for q in dg.INTERVIEW_QUESTIONS.values()),
       "every language asks the four axes in order")
 out = subprocess.run([sys.executable, str(ROOT / "scripts" / "deck_gates.py"), "interview", str(td / "iv"), "--lang",
                       "ja", "--ask"], capture_output=True, text=True).stdout
 check("スライドは何語にしますか" in out, "--lang ja prints the Japanese questions")
+
+# 8. more scripts are read: Cyrillic, Arabic, Hebrew, Devanagari, Thai, Greek; Vietnamese and German among Latin
+for text, want in (("До открытия нужно около шести месяцев подготовки и набора персонала", "ru-RU"),
+                   ("До відкриття потрібно близько шести місяців підготовки і навчання персоналу", "uk-UA"),
+                   ("نتوقع نحو ستة أشهر من التحضير قبل الافتتاح", "ar-SA"),
+                   ("ما پیش‌بینی می‌کنیم که آماده‌سازی شش ماه طول بکشد و گروه", "fa-IR"),
+                   ("אנחנו צופים כשישה חודשי הכנה לפני הפתיחה", "he-IL"),
+                   ("खुलने से पहले लगभग छह महीने की तैयारी चाहिए", "hi-IN"),
+                   ("เราคาดว่าจะใช้เวลาเตรียมการประมาณหกเดือนก่อนเปิดร้าน", "th-TH"),
+                   ("Αναμένουμε περίπου έξι μήνες προετοιμασίας πριν από το άνοιγμα", "el-GR"),
+                   ("Chúng tôi dự kiến cần khoảng sáu tháng chuẩn bị trước khi khai trương", "vi-VN"),
+                   ("Bis zur Eröffnung rechnen wir mit etwa sechs Monaten und die Vorbereitung ist nicht fertig, aber wir "
+                    "sind auf dem Weg", "de-DE"),
+                   ("The loss uses α and β with the learning rate η; this is the setting we use for our runs and the "
+                    "results are stable", "en-US")):
+    check(dk._detect_lang(text) == want, "detect {!r}: {} != {}".format(text[:30], dk._detect_lang(text), want))
+
+# 9. an Arabic deck: right-to-left paragraphs, right-aligned, bullet markers on the right; a left-to-right line stays
+AR = "نتوقع نحو ستة أشهر من التحضير قبل الافتتاح"
+dk.CSFONT = "Geeza Pro"
+ar = deck([AR, "Q3 revenue grew in every region we serve"])
+dk.bullet(ar.slides[0], 0.8, 3.0, 6.0, [("الموقع", " يمر المسافرون دون انقطاع")])
+p = td / "ar.pptx"; ar.save(str(p)); got, sl = langs(p)
+paras = re.findall(r"<a:p>(.*?)</a:p>", sl, re.S)
+rtl = [x for x in paras if 'rtl="1"' in x]
+check(set(got) == {"ar-SA"}, "an Arabic deck is tagged ar-SA: {}".format(got))
+check(len(rtl) == 2 and all('algn="r"' in x for x in rtl), "the Arabic lines read right to left, right-aligned")
+check(not any('rtl="1"' in x for x in paras if "Q3 revenue" in x), "a Latin line in it stays left to right")
+q = Presentation(str(p)); shp = list(q.slides[0].shapes)
+mk, tx = shp[-2], shp[-1]                                      # the bullet's marker, then its text
+check(mk.left > tx.left + tx.width - 914400 * 0.2, "an Arabic bullet's marker sits at the right of its text")
+check('<a:cs typeface="Geeza Pro"/>' in sl, "CSFONT reaches the runs as <a:cs>")
+check('script="Arab" typeface="Geeza Pro"' in zipfile.ZipFile(str(p)).read("ppt/theme/theme1.xml").decode(),
+      "the theme's Arabic slot is the deck's complex-script face")
+check("CS_NO_FONT" not in codes(ar), "an Arabic deck with CSFONT is not named")
+dk.CSFONT = None
+check("CS_NO_FONT" in codes(deck([AR])), "Arabic with no complex-script face is named")
+check("CS_NO_FONT" not in codes(deck(["До открытия нужно около шести месяцев"])), "Cyrillic needs no complex-script face")
+
+# 10. a left-to-right bullet is unchanged
+lt = dk.blank_deck(13.333, 7.5); s = dk.add_slide(lt)
+dk.bullet(s, 0.8, 1.0, 6.0, [("Lead", " the rest of the line")])
+m2, t2 = list(s.shapes)
+check(abs(m2.left - 914400 * 0.8) < 10 and t2.left > m2.left, "a left-to-right bullet keeps its marker on the left")
 
 print("\n".join("FAIL " + f for f in fails) if fails else "", end="")
 print("[test_deck_language] {}".format("FAILED: {} problem(s)".format(len(fails)) if fails else "ok"))

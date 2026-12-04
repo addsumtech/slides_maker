@@ -100,7 +100,7 @@ be reconstructed post-hoc at the delivery gate.
        --set language=中文 --set density=balanced --set length="medium 9-15" --set goal=inform
    ```
 
-   `--lang en|zh|ja|ko|es|pt|fr` prints them in the USER's language (SKILL.md says to ask in it and then shows only English; this carries seven). Running it with no `--set` lists what is still unanswered and exits 1, so it doubles as the pre-flight. These four — plus `.mode` and `.record` — `length` was required here first, one axis at a time, and the same failure then moved to LANGUAGE: a real build never asked it and no gate noticed. The list is shared with `render_deck --gate-check` (`deck_gates.INTERVIEW_AXES`), so the two paths cannot disagree about what an interview answers.
+   `--lang en|zh|ja|ko|es|pt|fr|ru|ar` prints them in the USER's language (SKILL.md says to ask in it and then shows only English; this carries nine). Running it with no `--set` lists what is still unanswered and exits 1, so it doubles as the pre-flight. These four — plus `.mode` and `.record` — `length` was required here first, one axis at a time, and the same failure then moved to LANGUAGE: a real build never asked it and no gate noticed. The list is shared with `render_deck --gate-check` (`deck_gates.INTERVIEW_AXES`), so the two paths cannot disagree about what an interview answers.
 
 0. **Ask the whole interview, in plain text, before anything else.** This runbook used to begin at
    Step 2, which left the impression that the interview is the part a bridged runtime can compress.

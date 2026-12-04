@@ -1635,7 +1635,7 @@ jobs:
           grep -qE "\\] ok$" /tmp/deck_theme.log || {
             echo "::error::test_deck_theme did not run to completion"; exit 1; }
 
-      - name: A deck saves tagged with its language (French spacing, Japanese face, interview in seven languages)
+      - name: A deck saves tagged with its language (French spacing, Japanese face, complex-script font, right-to-left, interview)
         run: |
           set -o pipefail
           python tests/test_deck_language.py | tee /tmp/deck_language.log

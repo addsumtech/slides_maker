@@ -707,7 +707,7 @@ def _selftest():
 # The interview's questions, carried as DATA so a runtime with no choice UI has something to print
 # rather than something to remember. Written per language because SKILL.md says "ask in the
 # USER's language" and then shows only English — an instruction whose example contradicts it is one
-# a hurried reader follows in English. Japanese, Korean, Spanish, Portuguese and French since 2026-12-04;
+# a hurried reader follows in English. Japanese, Korean, Spanish, Portuguese, French, Russian and Arabic since 2026-12-04;
 # any other language falls back to English, to be asked in the user's language.
 INTERVIEW_QUESTIONS = {
     "en": [
@@ -765,6 +765,22 @@ INTERVIEW_QUESTIONS = {
         ("length", "Combien de diapositives — court ~5-8, moyen ~9-15, long 16+ ? (Pour une présentation orale, "
                    "donnez-moi la durée et je confirme le nombre.)"),
         ("goal", "Que doit faire cette présentation — informer, appuyer une décision, ou pousser à l'action ?"),
+    ],
+    "ru": [
+        ("language", "На каком языке делать слайды — русский, English или двуязычно?"),
+        ("density", "Сколько текста на пункт — упор на визуал (фраза, главное несёт картинка), сбалансированно (одно "
+                    "предложение + визуал) или больше текста (2–3 предложения, читается без докладчика)?"),
+        ("length", "Сколько слайдов — коротко ~5–8, средне ~9–15, длинно 16+? (Если это выступление, назовите время, "
+                   "и я подтвержу количество.)"),
+        ("goal", "Что должна сделать эта презентация — проинформировать, помочь принять решение или побудить к действию?"),
+    ],
+    "ar": [
+        ("language", "بأي لغة تكون الشرائح — العربية، English، أم ثنائية اللغة؟"),
+        ("density", "كم من النص لكل نقطة — بصري (عبارة قصيرة والصورة تحمل الفكرة)، متوازن (جملة واحدة مع عنصر بصري)، "
+                    "أم نص أكثر (جملتان أو ثلاث، تُقرأ دون مقدّم)؟"),
+        ("length", "كم عدد الشرائح — قصير 5–8، متوسط 9–15، طويل 16+؟ (إن كان العرض سيُلقى، أخبرني بالمدة المتاحة "
+                   "وسأؤكد العدد.)"),
+        ("goal", "ما الذي يجب أن يحققه هذا العرض — الإعلام، أم دعم قرار، أم الدفع نحو إجراء؟"),
     ],
 }
 

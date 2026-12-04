@@ -474,7 +474,7 @@ def main():
             _argv = [str(SCRIPTS / "deck_gates.py") if x.endswith("deck_gates.py") else x
                      for x in _argv]
             _argv = [str(_tmp) if x == "<deck-dir>" else x for x in _argv]
-            _argv = ["zh" if x == "<en|zh|ja|ko|es|pt|fr>" else x for x in _argv]
+            _argv = ["zh" if x == "<en|zh|ja|ko|es|pt|fr|ru|ar>" else x for x in _argv]
             _run = subprocess.run([sys.executable] + _argv, capture_output=True, text=True)
             check("...and it RUNS as written ({}…)".format(" ".join(_argv[1:3])),
                   _run.returncode in (0, 1) and "error:" not in _run.stderr,

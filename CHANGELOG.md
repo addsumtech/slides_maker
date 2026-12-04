@@ -9,6 +9,18 @@ section is a distilled summary — the full notes live on the
 
 ## [Unreleased]
 
+**Russian, Arabic, Hindi, Thai and more: language tags read from every major script, a complex-script font, right-to-left paragraphs.**
+- The language tag is now read for Russian / Ukrainian, Arabic / Persian / Urdu, Hebrew, Hindi, Thai, Greek,
+  Vietnamese and German too.
+- `deckkit.CSFONT` sets the font for Arabic, Hebrew, Devanagari and Thai text (`<a:cs>` on every run, and the theme's
+  script slots); new lint warning `CS_NO_FONT` names the face when such text has none. Measured: a Hindi deck's title
+  and body came out in two different designs from the renderer's fallback.
+- Arabic and Hebrew paragraphs save right to left (`rtl="1"`, right-aligned where they were left), and `bullet()`
+  puts the marker on the right for them. Before, an Arabic paragraph was left-aligned with its full stop at the start
+  of the line. The layout itself (accent rules, chart and table order) is not mirrored.
+- `deck_gates.py interview --lang ru|ar`.
+- English and Chinese decks are unchanged byte for byte.
+
 **Languages beyond English and Chinese: the deck's language tag, French spacing, Japanese faces, a seven-language interview.**
 - A deck saves with its language on every run (`lang="fr-FR"`, `"ja-JP"` …), read from its text (Chinese, Japanese,
   Korean, French, Spanish, Portuguese) or set with `deckkit.LANG`. Every run used to inherit `en-US` from the stock

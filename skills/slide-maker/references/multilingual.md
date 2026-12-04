@@ -12,7 +12,8 @@ all handle non-Latin text. The deck won't break. The things that make it look *g
 - Write like a human — kill the "AI taste" in the copy (voice; most acute in 中文)
 - Equations & figures
 - The deck's language tag, and French spacing
-- Right-to-left scripts (Arabic / Hebrew) — limited
+- Arabic, Hebrew, Hindi, Thai — set the complex-script font
+- Right-to-left scripts (Arabic / Hebrew) — paragraphs yes, layout no
 - Verify
 
 ## One language, consistently (the default)
@@ -324,17 +325,33 @@ fast-paced world / it's worth noting", reflexive triadic lists, em-dash overuse 
 
 ## The deck's language tag, and French spacing
 Every run is saved with the deck's language (`lang="fr-FR"`, `"ja-JP"` …), which is what PowerPoint spell-checks
-in — without it a French deck is proofed as English. It is read from the slides' text at save (Chinese, Japanese,
-Korean, French, Spanish, Portuguese; Spanish is tagged es-ES and Portuguese pt-BR). For any other language, or a
-regional variant, set it before saving: `deckkit.LANG = "de-DE"` / `"pt-PT"` / `"es-MX"`. An English deck is left
-as it was. A French deck also gets a non-breaking space before `; : ! ? »` and after `«` (where the text already
-has a space), so the mark never starts a line.
+in — without it a French deck is proofed as English. It is read from the slides' text at save: Chinese, Japanese,
+Korean, Russian / Ukrainian, Arabic / Persian / Urdu, Hebrew, Hindi, Thai, Greek, Vietnamese, French, Spanish
+(es-ES), Portuguese (pt-BR) and German. For any other language, or a regional variant, set it before saving:
+`deckkit.LANG = "it-IT"` / `"pt-PT"` / `"es-MX"`. An English deck is left as it was. A French deck also gets a
+non-breaking space before `; : ! ? »` and after `«` (where the text already has a space), so the mark never starts a
+line.
 
-## Right-to-left scripts (Arabic / Hebrew) — limited
-deckkit lays out left-to-right and doesn't handle RTL reordering or right alignment of
-flow. You can set an Arabic/Hebrew font, but bidi layout, RTL bullet/indent direction,
-and mirrored chrome are **not** supported well — treat RTL as a known limitation, flag it
-to the user, and keep such decks very simple (or build RTL-critical slides by hand).
+## Arabic, Hebrew, Hindi, Thai — set the complex-script font
+The Latin face has none of these scripts, so without a face of their own each machine picks a fallback — a Hindi
+title and body came out in two different designs. Set it like `EAFONT`:
+
+```python
+deckkit.CSFONT = "Geeza Pro"   # Arabic (Arial on Windows, Noto Sans Arabic on Linux)
+# Hebrew "Arial Hebrew" · Hindi "Kohinoor Devanagari" (Nirmala UI) · Thai "Thonburi" (Leelawadee UI)
+```
+
+Every run then carries `<a:cs>`; a face that cannot draw the run's script yields to that script's face. The theme's
+script slots take it too. `lint_layout` warns **`CS_NO_FONT`** for such text with no face, naming it. Line counts in
+these scripts are measured in the Latin face and come out about one line high per paragraph (two for Thai), so
+boxes err roomy, never overflow.
+
+## Right-to-left scripts (Arabic / Hebrew) — paragraphs yes, layout no
+At save, every paragraph that reads right to left (more Arabic/Hebrew letters than Latin) gets `rtl="1"` and right
+alignment where it was left; `bullet()` puts its marker on the right for such an item. So text, bullets and table
+cells read correctly. The **layout is not mirrored**: a title's accent rule, a chart's axis and category order, a
+table's column order and any left-anchored decoration stay where a left-to-right deck puts them. For an
+RTL-critical deck, place those by hand (or right-anchor them) and check the render.
 
 ## Verify
 The critic already flags tofu/missing glyphs — so render and **look**: every glyph is a

@@ -421,6 +421,10 @@ EAFONT  = None            # East-Asian font for CJK text (e.g. "Hiragino Sans GB
 LANG    = None            # the deck's language tag ("fr-FR", "ja-JP", "pt-BR" …), written on every run at save so
                           # PowerPoint spell-checks in it. None: read from the slides' own text (Chinese, Japanese,
                           # Korean, French, Spanish, Portuguese; anything else stays en-US — set LANG for it).
+CSFONT  = None            # complex-script font for Arabic / Hebrew / Hindi (Devanagari) / Thai text (e.g. "Geeza Pro"):
+                          # every run then carries an <a:cs> typeface, so PowerPoint and LibreOffice draw those scripts
+                          # in THIS face instead of a per-machine fallback. A face that cannot draw the run's script
+                          # yields to that script's face (CS_FACES). See references/multilingual.md.
 DISPLAY = None            # optional DISPLAY/title font (Latin) — when set, title_bar uses it for
                           # the title so headings get their own face vs the FONT body. Falls back
 
@@ -1009,6 +1013,107 @@ def script_of(text):
     return None
 
 
+# Complex-script faces per script and platform. The "win" faces are Microsoft's documented defaults (unverified here).
+CS_FACES = {"arab": {"mac": "Geeza Pro", "win": "Arial"}, "hebr": {"mac": "Arial Hebrew", "win": "Arial"},
+            "deva": {"mac": "Kohinoor Devanagari", "win": "Nirmala UI"},
+            "thai": {"mac": "Thonburi", "win": "Leelawadee UI"}}
+CS_LINUX = {"arab": "Noto Sans Arabic", "hebr": "Noto Sans Hebrew", "deva": "Noto Sans Devanagari",
+            "thai": "Noto Sans Thai"}
+_CS_RANGES = (("arab", "\u0600", "\u06ff"), ("arab", "\u0750", "\u077f"), ("arab", "\ufb50", "\ufdff"),
+              ("arab", "\ufe70", "\ufeff"), ("hebr", "\u0590", "\u05ff"), ("deva", "\u0900", "\u097f"),
+              ("thai", "\u0e00", "\u0e7f"))
+_CS_NAMES = {"arab": "Arabic", "hebr": "Hebrew", "deva": "Devanagari", "thai": "Thai"}
+
+
+def cs_script_of(text):
+    """'arab' / 'hebr' / 'deva' / 'thai' — the complex script most of `text`'s characters are in, else None."""
+    n = {}
+    for c in text or "":
+        for scr, a, b in _CS_RANGES:
+            if a <= c <= b:
+                n[scr] = n.get(scr, 0) + 1
+                break
+    return max(n, key=n.get) if n else None
+
+
+def _is_rtl(text):
+    """True when a paragraph reads right to left: more Arabic/Hebrew letters than Latin ones."""
+    rtl = sum(1 for c in text or "" if "\u0590" <= c <= "\u08ff" or "\ufb1d" <= c <= "\ufeff")
+    lat = sum(1 for c in text or "" if c.isalpha() and c < "\u0250")
+    return rtl >= 2 and rtl > lat
+
+
+def _cs_face_for(scr, serif=False):
+    plat = "mac" if _sys_rg.platform == "darwin" else ("win" if _sys_rg.platform.startswith("win") else "linux")
+    return CS_LINUX[scr] if plat == "linux" else CS_FACES[scr][plat]
+
+
+def _cs_for_text(face, text):
+    """The complex-script face to set on a run: `face`, unless it is installed here and cannot draw the run's
+    script — then that script's face for this platform."""
+    scr = cs_script_of(text)
+    if not face or scr is None:
+        return face
+    chars = "".join(c for c in text if cs_script_of(c) == scr)
+    if _face_covers(face, chars) is not False:
+        return face
+    alt = _cs_face_for(scr)
+    return alt if _face_covers(alt, chars) is not False else face
+
+
+def _apply_cs(run, typeface):
+    """Set the run's `<a:cs>` typeface, in its schema position (after latin/ea, before sym/hlink/rtl/extLst)."""
+    rPr = run._r.get_or_add_rPr()
+    cs = rPr.find(qn("a:cs"))
+    if cs is None:
+        cs = rPr.makeelement(qn("a:cs"), {})
+        nxt = next((rPr.find(qn(t)) for t in ("a:sym", "a:hlinkClick", "a:hlinkMouseOver", "a:rtl", "a:extLst")
+                    if rPr.find(qn(t)) is not None), None)
+        if nxt is not None:
+            nxt.addprevious(cs)
+        else:
+            rPr.append(cs)
+    cs.set("typeface", typeface)
+
+
+def _inherited_cs(r_el):
+    """The complex-script typeface this `<a:r>` renders with: its own, its paragraph's, its shape's level style."""
+    def face(rpr):
+        cs = rpr.find(qn("a:cs")) if rpr is not None else None
+        return (cs.get("typeface") or None) if cs is not None else None
+    f = face(r_el.find(qn("a:rPr")))
+    para = r_el.getparent()
+    if f or para is None:
+        return f
+    pPr = para.find(qn("a:pPr"))
+    f = face(pPr.find(qn("a:defRPr")) if pPr is not None else None)
+    if f:
+        return f
+    lvl = int(pPr.get("lvl") or 0) if pPr is not None else 0
+    body = para.getparent()
+    lst = body.find(qn("a:lstStyle")) if body is not None else None
+    lp = lst.find(qn("a:lvl%dpPr" % (lvl + 1))) if lst is not None else None
+    return face(lp.find(qn("a:defRPr")) if lp is not None else None)
+
+
+def _deck_rtl(prs):
+    """Give every paragraph that reads right to left (Arabic, Hebrew) its direction at save: `rtl="1"`, and right
+    alignment where it was left (the default). MEASURED 2026-12-04: an Arabic deck saved every paragraph left to
+    right — left-aligned, its sentence-final full stop drawn at the START of the line. A left-to-right deck is not
+    touched; the layout itself (marker side aside — bullet() mirrors its own) is not mirrored."""
+    for sl in prs.slides:
+        for para in sl.shapes._spTree.iter(qn("a:p")):
+            if not _is_rtl("".join(t.text or "" for t in para.iter(qn("a:t")))):
+                continue
+            pPr = para.find(qn("a:pPr"))
+            if pPr is None:
+                pPr = para.makeelement(qn("a:pPr"), {})
+                para.insert(0, pPr)
+            pPr.set("rtl", "1")
+            if pPr.get("algn") in (None, "l"):
+                pPr.set("algn", "r")
+
+
 _CMAP_CACHE = {}
 
 
@@ -1246,6 +1351,8 @@ def set_font(run, size, color, bold=False, italic=False, font=None, ea=None):
     eaf = ea or EAFONT                     # also tag CJK font when set (mixed CN/EN stays correct)
     if eaf:
         _apply_ea(run, _ea_for_text(eaf, getattr(run, "text", "")))   # a face that cannot draw the script yields
+    if CSFONT:
+        _apply_cs(run, _cs_for_text(CSFONT, getattr(run, "text", "")))
 
 
 CJK_LS = 1.12             # default line_spacing (OOXML spcPct — a multiple of SINGLE spacing,
@@ -6622,8 +6729,9 @@ def bullet(slide, x, y, w, items, size=17, gap=0.26, marker=BLUE, lead_c=DEEP, b
     cy = y
     line_h = size / 72.0 * 1.12              # line height in inches, scaled to font size
     for lead, rest in items:
-        box(slide, x, cy + 0.07, 0.09, 0.09, fill=marker)
-        text(slide, x + 0.22, cy - 0.02, w - 0.22, 0.6,
+        rtl = _is_rtl(str(lead) + str(rest))              # Arabic / Hebrew: the marker leads from the right
+        box(slide, x + w - 0.09 if rtl else x, cy + 0.07, 0.09, 0.09, fill=marker)
+        text(slide, x if rtl else x + 0.22, cy - 0.02, w - 0.22, 0.6,
              [[(lead, size, lead_c, True, False), (rest, size, body_c, False, False)]],
              space_after=0, line_spacing=1.02)
         # MEASURED line count (real glyph metrics; bold lead measured bold) so the marker
@@ -8011,8 +8119,9 @@ def open_template(path):
 
     def _save(file):
         _deck_lang(prs)
+        _deck_rtl(prs)
         return save(file)
-    prs.save = _save      # the slides' language tag; the template keeps its own theme
+    prs.save = _save      # the slides' language tag and direction; the template keeps its own theme
     return prs
 
 
@@ -8067,6 +8176,7 @@ def blank_deck(w_in=10.0, h_in=5.625):
     def _save(file):
         _deck_theme(prs)
         _deck_lang(prs)
+        _deck_rtl(prs)
         return save(file)
     prs.save = _save      # a build script's plain `prs.save(OUT)` writes the deck's own theme and language first
     return prs
@@ -8079,6 +8189,10 @@ _LANG_WORDS = {
     "es-ES": "el los las y una del con por al es como su sus muy".split(),
     "pt-BR": "os um uma da dos das com em não na ao à é e".split(),
 }
+_LANG_WORDS["de-DE"] = "der die das und ist nicht mit für auf eine wir sie zu den dem auch".split()
+_SCRIPT_LANG = (("ru-RU", "\u0400", "\u04ff"), ("ar-SA", "\u0600", "\u06ff"), ("he-IL", "\u0590", "\u05ff"),
+                ("hi-IN", "\u0900", "\u097f"), ("th-TH", "\u0e00", "\u0e7f"), ("el-GR", "\u0370", "\u03ff"))
+_VI = set("ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ")
 _TRAD = set("這們個來為與國說時會對發現從經過還開關")
 _SIMP = set("这们个来为与国说时会对发现从经过还开关")
 
@@ -8097,6 +8211,20 @@ def _detect_lang(text):
         if han >= 20:
             return "zh-TW" if sum(c in _TRAD for c in text) > sum(c in _SIMP for c in text) else "zh-CN"
         return None
+    latin = sum(1 for c in text if c.isalpha() and (c < "\u0250" or "\u1e00" <= c <= "\u1eff"))
+    by = {tag: sum(1 for c in text if a <= c <= b) for tag, a, b in _SCRIPT_LANG}
+    tag = max(by, key=by.get)
+    if by[tag] >= 10 and by[tag] >= latin:
+        low = text.lower()
+        if tag == "ru-RU" and any(c in low for c in "іїєґ"):
+            return "uk-UA"
+        if tag == "ar-SA" and any(c in text for c in "ٹڈڑںےھ"):
+            return "ur-PK"
+        if tag == "ar-SA" and any(c in text for c in "پچژگ"):
+            return "fa-IR"
+        return tag
+    if sum(1 for c in text.lower() if c in _VI) >= 5:
+        return "vi-VN"
     votes = sorted(((sum(w in set(v) for w in words), k) for k, v in _LANG_WORDS.items()), reverse=True)
     (n1, best), (n2, _) = votes[0], votes[1]
     return best if n1 >= 5 and n1 >= 2 * n2 else None
@@ -8214,6 +8342,7 @@ def _deck_theme(prs):
     inherited = _master_bg()
 
     faces, eas, inks, sizes = Counter(), Counter(), Counter(), Counter()
+    css = {}                                            # complex script -> Counter of faces
     head_faces, head_eas, head_algn, head_sz, head_bold = Counter(), Counter(), Counter(), [], 0
     grounds, colour_w, n_inherit = Counter(), Counter(), 0
     area_all = float(W) * H
@@ -8266,6 +8395,9 @@ def _deck_theme(prs):
             cjk = _has_cjk(t)
             if cjk and ea is not None and not ea.get("typeface", "+").startswith("+"):
                 eas[ea.get("typeface")] += n
+            csf, scr = rpr.find(qn("a:cs")), cs_script_of(t)
+            if scr and csf is not None and not csf.get("typeface", "+").startswith("+"):
+                css.setdefault(scr, Counter())[csf.get("typeface")] += n
             if fill is not None:
                 inks[fill.get("val")] += n
                 colour_w[fill.get("val")] += n
@@ -8347,6 +8479,12 @@ def _deck_theme(prs):
             for sf in fe.findall(qn("a:font")):
                 if sf.get("script") in ("Hans", "Hant", "Jpan", "Hang"):
                     sf.set("typeface", ea)
+        if css:
+            fe.find(qn("a:cs")).set("typeface", top(max(css.values(), key=lambda c: sum(c.values()))))
+            for sf in fe.findall(qn("a:font")):
+                scr = {"Arab": "arab", "Hebr": "hebr", "Deva": "deva", "Thai": "thai"}.get(sf.get("script"))
+                if scr in css:
+                    sf.set("typeface", top(css[scr]))
     theme.set("name", _DECK_THEME_NAME)
     tpart._blob = _serialize_part(theme)
 
@@ -12195,6 +12333,31 @@ def _ja_face_faults(prs):
     return out
 
 
+def _cs_font_faults(prs):
+    """Arabic / Hebrew / Devanagari / Thai runs that name no complex-script face.
+
+    Nothing else sees them: they are not CJK, and the Latin face has no such glyphs, so the renderer picks a
+    fallback per machine — measured 2026-12-04, a Hindi deck's bold title and regular body came out in two different
+    Devanagari designs. One warning per slide, naming the face for the script."""
+    out = []
+    for n, slide in enumerate(prs.slides, 1):
+        hit = []
+        for el in slide.shapes._spTree.iter(qn("a:r"), qn("a:fld")):
+            t = el.find(qn("a:t"))
+            scr = cs_script_of(t.text if t is not None else "")
+            if scr and not _inherited_cs(el):
+                hit.append((scr, (t.text or "").strip()[:12]))
+        if hit:
+            scr = max(set(h[0] for h in hit), key=[h[0] for h in hit].count)
+            out.append((n, "WARN", "CS_NO_FONT",
+                        "{} {} run(s) name no complex-script font (e.g. {!r}) — each machine picks its own fallback, "
+                        "so bold and regular can come out in different designs. Set it before building: "
+                        "deckkit.CSFONT = {!r} ({} on Windows, {} on Linux)".format(
+                            len(hit), _CS_NAMES[scr], hit[0][1], CS_FACES[scr]["mac"], CS_FACES[scr]["win"],
+                            CS_LINUX[scr])))
+    return out
+
+
 def _motif_faults(prs):
     """What the deck's own signature device is doing — countable only because motifs are TAGGED.
 
@@ -13590,6 +13753,7 @@ def _lint_layout_impl(prs, *, verbose=True, strict=False, overlap_tol=0.05, esca
     findings.extend(_asset_faults(prs))
     findings.extend(_cjk_face_faults(prs))
     findings.extend(_ja_face_faults(prs))
+    findings.extend(_cs_font_faults(prs))
     if verbose:
         crit = sum(1 for f in findings if f[1] == "CRITICAL")
         warn = len(findings) - crit
