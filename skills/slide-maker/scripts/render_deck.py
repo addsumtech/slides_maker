@@ -3540,7 +3540,7 @@ def _handoff_gate_checks(pptx, mode="presented", gate_check=False):
                     "exactly why\n"
                     "  they go unasked — measured, LANGUAGE was never asked on a real build and no "
                     "gate noticed.\n\n"
-                    "    python3 scripts/deck_gates.py interview <deck-dir> --lang <en|zh>   "
+                    "    python3 scripts/deck_gates.py interview <deck-dir> --lang <en|zh|ja|ko|es|pt|fr>   "
                     "# prints the questions\n"
                     "    python3 scripts/deck_gates.py interview <deck-dir> {}\n\n"
                     "  Under the auto waiver these are your delegated picks — the waiver removes the "

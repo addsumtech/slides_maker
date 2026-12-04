@@ -418,6 +418,9 @@ EAFONT  = None            # East-Asian font for CJK text (e.g. "Hiragino Sans GB
                           # Chinese/Japanese/Korean glyphs with THIS font (not an
                           # uncontrolled default) while Latin/numbers stay on FONT. Leave
                           # None for Latin decks. See references/multilingual.md.
+LANG    = None            # the deck's language tag ("fr-FR", "ja-JP", "pt-BR" …), written on every run at save so
+                          # PowerPoint spell-checks in it. None: read from the slides' own text (Chinese, Japanese,
+                          # Korean, French, Spanish, Portuguese; anything else stays en-US — set LANG for it).
 DISPLAY = None            # optional DISPLAY/title font (Latin) — when set, title_bar uses it for
                           # the title so headings get their own face vs the FONT body. Falls back
 
@@ -8004,6 +8007,12 @@ def open_template(path):
     for sldId in list(sldIdLst):
         prs.part.drop_rel(sldId.get(qn('r:id')))
         sldIdLst.remove(sldId)
+    save = prs.save
+
+    def _save(file):
+        _deck_lang(prs)
+        return save(file)
+    prs.save = _save      # the slides' language tag; the template keeps its own theme
     return prs
 
 
@@ -8057,9 +8066,84 @@ def blank_deck(w_in=10.0, h_in=5.625):
 
     def _save(file):
         _deck_theme(prs)
+        _deck_lang(prs)
         return save(file)
-    prs.save = _save      # a build script's plain `prs.save(OUT)` writes the deck's own theme first
+    prs.save = _save      # a build script's plain `prs.save(OUT)` writes the deck's own theme and language first
     return prs
+
+
+# Words that mark a Latin-script language — only ones the other three rarely use as words.
+_LANG_WORDS = {
+    "en-US": "the and of is with that this are from will our we you".split(),
+    "fr-FR": "le les des est une du dans avec sur nous vous aux au pas ce cette et".split(),
+    "es-ES": "el los las y una del con por al es como su sus muy".split(),
+    "pt-BR": "os um uma da dos das com em não na ao à é e".split(),
+}
+_TRAD = set("這們個來為與國說時會對發現從經過還開關")
+_SIMP = set("这们个来为与国说时会对发现从经过还开关")
+
+
+def _detect_lang(text):
+    """The language tag a deck's text reads as, or None when it is not clearly one of those we know."""
+    kana = sum(1 for c in text if "\u3040" <= c <= "\u30ff")
+    hangul = sum(1 for c in text if "\uac00" <= c <= "\ud7af")
+    han = sum(1 for c in text if "\u4e00" <= c <= "\u9fff")
+    words = re.findall(r"[^\W\d_\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]+", text.lower())
+    if (kana + hangul + han) / 2 >= len(words):         # East-Asian text is the deck, not a quoted name
+        if hangul >= 10 and hangul >= kana:
+            return "ko-KR"
+        if kana >= 5:
+            return "ja-JP"
+        if han >= 20:
+            return "zh-TW" if sum(c in _TRAD for c in text) > sum(c in _SIMP for c in text) else "zh-CN"
+        return None
+    votes = sorted(((sum(w in set(v) for w in words), k) for k, v in _LANG_WORDS.items()), reverse=True)
+    (n1, best), (n2, _) = votes[0], votes[1]
+    return best if n1 >= 5 and n1 >= 2 * n2 else None
+
+
+def _deck_lang(prs):
+    """Tag the deck with its language at save, so PowerPoint proofs it in that language.
+
+    MEASURED (2026-12-04): every run inherited `en-US` from python-pptx's stock master, layouts and
+    presentation defaults, on French, Spanish, Japanese and Korean decks alike — so PowerPoint
+    spell-checked a French deck as English. The tag is `LANG`, else what the slides' text reads as.
+    An English deck (or one whose language is not recognised) is left byte-identical. Every run and
+    paragraph end on the slides that names no language gets this one (an explicit tag, e.g. a code
+    line's, stays); the master, layouts, presentation defaults and charts trade their `en-US` for it.
+    A French deck also gets the non-breaking space French puts before ; : ! ? » and after «, so the
+    mark never starts a line."""
+    texts = [t.text or "" for sl in prs.slides for t in sl.shapes._spTree.iter(qn("a:t"))]
+    lang = LANG or _detect_lang(" ".join(texts))
+    if not lang or lang == "en-US":
+        return None
+    for part in prs.part.package.iter_parts():
+        el = getattr(part, "_element", None)
+        if el is None:
+            continue
+        slide = str(part.partname).startswith("/ppt/slides/slide")
+        if slide:
+            for r in el.iter(qn("a:r"), qn("a:fld")):
+                rPr = r.find(qn("a:rPr"))
+                if rPr is None:
+                    rPr = r.makeelement(qn("a:rPr"), {})
+                    r.insert(0, rPr)
+                if not rPr.get("lang"):
+                    rPr.set("lang", lang)
+                if lang.startswith("fr"):
+                    lat = rPr.find(qn("a:latin"))
+                    t = r.find(qn("a:t"))
+                    if t is not None and t.text and not _pangu_exempt_run(lat.get("typeface") if lat is not None
+                                                                          else None):
+                        t.text = re.sub(r" ([;:!?\u00bb])", "\u00a0\\1", t.text).replace("\u00ab ", "\u00ab\u00a0")
+            for e in el.iter(qn("a:endParaRPr")):
+                if not e.get("lang"):
+                    e.set("lang", lang)
+        elif re.match(r"/ppt/(presentation\.xml|slideMasters/|slideLayouts/|charts/)", str(part.partname)):
+            for e in el.iter():
+                if e.get("lang") == "en-US":
+                    e.set("lang", lang)
+    return lang
 
 
 _STOCK_SLD = (9144000, 6858000)       # python-pptx's built-in master: 4:3, 10 x 7.5 in
@@ -8261,7 +8345,7 @@ def _deck_theme(prs):
         if ea:
             fe.find(qn("a:ea")).set("typeface", ea)
             for sf in fe.findall(qn("a:font")):
-                if sf.get("script") in ("Hans", "Hant"):
+                if sf.get("script") in ("Hans", "Hant", "Jpan", "Hang"):
                     sf.set("typeface", ea)
     theme.set("name", _DECK_THEME_NAME)
     tpart._blob = _serialize_part(theme)
@@ -12077,6 +12161,40 @@ def _cjk_face_faults(prs):
     return out
 
 
+# A Chinese face by name: GB/SC/TC/HK/CN/TW in the family name, or a Chinese family.
+_ZH_FACE = re.compile(r"\b(gb|sc|tc|hk|cn|tw)\b|yahei|simsun|simhei|simkai|kaiti|fangsong|dengxian|pingfang|songti|"
+                      r"heiti|stheiti|stsong|stkaiti|lisong|lihei|lantinghei|yuanti|wenquanyi|lxgw", re.I)
+_KANA = re.compile("[\u3040-\u30ff\u31f0-\u31ff]")
+
+
+def _ja_face_faults(prs):
+    """Japanese runs (they carry kana) that render in a CHINESE face.
+
+    A Chinese face such as Hiragino Sans GB has kana, so nothing falls back and no other check fires —
+    but its kana sit low and small and its kanji take Chinese shapes, and a Japanese reader sees a
+    Chinese font (measured 2026-12-04 on a rendered title, Hiragino Sans vs Hiragino Sans GB). One
+    warning per slide, with the Japanese face for this platform."""
+    out = []
+    for n, slide in enumerate(prs.slides, 1):
+        hit = []
+        for el in slide.shapes._spTree.iter(qn("a:r"), qn("a:fld")):
+            t = el.find(qn("a:t"))
+            if t is None or not _KANA.search(t.text or ""):
+                continue
+            face = _inherited_ea(el)
+            if face and _ZH_FACE.search(face):
+                hit.append((face, (t.text or "").strip()[:12]))
+        if hit:
+            reg = "serif" if _serif_face(hit[0][0]) else "sans"
+            out.append((n, "WARN", "JA_IN_CHINESE_FACE",
+                        "{} Japanese run(s) render in {!r}, a Chinese face (e.g. {!r}) — its kana sit low and its "
+                        "kanji take Chinese shapes. Set a Japanese face before building: deckkit.EAFONT = {!r} "
+                        "({} on Windows, {} on Linux)".format(
+                            len(hit), hit[0][0], hit[0][1], EA_FACES["kana"][reg]["mac"],
+                            EA_FACES["kana"][reg]["win"], EA_LINUX["kana"])))
+    return out
+
+
 def _motif_faults(prs):
     """What the deck's own signature device is doing — countable only because motifs are TAGGED.
 
@@ -13471,6 +13589,7 @@ def _lint_layout_impl(prs, *, verbose=True, strict=False, overlap_tol=0.05, esca
     findings.extend(_datum_faults(prs))
     findings.extend(_asset_faults(prs))
     findings.extend(_cjk_face_faults(prs))
+    findings.extend(_ja_face_faults(prs))
     if verbose:
         crit = sum(1 for f in findings if f[1] == "CRITICAL")
         warn = len(findings) - crit

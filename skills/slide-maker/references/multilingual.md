@@ -11,6 +11,7 @@ all handle non-Latin text. The deck won't break. The things that make it look *g
 - CJK typography habits (so it reads like a native deck, not translated)
 - Write like a human — kill the "AI taste" in the copy (voice; most acute in 中文)
 - Equations & figures
+- The deck's language tag, and French spacing
 - Right-to-left scripts (Arabic / Hebrew) — limited
 - Verify
 
@@ -50,8 +51,12 @@ without a good fallback). So for a CJK deck, set the East-Asian font explicitly:
 ```python
 import deckkit
 deckkit.FONT   = "Calibri"      # Latin letters + numbers
-deckkit.EAFONT = "Hiragino Sans GB"  # CJK glyphs (macOS render-loop-safe; or "Microsoft YaHei" / "Noto Sans CJK SC")
+deckkit.EAFONT = "Hiragino Sans GB"  # Chinese (macOS render-loop-safe; or "Microsoft YaHei" / "Noto Sans CJK SC")
+# Japanese: "Hiragino Sans" (Yu Gothic / Noto Sans CJK JP) · Korean: "Apple SD Gothic Neo" (Malgun Gothic / Noto Sans CJK KR)
 ```
+
+A Chinese face on a Japanese deck renders — it has kana — but its kana sit low and its kanji take Chinese
+shapes; `lint_layout` warns **`JA_IN_CHINESE_FACE`** and names the Japanese face.
 
 `EAFONT` makes every run carry **both** `<a:latin>` (for Latin/numbers) **and** `<a:ea>`
 (for CJK) — so PowerPoint/Keynote render Chinese with *your* chosen font while English
@@ -316,6 +321,14 @@ fast-paced world / it's worth noting", reflexive triadic lists, em-dash overuse 
   around the equation with normal `text()` instead.
 - Reuse the source's figures whole as always; if a figure has burned-in text in another
   language, that's the source's, not yours.
+
+## The deck's language tag, and French spacing
+Every run is saved with the deck's language (`lang="fr-FR"`, `"ja-JP"` …), which is what PowerPoint spell-checks
+in — without it a French deck is proofed as English. It is read from the slides' text at save (Chinese, Japanese,
+Korean, French, Spanish, Portuguese; Spanish is tagged es-ES and Portuguese pt-BR). For any other language, or a
+regional variant, set it before saving: `deckkit.LANG = "de-DE"` / `"pt-PT"` / `"es-MX"`. An English deck is left
+as it was. A French deck also gets a non-breaking space before `; : ! ? »` and after `«` (where the text already
+has a space), so the mark never starts a line.
 
 ## Right-to-left scripts (Arabic / Hebrew) — limited
 deckkit lays out left-to-right and doesn't handle RTL reordering or right alignment of

@@ -9,6 +9,17 @@ section is a distilled summary — the full notes live on the
 
 ## [Unreleased]
 
+**Languages beyond English and Chinese: the deck's language tag, French spacing, Japanese faces, a seven-language interview.**
+- A deck saves with its language on every run (`lang="fr-FR"`, `"ja-JP"` …), read from its text (Chinese, Japanese,
+  Korean, French, Spanish, Portuguese) or set with `deckkit.LANG`. Every run used to inherit `en-US` from the stock
+  parts, so PowerPoint spell-checked a French or Spanish deck as English. English decks are unchanged byte for byte;
+  Chinese decks render pixel-identically.
+- A French deck gets a non-breaking space before `; : ! ? »` and after `«`, so the mark never starts a line.
+- New lint warning `JA_IN_CHINESE_FACE`: Japanese text set in a Chinese face (e.g. Hiragino Sans GB) renders with
+  low, small kana and Chinese kanji shapes; it names the Japanese face. The theme's Japanese and Korean font slots
+  now carry the deck's East-Asian face.
+- `deck_gates.py interview --lang` prints the four questions in Japanese, Korean, Spanish, Portuguese and French too.
+
 **A from-scratch deck saves with its own theme and master (New Slide in PowerPoint matches the deck).**
 - It used to ship on python-pptx's stock Office theme
   (Calibri, Office-blue accent) with a 4:3 master, so in PowerPoint a New Slide came out Calibri on Office blue with
