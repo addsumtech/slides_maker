@@ -1,0 +1,206 @@
+#!/usr/bin/env python3
+"""scene — draw a deck's WORLD once, then show it through a camera, one camera per slide.
+
+A deck about a city, a shelf, a machine, a river or a timeline usually has a real space or object at
+its centre. Drawing a new infographic per page throws that away; drawing the world once and moving a
+camera through it keeps it: a wide shot sets the whole, a closer shot makes one number legible, a
+close-up lets detail appear, and pulling back closes the argument. Consecutive cameras on the same
+world become one continuous push, pull or pan in PowerPoint (Morph), with a fade everywhere else.
+
+    import deckkit as dk, scene as sc
+    w = sc.World()
+    w.rect("street", 0, 20, 60, 0.3, fill="CFC8BA", bleed=True)       # continuous: may run off
+    w.rect("tower_1", 28, 11, 1.6, 9, fill="C8322B")
+    w.rect("win_1", 28.2, 11.4, 0.3, 0.3, fill="E9A79F", lod=0.08)   # appears only up close
+    w.text("label_1", 27, 21, 4, 1, [[("街谷困住热量", 9, dk.DEEP, True, False, None, "Songti SC")]], lod=2.5)
+    w.line("curve", [(0, 9), (30, 6), (60, 9)], "1E2329", 1.6)
+
+    s = dk.add_slide(prs)
+    T = w.shoot(s, cx=30, view_w=26, ground=(20, 5.2))   # world y=20 lands 5.2 in from the top
+    sc.callout(s, T, (29, 15), 9.3, 5.4, "城市几何", "街谷困住热量、挡风")
+    sc.morph_in(s)                                         # Morph from the previous camera
+
+World units are inches at zoom 1. `view_w` is how many world inches the slide's width shows; smaller
+is closer. Shape sizes, line weights and text all scale with the camera; `lod=` (inches on the slide)
+drops an item that would be too small to read at this zoom — so detail appears as the camera moves in.
+A unit the frame would CUT is left out of that camera, with the details drawn on it: a sliced house or
+box reads as overflow, not as a world continuing (the user, 2026-11-27, on a shelf of facings cut at
+both edges). Anything larger than half the frame stays — a tower the camera stands under is cut by
+the top edge the way a photograph cuts it. Only what is
+continuous runs past the trim — ground, road, river, sky band, a curve — marked `bleed=True` (lines
+always may). `decor=True` marks a detail that belongs to an object — the windows of a tower, the leaves of
+a tree — so the 3:1 non-text contrast floor judges the object, not each of its parts.
+
+Every shape is named `!!<key>+bleed:camera crop…` — the `!!` key pairs it with the same key on the
+neighbouring slide (Morph needs the WHOLE name identical, so the bleed declaration rides on every
+camera, cut or not), and `+bleed` is how deckkit's lint reads a deliberate crop. Text the camera cuts is dropped instead — a half word is
+never a design. LibreOffice renders each slide's end state only; the motion shows in PowerPoint.
+"""
+from __future__ import annotations
+
+import deckkit as dk
+from deckkit import RGBColor
+from pptx.util import Inches, Pt
+
+_CROP = "+bleed:camera crop, the world continues past the frame"
+_DECOR = "+bleed+decor:camera crop, a detail of a drawn object (the object carries the meaning)"
+
+
+def _rgb(c):
+    return c if c is None or isinstance(c, RGBColor) else RGBColor.from_string(str(c).lstrip("#"))
+
+
+class World:
+    """Items in world inches. Keys must be unique: they are the Morph identity across slides."""
+
+    def __init__(self):
+        self.items = []
+        self._keys = set()
+
+    def _add(self, kind, key, box, attrs, lod):
+        key = str(key)
+        if not key or any(ch in key for ch in ":|+"):
+            raise ValueError("scene key %r: use letters, digits, _ - . (':' '|' '+' are tag syntax)" % key)
+        if key in self._keys:
+            raise ValueError("scene key %r is used twice — keys are the Morph identity" % key)
+        self._keys.add(key)
+        self.items.append((kind, key, box, attrs, float(lod or 0)))
+
+    def rect(self, key, x, y, w, h, fill=None, line=None, line_w=1.0, lod=0.0, bleed=False, decor=False):
+        self._add("rect", key, (x, y, w, h), dict(fill=fill, line=line, lw=line_w, bleed=bleed, decor=decor), lod)
+
+    def disc(self, key, x, y, d, fill=None, line=None, line_w=1.0, lod=0.0, bleed=False, decor=False):
+        self._add("disc", key, (x, y, d, d), dict(fill=fill, line=line, lw=line_w, bleed=bleed, decor=decor), lod)
+
+    def text(self, key, x, y, w, h, runs, lod=0.0, align=None):
+        """`runs` as for dk.text(); each run's SIZE is in world points and scales with the camera."""
+        self._add("text", key, (x, y, w, h), dict(runs=runs, align=align), lod)
+
+    def picture(self, key, path, x, y, w, h, lod=0.0, bleed=False):
+        self._add("pic", key, (x, y, w, h), dict(path=path, bleed=bleed), lod)
+
+    def line(self, key, pts, color, width_pt=1.5, dash=False):
+        xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+        if len(pts) < 2:
+            raise ValueError("scene line %r needs two points" % key)
+        self._add("line", key, (min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)),
+                  dict(pts=list(pts), color=color, width=width_pt, dash=dash, bleed=True), 0.0)
+
+    def shoot(self, slide, cx, view_w, cy=None, ground=None, canvas=None):
+        """Draw the world through a camera centred on world x `cx`, `view_w` world inches wide.
+        Place it vertically with `cy` (world y at the slide's centre) or `ground=(world_y, slide_in)`
+        (that world y lands `slide_in` inches from the top). Returns T(x, y) -> slide inches."""
+        W, H = canvas or _canvas(slide)
+        if view_w <= 0:
+            raise ValueError("view_w must be positive")
+        s = W / view_w
+        if ground is not None:
+            oy = ground[0] - ground[1] / s
+        elif cy is not None:
+            oy = cy - (H / s) / 2
+        else:
+            raise ValueError("shoot(): give cy= or ground=(world_y, slide_in)")
+        ox = cx - view_w / 2
+
+        def T(x, y):
+            return (x - ox) * s, (y - oy) * s
+
+        from collections import Counter
+        sizes = Counter((round(w, 2), round(h, 2)) for kind, _k, (x, y, w, h), _a, _l in self.items if kind != "line")
+
+        def sliced(x, y, w, h, a):
+            """A UNIT the frame cuts — a house in a row of like houses, a box, a word — reads as overflow
+            (deckkit's CUT_UNIT says the same). A one-off structure larger than half the frame is one the
+            camera stands inside (a tower at street level), and the frame crops it like a photograph."""
+            X, Y = T(x, y)
+            ww, hh = w * s, h * s
+            cut = X < 0 or Y < 0 or X + ww > W or Y + hh > H
+            if not cut or a.get("bleed"):
+                return False
+            unit = a.get("kind") == "text" or sizes[(round(w, 2), round(h, 2))] >= 3
+            return unit or max(ww / W, hh / H) < 0.5
+
+        dropped = [(x, y, w, h) for kind, key, (x, y, w, h), a, lod in self.items
+                   if kind != "line" and sliced(x, y, w, h, dict(a, kind=kind))]
+        for kind, key, (x, y, w, h), a, lod in self.items:
+            X, Y = T(x, y)
+            ww, hh = w * s, h * s
+            if X + ww <= 0 or Y + hh <= 0 or X >= W or Y >= H:
+                continue                                    # outside the frame
+            if lod and max(ww, hh) < lod:
+                continue                                    # too small to read at this zoom
+            if kind != "line" and sliced(x, y, w, h, dict(a, kind=kind)):
+                continue
+            mx, my = x + w / 2, y + h / 2                   # a window of a dropped house goes with it
+            if any(dx <= mx <= dx + dw and dy <= my <= dy + dh and (dw, dh) != (w, h) and dw * dh > w * h
+                   for dx, dy, dw, dh in dropped):
+                continue
+            if kind == "text":
+                runs = [[_scale_run(r, s) for r in para] for para in a["runs"]]
+                kw = {"space_after": 0}
+                if a["align"] is not None:
+                    kw["align"] = a["align"]
+                shp = dk.text(slide, X, Y, ww, hh, runs, **kw)
+            elif kind == "rect":
+                shp = dk.box(slide, X, Y, max(ww, 0.01), max(hh, 0.01), fill=a["fill"], line=a["line"],
+                             line_w=a["lw"] * min(max(s, 1.0), 3.0))
+            elif kind == "disc":
+                shp = dk.disc(slide, X, Y, ww, fill=a["fill"], line=a["line"],
+                              line_w=a["lw"] * min(max(s, 1.0), 3.0))
+            elif kind == "pic":
+                shp = slide.shapes.add_picture(a["path"], Inches(X), Inches(Y), Inches(ww), Inches(hh))
+            else:
+                shp = _polyline(slide, [T(px, py) for px, py in a["pts"]], a["color"],
+                                a["width"] * min(max(s, 0.6), 2.0), a["dash"])
+            shp.name = "!!" + key + (_DECOR if a.get("decor") else _CROP)   # the same on every camera
+        return T
+
+
+def _canvas(slide):
+    prs = slide.part.package.presentation_part.presentation
+    return prs.slide_width / 914400.0, prs.slide_height / 914400.0
+
+
+def _scale_run(r, s):
+    r = list(r)
+    r[1] = max(6.0, float(r[1]) * s)
+    return tuple(r)
+
+
+def _polyline(slide, pts, color, width_pt, dash):
+    fb = slide.shapes.build_freeform(int(Inches(pts[0][0])), int(Inches(pts[0][1])), scale=1.0)
+    fb.add_line_segments([(int(Inches(x)), int(Inches(y))) for x, y in pts[1:]], close=False)
+    shp = dk._flat(fb.convert_to_shape(0, 0))
+    shp.fill.background()
+    shp.line.color.rgb = _rgb(color)
+    shp.line.width = Pt(width_pt)
+    if dash:
+        from pptx.enum.dml import MSO_LINE
+        shp.line.dash_style = MSO_LINE.DASH
+    return shp
+
+
+def callout(slide, T, point, tx, ty, head, body=None, color=None, w=2.6, font=None, ea=None):
+    """A label at (tx, ty) on the slide with a hairline to `point` in the WORLD (mapped through T, the
+    camera shoot() returned) — the museum-plate annotation: the text sits in clear space, the line
+    reaches into the drawing. Returns the text box."""
+    ink = _rgb(color) if color is not None else dk.DEEP
+    px, py = T(*point)
+    paras = [[(head, 15, ink, True, False, font, ea)]]
+    if body:
+        paras.append([(body, 12.5, dk.MUTE, False, False, font, ea)])
+    tb = dk.text(slide, tx, ty, w, 0.95, paras, space_after=1)
+    ln = slide.shapes.add_connector(1, Inches(tx + 0.02), Inches(ty - 0.04), Inches(px), Inches(py))
+    dk._flat(ln)
+    ln.line.color.rgb = ink
+    ln.line.width = Pt(0.75)
+    from pptx.oxml.ns import qn
+    end = ln.line._get_or_add_ln().makeelement(qn("a:tailEnd"), {"type": "oval", "w": "med", "len": "med"})
+    ln.line._get_or_add_ln().append(end)          # the leader ends in a dot ON the point it names
+    return tb
+
+
+def morph_in(slide, duration=1.8):
+    """Morph from the previous slide's camera (fade where Morph is unsupported)."""
+    import anim
+    anim.morph(slide, duration)

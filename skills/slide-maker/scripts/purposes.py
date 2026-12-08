@@ -54,6 +54,43 @@ class Purpose:
     pitfalls: tuple = field(default_factory=tuple)   # what the critic will look for
     sources: tuple = field(default_factory=tuple)
 
+    @property
+    def register(self):
+        """The design register this genre calls for — see REGISTERS."""
+        return next(k for k, (names, _t) in REGISTERS.items() if self.name in names or not names)
+
+
+# 🔴 THE REGISTER — how far the design may leave the page grid, by what the deck is FOR. One look does
+# not fit every room: a lab meeting reads a figure for twenty minutes and then argues with it, a seed
+# pitch has to be remembered by a partner who saw eleven others that week. Decided with the user,
+# 2026-12-08 ("学术组会之类…设计可以稍微循规蹈矩一些…整体方针不变…保留大胆新颖的设计"). The de-AI floor
+# (no eyebrows, no per-slide chrome, no stat-tile rows, colour that means something) holds in all three.
+REGISTERS = {
+    "evidence": (
+        ("grant", "committee", "journal_club", "clinical_case", "defense", "conference_talk", "job_talk",
+         "research_meeting"),
+        "REGISTER — evidence (academic). Assertion–evidence: every headline is the slide's claim as one "
+        "full sentence; the body is the evidence that proves it — the real figure, equation or table, at a "
+        "size the back row reads, labels on the data instead of a legend. Page numbers stay (questions cite "
+        "them). Restraint is the craft: no camera moves, no full-bleed type posters, no flipped grounds "
+        "for rhythm; the daring goes into how good the figures are and into one designed hinge page. A "
+        "drawn world (scene.World) only when the subject IS a space or object — an organ, a device, a "
+        "site — and then plain, as a figure. Sources: Alley & Neeley 2005; Garner & Alley 2013."),
+    "world": (
+        ("product_pitch", "teaching", "student_presentation", "investor_pitch", "training", "all_hands"),
+        "REGISTER — world. If the topic has a real space or object at its centre (a city, a shelf, a "
+        "machine, a river, a cell), draw it ONCE with scene.World and let each slide be a camera on it: "
+        "wide sets the whole, a closer camera makes one number legible, pulling back closes the argument; "
+        "consecutive cameras Morph into one move. Record it on the plan's `world:` line. Colour encodes "
+        "meaning (a temperature ramp for heat) or is sampled from the real material, never a stock pair. "
+        "Rhythm comes from camera distance and density, not from alternating dark and light pages."),
+    "readout": (
+        (),
+        "REGISTER — readout. Evidence first, as in an academic deck: the headline is the decision or the "
+        "finding, the body is the number or chart that carries it. A drawn world when the business has a "
+        "physical centre (a store, a plant, a route) and the room has time for it."),
+}
+
 
 PURPOSES = (
     Purpose(
@@ -785,7 +822,8 @@ def resolve(text):
 
 def brief(p):
     """The genre's playbook as plain text — what the planner, the designer and the critic work from."""
-    out = ["DECK PLAYBOOK — {}  (purpose: {})".format(p.label, p.name), "  " + p.note]
+    out = ["DECK PLAYBOOK — {}  (purpose: {})".format(p.label, p.name), "  " + p.note,
+           REGISTERS[p.register][1]]
     if p.arc:
         out.append("ARC — the beats, in order (adapt the count to the time budget; never drop the order):")
         out += ["  {}. {}".format(i, b) for i, b in enumerate(p.arc, 1)]

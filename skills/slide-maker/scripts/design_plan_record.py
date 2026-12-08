@@ -45,7 +45,7 @@ CHECK_LETTERS = "abcdefghijklmnopqrs"
 # decks flipped 1–3 interior pages against the deck's ground (7 across four decks) and won a blind design
 # comparison on every consistent pair; the newer decks flipped 0–1, because register kits paint the quiet
 # ground on every content page, and reviewers named "dark and light pages alternate" as the difference.
-SINGLE_GROUND = ("conservative", "visual-language", "template-locked", "tiny-deck")
+SINGLE_GROUND = ("conservative", "visual-language", "template-locked", "tiny-deck", "world", "evidence")
 FLIP_DELTA = 0.35       # luminance distance from the deck's median ground that reads as a flipped page
 # A DARK deck flips UP to a lifted, tinted ground (slate, steel — a palette tone), not to white: measured
 # 2026-11-19, launch decks on a 0.10 ground flipped 2–4 pages to 0.88–0.93 and read as a different deck
@@ -58,7 +58,7 @@ _GROUNDS_RE = re.compile(r"^\s*[-*]?\s*(?:\*\*)?(grounds|底色)(?:\*\*)?\s*[:�
 # their biggest type at 5.7–7.1x the deck's typical top size (the gallery decks 2.3–6.5x); the losing one at
 # 1.6x — "tidy but quiet". A planned hero is checked on the built file: its largest type must reach HERO_RATIO
 # times the median of every slide's largest type.
-HERO_NONE = ("conservative", "template-locked", "tiny-deck", "image-led")
+HERO_NONE = ("conservative", "template-locked", "tiny-deck", "image-led", "evidence")
 HERO_RATIO = 2.5
 _HERO_RE = re.compile(r"^\s*[-*]?\s*(?:\*\*)?(hero|高潮页)(?:\*\*)?\s*[:：]\s*(.+)$", re.I | re.M)
 MIN_CHECKS = 15
@@ -67,9 +67,60 @@ MIN_CHECKS = 15
 # the band UNDER the title bar. A plan names the pages that leave it (deckkit.headline kinds) and the gate measures
 # them on the built file, the way it measures the hero and the grounds.
 HEADLINE_KINDS = ("hero", "lower-third", "rail", "none")
-HEADER_ONLY = ("conservative", "template-locked", "tiny-deck", "report")
+HEADER_ONLY = ("conservative", "template-locked", "tiny-deck", "report", "evidence")
 _HEADLINES_RE = re.compile(r"^\s*[-*]?\s*(?:\*\*)?(headlines|标题位置)(?:\*\*)?\s*[:：]\s*(.+)$", re.I | re.M)
 WAIVER_CATEGORIES = ("no-dispatch-on-host", "tiny-ask")
+# The deck's WORLD — one real space or object drawn once (scripts/scene.py) and shown through a camera per
+# slide. Decided 2026-12-08: the per-page infographic is the commonest machine look, and a deck that keeps
+# one world across its pages reads as designed. The plan decides it in one line, like the hero and grounds;
+# `world: none` takes a category, so "no" is a decision with a reason rather than a default. The `evidence`
+# category is the academic register (purposes.REGISTERS): a talk read figure by figure.
+WORLD_NONE = ("no-physical-centre", "evidence", "template-locked", "tiny-deck", "image-led")
+WORLD_TAG = ":camera crop"                 # scene.py names every world shape `!!<key>+bleed…` + this
+_WORLD_RE = re.compile(r"^\s*[-*]?\s*(?:\*\*)?(world|世界)(?:\*\*)?\s*[:：]\s*(.+)$", re.I | re.M)
+
+
+def parse_world(text: str):
+    """The plan's `world:` line — {"what", "slides": [n…], "why"} or {"none": category, "why"}, {"bad": raw},
+    or None when there is no such line. Slides are written `slides 2-5, 8` (ranges allowed)."""
+    m = _WORLD_RE.search(text or "")
+    if not m:
+        return None
+    body = m.group(2).strip()
+    parts = re.split(r"\s+[—–]\s+|\s+--?\s+", body, maxsplit=2)
+    head = parts[0].strip()
+    if head.lower().startswith(("none", "无")):
+        why = " — ".join(parts[1:])
+        cat, _, reason = why.partition(":") if ":" in why else why.partition("：")
+        return {"none": cat.strip().lower(), "why": reason.strip()}
+    rest = " — ".join(parts[1:])
+    sm = re.search(r"(?:slides?|页|第)\s*([\d\s,，、\-–~]+)", rest, re.I)
+    slides = []
+    if sm:
+        for a, b in re.findall(r"(\d+)\s*(?:[-–~]\s*(\d+))?", sm.group(1)):
+            slides += list(range(int(a), int(b) + 1)) if b else [int(a)]
+    if not head or not slides:
+        return {"bad": body}
+    return {"what": head, "slides": sorted(set(slides)), "why": rest}
+
+
+def world_faults(world, pptx_path: str) -> list[str]:
+    """Planned world slides the BUILT deck does not show; [] when they hold or nothing is planned."""
+    if not isinstance(world, dict) or not world.get("slides") or not pptx_path or not os.path.isfile(pptx_path):
+        return []
+    from pptx import Presentation
+    slides = list(Presentation(pptx_path).slides)
+    out = []
+    for n in world["slides"]:
+        if not 1 <= n <= len(slides):
+            out.append("planned world camera on slide %d, but the deck has %d slides" % (n, len(slides)))
+            continue
+        k = sum(1 for sh in slides[n - 1].shapes if WORLD_TAG in str(sh.name or ""))
+        if k < 3:
+            out.append("slide %d is planned as a camera on the world (%s) but carries %d world shapes — draw it "
+                       "with scene.World(...).shoot(slide, …) so every camera shows the same world"
+                       % (n, world.get("what", "")[:40], k))
+    return out
 
 
 def parse_grounds(text: str):
@@ -310,6 +361,19 @@ def validate(text: str) -> list[str]:
                       "`headlines: header — <category>: <why>`" % len(hl["pages"]))
     elif "header" in hl and hl["header"] not in HEADER_ONLY:
         faults.append("`headlines: header` needs a category from: %s (got %r)" % (", ".join(HEADER_ONLY), hl["header"]))
+    w = parse_world(text)
+    if w is None:
+        faults.append("no `world:` line in the Deck rhythm — write `world: <the space or object> — slides <n-m> — "
+                      "<why>` (drawn once with scene.World, one camera per slide) or `world: none — <%s>: <why>`"
+                      % " | ".join(WORLD_NONE))
+    elif "bad" in w:
+        faults.append("the `world:` line must be `<what> — slides <n-m>` or `none — <category>: <why>`, not %r"
+                      % w["bad"][:60])
+    elif "slides" in w and len(w["slides"]) < 2:
+        faults.append("`world:` names one slide — a world is seen through two or more cameras; one drawing on one "
+                      "page is a figure, write `world: none — <category>: <why>`")
+    elif "none" in w and w["none"] not in WORLD_NONE:
+        faults.append("`world: none` needs a category from: %s (got %r)" % (", ".join(WORLD_NONE), w["none"]))
     found = set(re.findall(r"\(([a-s])\)", text))
     if len(found) < MIN_CHECKS:
         faults.append("carries %d of the 19 Design self-verify checks (a)–(s); the plan is not ready until "
@@ -426,8 +490,10 @@ def record(plan_path, deck_dir, dispatched, waived=None, category=None) -> dict:
         hero = parse_hero(f.read())
     with open(plan_path, encoding="utf-8", errors="replace") as f:
         headlines = parse_headlines(f.read())
+    with open(plan_path, encoding="utf-8", errors="replace") as f:
+        world = parse_world(f.read())
     pf = {"path": rel, "sha256": _sha(plan_path), "dispatched": bool(dispatched), "grounds": grounds,
-          "hero": hero, "headlines": headlines}
+          "hero": hero, "headlines": headlines, "world": world}
     if not dispatched:
         pf.update(waived=waived, waived_category=category)
     design["plan_file"] = pf

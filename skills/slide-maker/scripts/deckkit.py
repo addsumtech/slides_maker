@@ -1377,16 +1377,17 @@ def _has_cjk(s):
     return any(a <= ord(ch) <= b for ch in s for a, b in _CJK_ORD)
 
 
-CJK_SPACING = None        # opt-in 盘古之白 normalizer: None (default — byte-for-byte current
-                          # behaviour, nothing is touched) | 'spaced' (insert ONE ASCII space at
+CJK_SPACING = None        # 盘古之白 convention: None (default) | 'spaced' (insert ONE ASCII space at
                           # every CJK↔Latin boundary — 全年 ARR 增长 51%) | 'unspaced' (strip such
-                          # boundary spaces). Set beside EAFONT before building a CJK/bilingual
-                          # deck so the deck-wide convention holds BY CONSTRUCTION instead of by
-                          # per-string discipline (lint's CJK-LATIN SPACING warn stays as the net).
-                          # text() applies it per paragraph (runs AND the seams between adjacent
-                          # runs — the accent-coloured number lockup is its own run) and table()
-                          # applies it per cell; MONO / EQ_MATHFONT runs and URL/path/code strings
-                          # are exempt. See references/multilingual.md.
+                          # boundary spaces). None on a CJK deck (EAFONT set) means 'unspaced' for
+                          # every Chinese-led paragraph: the renderer already opens ~0.27 em at each
+                          # CJK↔Latin boundary (measured 2026-12-08 in LibreOffice at 48pt: 36 px
+                          # unspaced vs 68 px with a typed space — the typed space doubles it, past
+                          # the 1/8–1/4 em W3C clreq discusses). Set 'spaced' only when the user asks
+                          # for typed spaces. text() applies it per paragraph (runs AND the seams
+                          # between adjacent runs — the accent-coloured number lockup is its own
+                          # run) and table() per cell; MONO / EQ_MATHFONT runs and URL/path/code
+                          # strings are exempt. See references/multilingual.md.
 
 # ---- shared CJK↔Latin boundary classes — the ONE source of truth for the 盘古之白 convention.
 # lint_deck.py imports BOTH constants for its _SPACED/_UNSPACED counters, so the normalizer and
@@ -1507,21 +1508,36 @@ def _pangu_exempt_run(font_name):
     return font_name is not None and font_name in (MONO, EQ_MATHFONT)
 
 
-def _pangu_para(para):
+def _spacing_mode(text=None):
+    """The CJK↔Latin spacing that applies: the explicit CJK_SPACING, else 'unspaced' on a CJK deck
+    for a Chinese-led string (more Han than Latin letters, no kana/hangul) — an English line that
+    quotes a Chinese name keeps its spaces."""
+    if CJK_SPACING:
+        return CJK_SPACING
+    if not EAFONT or text is None:
+        return None
+    han = len(_HAN.findall(text))
+    if not han or _KANA_HANGUL.search(text) or len(re.findall("[A-Za-z]", text)) > han:
+        return None
+    return "unspaced"
+
+
+def _pangu_para(para, mode=None):
     """Apply the CJK_SPACING convention to ONE text() paragraph: each run's string AND each
     seam between adjacent (non-exempt) runs — the accent-coloured number lockup ('速度' + '3倍'
     as two runs) is the dominant bilingual pattern, and a per-run pass alone would miss its
     boundary. The seam space is appended to / stripped from the LEFT run's tail."""
+    mode = mode or CJK_SPACING
     out = [list(r) for r in para]
     for r in out:
         if not _pangu_exempt_run(r[5] if len(r) > 5 else None):
-            r[0] = pangu(r[0])
+            r[0] = pangu(r[0], mode)
     ins = _PANGU_SEAM
     for k, (a, b) in enumerate(zip(out, out[1:])):
         if (_pangu_exempt_run(a[5] if len(a) > 5 else None)
                 or _pangu_exempt_run(b[5] if len(b) > 5 else None) or not a[0] or not b[0]):
             continue
-        if CJK_SPACING == "spaced":
+        if mode == "spaced":
             if ins.fullmatch(a[0][-1] + b[0][0]):
                 if (getattr(para[k], "highlight", None) is not None
                         and getattr(para[k + 1], "highlight", None) is None):
@@ -1664,8 +1680,9 @@ def text(slide, x, y, w, h, runs, align=PP_ALIGN.LEFT, anchor=MSO_ANCHOR.TOP,
     for i, para in enumerate(runs):
         if EAFONT:                          # a CJK deck: half-width , ; : ! ? in a Chinese clause → full-width
             para = _cjk_punct_para(para)
-        if CJK_SPACING:                     # opt-in 盘古之白 normalizer (default None = untouched)
-            para = _pangu_para(para)
+        _sm = _spacing_mode("".join(str(r[0]) for r in para))
+        if _sm:                             # 盘古之白: explicit CJK_SPACING, or 'unspaced' on a CJK deck
+            para = _pangu_para(para, _sm)
         p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
         p.alignment = align
         p.space_after = Pt(space_after)
@@ -7446,7 +7463,7 @@ def table(slide, x, y, w, rows, col_w=None, header=True, highlight=None,
             raw = rows[i][j] if j < len(rows[i]) else ""
             # table cells count toward lint's 盘古之白 tally, so the opt-in CJK_SPACING
             # normalizer covers them too (pangu() is a no-op when the flag is unset)
-            cell.text = pangu(cjk_punct(raw) if EAFONT else raw)
+            cell.text = pangu(cjk_punct(raw) if EAFONT else raw, _spacing_mode(str(raw)))
             cell.margin_left = cell.margin_right = Pt(7)
             cell.margin_top = cell.margin_bottom = Pt(2)
             cell.vertical_anchor = MSO_ANCHOR.MIDDLE
@@ -12455,7 +12472,10 @@ def _motif_faults(prs):
                         if r_.font.size is not None:
                             sz = max(sz, r_.font.size.pt)
                 texts2.append((bb, sz))
-            elif not _is_text(sh) and bb[2] * bb[3] < W2 * H2 * 0.55:
+            elif not _is_text(sh) and bb[2] * bb[3] < W2 * H2 * 0.55 \
+                    and ":camera crop" not in str(sh.name or ""):
+                # (a part of a scene.World drawing — the windows of a tower, the trees of a park — is
+                # read as part of the object it draws; the plan's `world:` line names the world.)
                 # TEXTURE is excluded, and the test for texture is CONTRAST, not a count. A
                 # backdrop is faint by definition — `backdrop_motif`'s own docstring says keep it
                 # near #EEE "so it never fights body content" — and a viewer is not asked to read

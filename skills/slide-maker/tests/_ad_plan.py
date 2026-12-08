@@ -9,7 +9,7 @@ The plan is written OUTSIDE the deck folder, because plan files never ship besid
 import hashlib
 from pathlib import Path
 
-AD_PLAN = ("### Design language\nfixture\n### Deck rhythm\nfixture\ngrounds: single — template-locked: CI fixture\nhero: none — template-locked: CI fixture\nheadlines: header — template-locked: CI fixture\n### Per-slide design\nfixture\n"
+AD_PLAN = ("### Design language\nfixture\n### Deck rhythm\nfixture\ngrounds: single — template-locked: CI fixture\nhero: none — template-locked: CI fixture\nheadlines: header — template-locked: CI fixture\nworld: none — template-locked: CI fixture\n### Per-slide design\nfixture\n"
            "### Form ledger\nfixture\n### Design self-verify\n"
            + "\n".join("- (%s) ok" % c for c in "abcdefghijklmnopqrs") + "\n")
 

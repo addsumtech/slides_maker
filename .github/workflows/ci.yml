@@ -569,6 +569,20 @@ jobs:
           grep -qE "^[0-9]+ passed, 0 failed" /tmp/design_moves.log || {
             echo "::error::design-moves suite did not run to completion"; exit 1; }
 
+      - name: Machine look (eyebrows, running labels, tile rows, restated numbers, stock palettes)
+        run: |
+          set -o pipefail
+          python tests/test_machine_look.py | tee /tmp/machine_look.log
+          grep -qE "^[0-9]+ passed, 0 failed" /tmp/machine_look.log || {
+            echo "::error::machine-look suite did not run to completion"; exit 1; }
+
+      - name: Scene (one world, a camera per slide) and the plan's world line
+        run: |
+          set -o pipefail
+          python tests/test_scene.py | tee /tmp/scene.log
+          grep -qE "^[0-9]+ passed, 0 failed" /tmp/scene.log || {
+            echo "::error::scene suite did not run to completion"; exit 1; }
+
       - name: Design benchmark (design-strength numbers for side-by-side comparison)
         run: |
           set -o pipefail

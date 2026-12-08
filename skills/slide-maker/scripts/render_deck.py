@@ -3250,6 +3250,15 @@ def _handoff_gate_checks(pptx, mode="presented", gate_check=False):
             _hlf = _dpr.headline_faults(_hl, pptx)
             if _hlf:
                 die("the Design plan's headline chassis is not in the built deck:\n  - " + "\n  - ".join(_hlf))
+            _w = _pf.get("world") or {}
+            _wf = _dpr.world_faults(_w, pptx)
+            if _wf:
+                die("the Design plan's world is not in the built deck:\n  - " + "\n  - ".join(_wf))
+            if _w.get("slides"):
+                print("[gates] world: %s — cameras on slides %s" % (str(_w.get("what"))[:50],
+                                                                   ", ".join(map(str, _w["slides"]))))
+            elif _w.get("none"):
+                print("[gates] world: none (%s) — %s" % (_w["none"], str(_w.get("why"))[:100]))
             if _hl.get("pages"):
                 print("[gates] headlines: %s built as planned" % ", ".join(
                     "%s %s" % (k, n) for n, k in sorted((int(a), b) for a, b in _hl["pages"].items())))

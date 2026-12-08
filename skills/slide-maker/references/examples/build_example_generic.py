@@ -43,6 +43,7 @@ Then: bash ../../scripts/render_deck.sh <that path>   (or, on native Windows,
 import sys, os, tempfile
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+import scene  # noqa: E402 — the deck's WORLD, drawn once and shown through a camera per slide
 from deckkit import (  # noqa: E402
     blank_deck, add_slide, title_bar, footer,
     box, slide_background, text, bullet, callout, bottom_callout, arrow, chip, modbox, equation_native,
@@ -248,8 +249,57 @@ def slide_architecture(prs):
     return s
 
 
+def _street():
+    """The deck's world: a street of 24 houses, drawn ONCE in world inches. Windows and doors carry
+    `lod=` so they appear only when a camera is close enough to read them."""
+    w = scene.World()
+    w.rect("ground", -20, 6.0, 80, 6, fill="DAD7CF", bleed=True)   # continuous, so it may run off
+    # a house the frame would slice is left out of that camera instead (it reads as overflow)
+    for i in range(24):
+        x, h = i * 1.5, 1.6 + (i * 7 % 5) * 0.22
+        odd = i == 15                                       # the one house the argument is about
+        w.rect("house_%d" % i, x, 6.0 - h, 1.2, h, fill="C2452D" if odd else "8C939A")
+        w.rect("door_%d" % i, x + 0.48, 5.55, 0.24, 0.45, fill="3B3F44", lod=0.12)
+        for k in range(2):
+            w.rect("win_%d_%d" % (i, k), x + 0.18 + k * 0.6, 6.0 - h + 0.3, 0.24, 0.26,
+                   fill="F1E2B8" if odd else "D9DDE0", lod=0.08)
+    return w
+
+
+def slide_world_wide(prs):
+    """role=context | form=world, wide camera | static: the whole street at once |
+    takeaway='One house in twenty-four is the story'"""
+    s = add_slide(prs)
+    slide_background(s, "EEF0F1")
+    # 🔴 WORLD AND CAMERA, the alternative to a new infographic per page. When the subject has a
+    # real place or object at its centre (a city, a shelf, a machine, a river, a cell), draw it ONCE
+    # (`_street()` above) and let each slide be a camera on it: wide sets the whole, a closer shot
+    # makes one thing legible, pulling back closes the argument. The plan names it on its
+    # `world:` line. No eyebrow, no side bar, no page number: the picture is the page.
+    _street().shoot(s, cx=17.6, view_w=40, ground=(6.0, 4.0))
+    text(s, 0.6, 4.12, 8.8, 0.3, [[("Elm Street, 24 houses", 12, MUTE, False, False)]], space_after=0)
+    text(s, 0.6, 4.45, 8.8, 0.6, [[("One house in twenty-four", 30, DEEP, True, False)]], space_after=0)
+    return s
+
+
+def slide_world_close(prs):
+    """role=evidence | form=world, close camera + callout | build: Morph push from the wide shot |
+    takeaway='Up close, the difference is the lit windows'"""
+    s = add_slide(prs)
+    slide_background(s, "EEF0F1")
+    # The SAME world, a closer camera: windows and doors pass their `lod=` and appear. Every shape
+    # keeps its `!!key` name, so PowerPoint's Morph turns the cut into one continuous push.
+    T = _street().shoot(s, cx=23.1, view_w=7, ground=(6.0, 4.2))
+    scene.callout(s, T, (23.1, 4.6), 6.6, 4.55, "Lit at 3 a.m.", "the only house still awake",
+                  color="C2452D")
+    text(s, 0.6, 4.55, 5.2, 0.55, [[("Up close, it is the windows", 26, DEEP, True, False)]],
+         space_after=0)
+    scene.morph_in(s)
+    return s
+
+
 SLIDES = [slide_cover, slide_one_idea, slide_pipeline, slide_equation, slide_split,
-          slide_motif_page, slide_architecture]
+          slide_motif_page, slide_architecture, slide_world_wide, slide_world_close]
 
 
 def main():

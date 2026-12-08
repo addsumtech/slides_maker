@@ -4627,6 +4627,9 @@ def lint(path, mode="presented", json_out=None, renders_dir=None, static_ok=Fals
         _ct = _pf.check_copy_tells(prs)
         if _ct[0] != "PASS":
             print("  [warn] COPY TELLS: " + _ct[1])
+        _dt = _pf.check_design_tells(prs)
+        if _dt[0] != "PASS":
+            print("  [warn] MACHINE LOOK: " + _dt[1])
     except Exception as _exc:                       # a wording advisory must never break the lint
         print("  [--] copy-tells check did not run (%s)" % type(_exc).__name__)
     if stats_out is not None:
