@@ -791,7 +791,8 @@ fix the message before continuing.
   reproducible rather than asserted.
 - The narrative **arc in one line** (the chosen shape and why it beat the others).
 - The **emotional curve in one line** (purpose-relative beats mapped across the arc, per §3 —
-  with the PEAK beat marked) and
+  with the PEAK beat marked — the deck message lands there, on the design's hero page; the content slides
+  before it each add ONE step toward it, nothing the peak does not need) and
   **what is deliberately staged** — the information held back so it lands on a later slide.
 - **Takeaway spine (required)** — the takeaway sentences of the CONTENT slides only, concatenated
   in slide order as **one paragraph** (structural slides — cover, agenda, dividers, closing — are

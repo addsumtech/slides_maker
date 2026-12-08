@@ -72,10 +72,10 @@ REGISTERS = {
         "REGISTER — evidence (academic). Assertion–evidence: every headline is the slide's claim as one "
         "full sentence; the body is the evidence that proves it — the real figure, equation or table, at a "
         "size the back row reads, labels on the data instead of a legend. Page numbers stay (questions cite "
-        "them). Restraint is in the ornament, not the pacing: no camera moves, no type posters — but the deck "
-        "still turns: two or three dark pages at its section turns and one hero page for the result the talk "
-        "exists for (measured 2026-12-08: an all-light journal-club deck lost a blind pair both ways as \"tidy "
-        "but flat\"); the daring goes into how good the figures are. A "
+        "them). Restraint is in the ornament: no camera moves, no type posters, one ground is fine — but the "
+        "result the talk exists for gets ONE hero page in its own colour (measured 2026-12-08: an all-light "
+        "journal-club deck with no such page lost a blind pair both ways as \"tidy but flat\"); the daring goes "
+        "into how good the figures are. A "
         "drawn world (scene.World) only when the subject IS a space or object — an organ, a device, a "
         "site — and then plain, as a figure. Sources: Alley & Neeley 2005; Garner & Alley 2013."),
     "world": (
@@ -85,8 +85,9 @@ REGISTERS = {
         "wide sets the whole, a closer camera makes one number legible, pulling back closes the argument; "
         "consecutive cameras Morph into one move. Record it on the plan's `world:` line. Colour encodes "
         "meaning (a temperature ramp for heat) or is sampled from the real material, never a stock pair. "
-        "Rhythm comes from camera distance AND from the deck's planned light/dark turns and hero page — a world "
-        "on one quiet ground for every page lost a blind pair both ways (2026-12-08)."),
+        "One ground is fine; rhythm comes from camera distance, and the page the deck exists for is painted "
+        "in its own colour — a world with its peak on the quiet ground lost a blind pair both ways (2026-12-08). "
+        "A shop, a product, a city, an organism HAS a physical centre."),
     "readout": (
         (),
         "REGISTER — readout. Evidence first, as in an academic deck: the headline is the decision or the "

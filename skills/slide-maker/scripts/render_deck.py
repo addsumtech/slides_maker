@@ -3243,9 +3243,10 @@ def _handoff_gate_checks(pptx, mode="presented", gate_check=False):
             if _gf:
                 die("the Design plan's light/dark pacing is not in the built deck:\n  - " + "\n  - ".join(_gf))
             _h = _pf.get("hero") or {}
-            _hf = _dpr.hero_faults(_h, pptx)
+            _hf = _dpr.hero_faults(_h, pptx) + _dpr.hero_colour_faults(
+                _h, os.path.join(os.path.dirname(path) or ".", "render"))
             if _hf:
-                die("the Design plan's hero page does not carry the deck's type drama:\n  - " + "\n  - ".join(_hf))
+                die("the Design plan's hero page does not carry the deck's peak:\n  - " + "\n  - ".join(_hf))
             _hl = _pf.get("headlines") or {}
             _hlf = _dpr.headline_faults(_hl, pptx)
             if _hlf:
@@ -3265,7 +3266,7 @@ def _handoff_gate_checks(pptx, mode="presented", gate_check=False):
             elif _hl.get("header"):
                 print("[gates] headlines: header (%s) — %s" % (_hl["header"], str(_hl.get("why"))[:100]))
             if _h.get("slide"):
-                print("[gates] hero: slide %d carries the deck's biggest type, as planned" % _h["slide"])
+                print("[gates] hero: slide %d carries the deck's biggest type on its own colour, as planned" % _h["slide"])
             elif _h.get("none"):
                 print("[gates] hero: none (%s) — %s" % (_h["none"], str(_h.get("why"))[:100]))
             if _g.get("flips"):

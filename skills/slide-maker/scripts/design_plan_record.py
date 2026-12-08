@@ -45,7 +45,7 @@ CHECK_LETTERS = "abcdefghijklmnopqrs"
 # decks flipped 1–3 interior pages against the deck's ground (7 across four decks) and won a blind design
 # comparison on every consistent pair; the newer decks flipped 0–1, because register kits paint the quiet
 # ground on every content page, and reviewers named "dark and light pages alternate" as the difference.
-SINGLE_GROUND = ("conservative", "visual-language", "template-locked", "tiny-deck")
+SINGLE_GROUND = ("conservative", "visual-language", "template-locked", "tiny-deck", "world", "evidence")
 FLIP_DELTA = 0.35       # luminance distance from the deck's median ground that reads as a flipped page
 # A DARK deck flips UP to a lifted, tinted ground (slate, steel — a palette tone), not to white: measured
 # 2026-11-19, launch decks on a 0.10 ground flipped 2–4 pages to 0.88–0.93 and read as a different deck
@@ -60,6 +60,12 @@ _GROUNDS_RE = re.compile(r"^\s*[-*]?\s*(?:\*\*)?(grounds|底色)(?:\*\*)?\s*[:�
 # times the median of every slide's largest type.
 HERO_NONE = ("conservative", "template-locked", "tiny-deck", "image-led")
 HERO_RATIO = 2.5
+# ...and set apart by COLOUR. Decided with the user 2026-12-09 ("只用一种底色不是什么大问题…高潮页通过设置不同的
+# 颜色来强调"): one ground for the deck is fine, but the page it exists for is painted in its own colour — a deep
+# ground or a colour field over most of the page. Measured on the 2026-12-08 bench renders: colour pages read
+# 0.98–1.00 of their area off the deck's ground colour, content pages 0.06–0.40; the two decks whose hero sat on
+# the quiet ground (0.08, 0.17) both lost their blind pairs as "no focal page".
+HERO_FIELD = 0.55
 _HERO_RE = re.compile(r"^\s*[-*]?\s*(?:\*\*)?(hero|高潮页)(?:\*\*)?\s*[:：]\s*(.+)$", re.I | re.M)
 MIN_CHECKS = 15
 # The headline chassis — WHERE the title sits, decided per page. Measured 2026-11-18 on the gallery decks: ~11-13 of
@@ -313,6 +319,38 @@ def hero_faults(hero, pptx_path: str) -> list[str]:
                 "peak needs its number or words at %.0f pt or more (%.1fx), so it reads as the moment the deck "
                 "exists for" % (n, tops[n - 1], tops[n - 1] / med, med, HERO_RATIO * med, HERO_RATIO)]
     return []
+
+
+def _deck_ground(files):
+    """The deck's ground colour: the commonest colour (16-level bins) over all its rendered pages."""
+    from collections import Counter
+    from PIL import Image
+    c = Counter()
+    for f in files:
+        c.update(tuple(v // 16 for v in px) for px in Image.open(f).convert("RGB").resize((96, 54)).getdata())
+    return tuple(v * 16 + 8 for v in c.most_common(1)[0][0])
+
+
+def hero_colour_faults(hero, render_dir: str) -> list[str]:
+    """[] when the planned hero page is painted apart from the deck's ground (HERO_FIELD of it off the ground
+    colour); a named fault otherwise. Nothing to measure without renders or without a planned hero slide."""
+    if not isinstance(hero, dict) or not hero.get("slide"):
+        return []
+    import glob
+    from PIL import Image
+    files = sorted(glob.glob(os.path.join(render_dir or "", "slide[0-9]*.png")))
+    n = hero["slide"]
+    if not files or not 1 <= n <= len(files):
+        return []
+    g = _deck_ground(files)
+    px = list(Image.open(files[n - 1]).convert("RGB").resize((96, 54)).getdata())
+    share = sum(1 for p in px if sum((a - b) ** 2 for a, b in zip(p, g)) ** 0.5 > 60) / len(px)
+    if share >= HERO_FIELD:
+        return []
+    return ["the hero page (slide %d) sits on the deck's own ground — %.0f%% of it is off the ground colour, it "
+            "needs %.0f%%. Paint the page it exists for apart: a deep ground (`dk.slide_background(slide, "
+            "<deep colour>)`, ink re-chosen) or a colour field over most of the page, in the deck's accent or the "
+            "colour its measure encodes" % (n, share * 100, HERO_FIELD * 100)]
 
 
 def validate(text: str) -> list[str]:

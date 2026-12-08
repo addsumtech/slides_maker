@@ -173,5 +173,32 @@ f = DPR.hero_faults({"slide": 6}, flat)
 check("a hero page barely bigger than the rest is named, with a target size", f and "slide 6" in f[0] and "pt" in f[0], f)
 check("hero: none measures nothing", DPR.hero_faults({"none": "image-led"}, flat) == [])
 
+
+from PIL import Image
+
+
+def render_dir(colours, tag):
+    d = TMP / ("hero_render_" + tag)
+    d.mkdir(exist_ok=True)
+    for i, (ground, field) in enumerate(colours, 1):
+        im = Image.new("RGB", (960, 540), ground)
+        if field:
+            im.paste(field[0], (0, 0, int(960 * field[1]), 540))
+        im.save(d / ("slide%02d.png" % i))
+    return str(d)
+
+
+CREAM, INK = (246, 240, 228), (40, 30, 30)
+quiet = render_dir([(CREAM, ((200, 60, 40), 0.15))] * 5, "quiet")
+painted = render_dir([(CREAM, ((200, 60, 40), 0.15))] * 2 + [(INK, None)] + [(CREAM, None)] * 2, "painted")
+field = render_dir([(CREAM, None)] * 2 + [(CREAM, ((200, 60, 40), 0.7))] + [(CREAM, None)] * 2, "field")
+f = DPR.hero_colour_faults({"slide": 3}, quiet)
+check("a hero on the deck's own quiet ground is named, with the share it needs", f and "slide 3" in f[0] and "55%" in f[0], f)
+check("a hero painted on a deep ground passes", DPR.hero_colour_faults({"slide": 3}, painted) == [])
+check("a hero with a colour field over most of the page passes", DPR.hero_colour_faults({"slide": 3}, field) == [])
+check("no renders, nothing measured", DPR.hero_colour_faults({"slide": 3}, str(TMP / "nowhere")) == [])
+check("grounds: single — world is a decision the plan may take (one ground is fine)",
+      "world" in DPR.SINGLE_GROUND and "evidence" in DPR.SINGLE_GROUND)
+
 print("\n%d passed, %d failed" % (len(PASS), len(FAIL)))
 sys.exit(1 if FAIL else 0)
