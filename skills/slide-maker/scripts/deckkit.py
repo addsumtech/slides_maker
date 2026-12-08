@@ -3914,6 +3914,8 @@ def register_mark(slide, kind="arcs", *, corner="tr", color=None, size=1.55, wei
 
 MOTIF_LEGEND = MOTIF_TAG + "-legend"
 BLEED_TAG = "deckkit-bleed"
+BLEED_MAX_IN = 2.5        # how far a DECLARED bleed may hang past the trim (measured 2026-12-08: the gallery's
+                          # and the bench's deliberate bleeds reach 1.9in at most; a cropped world reached 54in)
 
 
 def bleed_intent(shape, reason):
@@ -4045,6 +4047,91 @@ _MOTIF_PAGE_KINDS = {
     "aperture": "frames narrowing to an opening — focus, filtering, a funnel",
     "terrace":  "ascending steps — progression, escalation, staged advance",
 }
+
+
+def _clip_segment(p, q, W, H):
+    """Liang–Barsky: the part of segment p→q inside [0,W]×[0,H], or None."""
+    (x0, y0), (x1, y1) = p, q
+    dx, dy = x1 - x0, y1 - y0
+    t0, t1 = 0.0, 1.0
+    for pk, qk in ((-dx, x0), (dx, W - x0), (-dy, y0), (dy, H - y0)):
+        if pk == 0:
+            if qk < 0:
+                return None
+            continue
+        t = qk / pk
+        if pk < 0:
+            t0 = max(t0, t)
+        else:
+            t1 = min(t1, t)
+        if t0 > t1:
+            return None
+    return (x0 + t0 * dx, y0 + t0 * dy), (x0 + t1 * dx, y0 + t1 * dy)
+
+
+def _clip_polyline(pts, W, H):
+    """The polyline cut to the page, as a list of runs (a curve that leaves and re-enters is two runs)."""
+    runs, cur = [], []
+    for p, q in zip(pts, pts[1:]):
+        seg = _clip_segment(p, q, W, H)
+        if seg is None:
+            if len(cur) > 1:
+                runs.append(cur)
+            cur = []
+            continue
+        a, b = seg
+        if cur and abs(cur[-1][0] - a[0]) < 1e-9 and abs(cur[-1][1] - a[1]) < 1e-9:
+            cur.append(b)
+        else:
+            if len(cur) > 1:
+                runs.append(cur)
+            cur = [a, b]
+    if len(cur) > 1:
+        runs.append(cur)
+    return runs
+
+
+def _clipped_member(slide, a, b, lw, fill):
+    """A straight member (ray, lattice strut) from a to b, CLIPPED to the page, drawn as the rotated bar
+    `_device_segments` reads; None when it misses the page. A device whose origin sits off the canvas keeps
+    its geometry, but only the part on the page is drawn, so the file does not open in PowerPoint as a
+    drawing several times the page's size (user, 2026-12-08)."""
+    sw, sh_h = _slide_size(slide)
+    seg = _clip_segment(a, b, sw, sh_h)
+    if seg is None:
+        return None
+    (x1, y1), (x2, y2) = seg
+    L = math.hypot(x2 - x1, y2 - y1)
+    if L < 0.05:
+        return None
+    mx, my = (x1 + x2) / 2.0, (y1 + y2) / 2.0
+    bar = box(slide, mx - L / 2.0, my - lw / 2.0, L, lw, fill=fill)
+    try:
+        bar.rotation = math.degrees(math.atan2(y2 - y1, x2 - x1))
+    except Exception:
+        pass
+    return bar
+
+
+def _clipped_ring(slide, cx, cy, r, color, width_pt):
+    """A circle of radius r about (cx, cy), CLIPPED to the page, as an open outline (None if it misses)."""
+    sw, sh_h = _slide_size(slide)
+    pts = [(cx + r * math.cos(2 * math.pi * k / 240.0), cy + r * math.sin(2 * math.pi * k / 240.0))
+           for k in range(241)]
+    runs = _clip_polyline(pts, sw, sh_h)
+    if not runs:
+        return None
+    E = lambda v: int(Inches(v))                                   # noqa: E731
+    fb = slide.shapes.build_freeform(E(runs[0][0][0]), E(runs[0][0][1]), scale=1.0)
+    for k, run in enumerate(runs):
+        if k:
+            fb.move_to(E(run[0][0]), E(run[0][1]))
+        fb.add_line_segments([(E(x), E(y)) for x, y in run[1:]], close=False)
+    shp = _flat(fb.convert_to_shape(0, 0))
+    shp.fill.background()
+    shp.line.color.rgb = color
+    shp.line.width = Pt(width_pt)
+    return shp
 
 
 def _device_segments(shapes):
@@ -4224,14 +4311,10 @@ def motif_page(slide, kind, *, color=None, second=None, accent=None, faint=False
         for i in range(n + 2):
             ang = -78.0 + (70.0 * (i / float(n + 1)))
             rad = math.radians(ang)
-            mx = ox + (reach / 2.0) * math.cos(rad)
-            my = oy + (reach / 2.0) * math.sin(rad)
-            sh_r = box(slide, mx - reach / 2.0, my - lw / 2, reach, lw,
-                       fill=acc if i == (n + 2) // 2 else base)
-            try:
-                sh_r.rotation = ang
-            except Exception:
-                pass
+            sh_r = _clipped_member(slide, (ox, oy), (ox + reach * math.cos(rad), oy + reach * math.sin(rad)),
+                                   lw, acc if i == (n + 2) // 2 else base)
+            if sh_r is None:
+                continue
             out.append(sh_r)
             bleeders.append(sh_r)
     elif kind == "lattice":
@@ -4239,12 +4322,12 @@ def motif_page(slide, kind, *, color=None, second=None, accent=None, faint=False
         k = int((W + H) / step) + 2
         for i in range(k):
             for ang in (45.0, -45.0):
-                m = box(slide, x0 - H + i * step, y0 + H / 2 - lw / 2, H * 1.5, lw * 0.8,
-                        fill=_blend(base, WHITE, 0.35))
-                try:
-                    m.rotation = ang
-                except Exception:
-                    pass
+                mcx, mcy, half = x0 - H + i * step + H * 0.75, y0 + H / 2, H * 0.75
+                dx_, dy_ = half * math.cos(math.radians(ang)), half * math.sin(math.radians(ang))
+                m = _clipped_member(slide, (mcx - dx_, mcy - dy_), (mcx + dx_, mcy + dy_), lw * 0.8,
+                                    _blend(base, WHITE, 0.35))
+                if m is None:
+                    continue
                 out.append(m)
                 bleeders.append(m)
         for i in range(n):
@@ -4255,9 +4338,9 @@ def motif_page(slide, kind, *, color=None, second=None, accent=None, faint=False
         cx, cy = x0 + W * 1.02, y0 + H * 0.5
         for i in range(max(2, min(n, 5))):
             r = (W * 0.34) * (1.0 + 0.42 * i)
-            ring = box(slide, cx - r, cy - r, r * 2, r * 2, fill=None,
-                       line=base if i else acc, line_w=weight * (1.4 if i == 0 else 0.8),
-                       round=True, r=r)
+            ring = _clipped_ring(slide, cx, cy, r, base if i else acc, weight * (1.4 if i == 0 else 0.8))
+            if ring is None:
+                continue
             out.append(ring)
             bleeders.append(ring)
         rr = (W * 0.34) * 1.42
@@ -13388,7 +13471,8 @@ def _lint_layout_impl(prs, *, verbose=True, strict=False, overlap_tol=0.05, esca
         for sh, bb, st, ink, r in info:
             full_bleed = bb[2] >= W*0.92 and bb[3] >= H*0.92
             if _has_fill(sh) and "AUTO_SHAPE" in st and _rectish(sh) and not full_bleed \
-                    and bb[2] >= 0.8 and bb[3] >= 0.35 and 0.5 <= bb[2]*bb[3] <= W*H*0.85:
+                    and bb[2] >= 0.8 and bb[3] >= 0.35 and 0.5 <= bb[2]*bb[3] <= W*H*0.85 \
+                    and ":camera crop" not in str(sh.name or ""):   # a scene.World part is a drawing, not a card
                 containers.append(bb); containers_z.append((bb, zof.get(id(sh), 0)))
         # ---- CONNECTOR_IN_BOX: an arrow/line endpoint that lands in a block's CENTRAL zone AND is
         #      drawn ABOVE that block (so the stroke shows crossing the interior, across its own
@@ -13547,6 +13631,16 @@ def _lint_layout_impl(prs, *, verbose=True, strict=False, overlap_tol=0.05, esca
                             f"a unit of a repeated row ({len(twins)} same-size siblings) is cut by the {', '.join(off)} "
                             f"edge — a sliced item reads as overflow, not bleed. Fit whole units inside the margins "
                             f"(n = width // pitch); bleed_intent is for continuous forms (a rule, a field, a ray fan)"))
+                if off and _declared_bleed(sh) and not _is_a11y_title(sh):
+                    # a declared bleed still has to END near the trim: a world drawn whole and cropped only by the
+                    # render opened in PowerPoint as a 54-inch drawing around one page (user, 2026-12-08: "远远超过
+                    # 页面了… 要确保避免"). Clip it to the page (scene.py does) — the render is the same.
+                    hang = max(-bb[0], -bb[1], bb[0] + bb[2] - W, bb[1] + bb[3] - H)
+                    if hang > max(BLEED_MAX_IN, 0.0):
+                        findings.append((n, "CRITICAL", "BLEED_TOO_FAR",
+                            f"a declared bleed hangs {hang:.1f}in past the page edge (limit {BLEED_MAX_IN:.1f}in) — "
+                            f"in PowerPoint the slide opens inside a drawing far larger than the page. Clip the shape to "
+                            f"the canvas (the render does not change), or draw only the part that is on the page"))
                 if off and (_declared_bleed(sh) or _is_a11y_title(sh)):
                     off = []                     # declared, per shape, with a written reason (or a11y_title's own)
                 if off and not ((is_pic or is_wm) and full_bleed):

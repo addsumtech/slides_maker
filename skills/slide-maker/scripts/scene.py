@@ -31,7 +31,9 @@ continuous runs past the trim — ground, road, river, sky band, a curve — mar
 always may). `decor=True` marks a detail that belongs to an object — the windows of a tower, the leaves of
 a tree — so the 3:1 non-text contrast floor judges the object, not each of its parts.
 
-Every shape is named `!!<key>+bleed:camera crop…` — the `!!` key pairs it with the same key on the
+Nothing hangs off the page: a rectangle, picture or line the frame cuts is CLIPPED to the canvas (the
+render is identical, and the file opens as one page in PowerPoint, not a 50-inch drawing around it), and
+a circle the frame would cut is left out. Every shape is named `!!<key>+bleed:camera crop…` — the `!!` key pairs it with the same key on the
 neighbouring slide (Morph needs the WHOLE name identical, so the bleed declaration rides on every
 camera, cut or not), and `+bleed` is how deckkit's lint reads a deliberate crop. Text the camera cuts is dropped instead — a half word is
 never a design. LibreOffice renders each slide's end state only; the motion shows in PowerPoint.
@@ -141,17 +143,26 @@ class World:
                 if a["align"] is not None:
                     kw["align"] = a["align"]
                 shp = dk.text(slide, X, Y, ww, hh, runs, **kw)
-            elif kind == "rect":
-                shp = dk.box(slide, X, Y, max(ww, 0.01), max(hh, 0.01), fill=a["fill"], line=a["line"],
-                             line_w=a["lw"] * min(max(s, 1.0), 3.0))
+            elif kind == "rect":                            # clipped to the page: nothing hangs off it
+                cx0, cy0, cx1, cy1 = max(X, 0), max(Y, 0), min(X + ww, W), min(Y + hh, H)
+                shp = dk.box(slide, cx0, cy0, max(cx1 - cx0, 0.01), max(cy1 - cy0, 0.01), fill=a["fill"],
+                             line=a["line"], line_w=a["lw"] * min(max(s, 1.0), 3.0))
             elif kind == "disc":
+                if X < 0 or Y < 0 or X + ww > W or Y + hh > H:
+                    continue                                # a circle cannot be clipped; it stays whole or out
                 shp = dk.disc(slide, X, Y, ww, fill=a["fill"], line=a["line"],
                               line_w=a["lw"] * min(max(s, 1.0), 3.0))
             elif kind == "pic":
-                shp = slide.shapes.add_picture(a["path"], Inches(X), Inches(Y), Inches(ww), Inches(hh))
+                cx0, cy0, cx1, cy1 = max(X, 0), max(Y, 0), min(X + ww, W), min(Y + hh, H)
+                shp = slide.shapes.add_picture(a["path"], Inches(cx0), Inches(cy0), Inches(cx1 - cx0),
+                                               Inches(cy1 - cy0))
+                shp.crop_left, shp.crop_top = (cx0 - X) / ww, (cy0 - Y) / hh
+                shp.crop_right, shp.crop_bottom = (X + ww - cx1) / ww, (Y + hh - cy1) / hh
             else:
-                shp = _polyline(slide, [T(px, py) for px, py in a["pts"]], a["color"],
-                                a["width"] * min(max(s, 0.6), 2.0), a["dash"])
+                runs = dk._clip_polyline([T(px, py) for px, py in a["pts"]], W, H)
+                if not runs:
+                    continue
+                shp = _polyline(slide, runs, a["color"], a["width"] * min(max(s, 0.6), 2.0), a["dash"])
             shp.name = "!!" + key + (_DECOR if a.get("decor") else _CROP)   # the same on every camera
         return T
 
@@ -167,9 +178,13 @@ def _scale_run(r, s):
     return tuple(r)
 
 
-def _polyline(slide, pts, color, width_pt, dash):
-    fb = slide.shapes.build_freeform(int(Inches(pts[0][0])), int(Inches(pts[0][1])), scale=1.0)
-    fb.add_line_segments([(int(Inches(x)), int(Inches(y))) for x, y in pts[1:]], close=False)
+def _polyline(slide, runs, color, width_pt, dash):
+    E = lambda v: int(Inches(v))                                   # noqa: E731
+    fb = slide.shapes.build_freeform(E(runs[0][0][0]), E(runs[0][0][1]), scale=1.0)
+    for k, run in enumerate(runs):
+        if k:
+            fb.move_to(E(run[0][0]), E(run[0][1]))
+        fb.add_line_segments([(E(x), E(y)) for x, y in run[1:]], close=False)
     shp = dk._flat(fb.convert_to_shape(0, 0))
     shp.fill.background()
     shp.line.color.rgb = _rgb(color)
@@ -186,6 +201,7 @@ def callout(slide, T, point, tx, ty, head, body=None, color=None, w=2.6, font=No
     reaches into the drawing. Returns the text box."""
     ink = _rgb(color) if color is not None else dk.DEEP
     px, py = T(*point)
+    w = min(w, _canvas(slide)[0] - tx)                # the label box stays on the page too
     paras = [[(head, 15, ink, True, False, font, ea)]]
     if body:
         paras.append([(body, 12.5, dk.MUTE, False, False, font, ea)])

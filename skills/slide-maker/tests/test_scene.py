@@ -85,8 +85,16 @@ def main():
     inside = all(sh.left >= 0 and sh.left + sh.width <= W for sh in close.shapes
                  if str(sh.name).startswith("!!") and "ground" not in sh.name and "wire" not in sh.name)
     check("a house or word the frame would slice is left out of that camera", inside)
-    check("...while a continuous form (bleed=True) runs past the trim",
-          any("ground" in sh.name and sh.left < 0 for sh in close.shapes))
+    check("...while a continuous form (bleed=True) reaches the page edge",
+          any("ground" in sh.name and sh.left == 0 and sh.left + sh.width >= W - 9144 for sh in close.shapes))
+    Hh = prs.slide_height
+    out = [(i, sh.name[:24]) for i, sl in enumerate(prs.slides, 1) for sh in sl.shapes
+           if sh.left < -9144 or sh.top < -9144 or sh.left + sh.width > W + 9144 or sh.top + sh.height > Hh + 9144]
+    check("NOTHING hangs off the page — a cut shape is clipped to the canvas (PowerPoint opens one page, "
+          "not a 50-inch drawing)", out == [], out)
+    check("a line that leaves and re-enters the frame is clipped into two runs",
+          dk._clip_polyline([(1, 1), (4, -3), (7, 1)], 10, 5) ==
+          [[(1.0, 1.0), (1.75, 0.0)], [(6.25, 0.0), (7.0, 1.0)]])
     check("the camera mapping returns slide inches", abs(T(7.6, 6.0)[1] - 4.5) < 1e-6, T(7.6, 6.0))
     check("the close camera carries a Morph transition", "morph" in close._element.xml.lower())
     try:
