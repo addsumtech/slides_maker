@@ -45,7 +45,7 @@ CHECK_LETTERS = "abcdefghijklmnopqrs"
 # decks flipped 1–3 interior pages against the deck's ground (7 across four decks) and won a blind design
 # comparison on every consistent pair; the newer decks flipped 0–1, because register kits paint the quiet
 # ground on every content page, and reviewers named "dark and light pages alternate" as the difference.
-SINGLE_GROUND = ("conservative", "visual-language", "template-locked", "tiny-deck", "world", "evidence")
+SINGLE_GROUND = ("conservative", "visual-language", "template-locked", "tiny-deck")
 FLIP_DELTA = 0.35       # luminance distance from the deck's median ground that reads as a flipped page
 # A DARK deck flips UP to a lifted, tinted ground (slate, steel — a palette tone), not to white: measured
 # 2026-11-19, launch decks on a 0.10 ground flipped 2–4 pages to 0.88–0.93 and read as a different deck
@@ -58,7 +58,7 @@ _GROUNDS_RE = re.compile(r"^\s*[-*]?\s*(?:\*\*)?(grounds|底色)(?:\*\*)?\s*[:�
 # their biggest type at 5.7–7.1x the deck's typical top size (the gallery decks 2.3–6.5x); the losing one at
 # 1.6x — "tidy but quiet". A planned hero is checked on the built file: its largest type must reach HERO_RATIO
 # times the median of every slide's largest type.
-HERO_NONE = ("conservative", "template-locked", "tiny-deck", "image-led", "evidence")
+HERO_NONE = ("conservative", "template-locked", "tiny-deck", "image-led")
 HERO_RATIO = 2.5
 _HERO_RE = re.compile(r"^\s*[-*]?\s*(?:\*\*)?(hero|高潮页)(?:\*\*)?\s*[:：]\s*(.+)$", re.I | re.M)
 MIN_CHECKS = 15
@@ -67,7 +67,7 @@ MIN_CHECKS = 15
 # the band UNDER the title bar. A plan names the pages that leave it (deckkit.headline kinds) and the gate measures
 # them on the built file, the way it measures the hero and the grounds.
 HEADLINE_KINDS = ("hero", "lower-third", "rail", "none")
-HEADER_ONLY = ("conservative", "template-locked", "tiny-deck", "report", "evidence")
+HEADER_ONLY = ("conservative", "template-locked", "tiny-deck", "report")
 _HEADLINES_RE = re.compile(r"^\s*[-*]?\s*(?:\*\*)?(headlines|标题位置)(?:\*\*)?\s*[:：]\s*(.+)$", re.I | re.M)
 WAIVER_CATEGORIES = ("no-dispatch-on-host", "tiny-ask")
 # The deck's WORLD — one real space or object drawn once (scripts/scene.py) and shown through a camera per

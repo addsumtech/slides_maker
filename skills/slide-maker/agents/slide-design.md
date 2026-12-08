@@ -898,7 +898,7 @@ exists for"), and where the **appear-builds** cluster or spread.
 🔴 **End the section with one `grounds:` line — the light/dark pacing, decided.** Either
 `grounds: flips <slide>, <slide>[, …] — <why these beats>`: two or more INTERIOR pages that flip against the
 deck's ground (a dark page in a light deck or the reverse) — the peak, the key number, a turn of the argument
-— or `grounds: single — <conservative | visual-language | template-locked | tiny-deck | world | evidence>: <why>` (world: one space seen through cameras, rhythm from camera distance; evidence: the academic register). A register kit
+— or `grounds: single — <conservative | visual-language | template-locked | tiny-deck>: <why>`. A register kit
 paints the QUIET ground on every content page, so a flip is painted on purpose:
 `dk.slide_background(slide, <the register's deep colour>)` and ink re-chosen for that ground (contrast
 floors still apply). At most 3 flips. A DARK deck flips UP to a lifted, tinted mid tone from its palette (a slate or
@@ -914,14 +914,14 @@ should own its page), **`lower_third`** (`image=` full-bleed with a scrim, the t
 photograph carries), **`rail`** (the title down a left rail; a CJK title sets vertically), **`none`** (no visible title —
 the number or the picture speaks; the title goes to the outline). Write `headlines: hero 3, 8; lower-third 6; none 11
 — <why these pages>` (`python3 scripts/plan_rhythm.py … --images <n>` proposes one), or `headlines: header —
-<conservative | template-locked | tiny-deck | report | evidence>: <why>` (report: a read-alone newspaper whose masthead is the
+<conservative | template-locked | tiny-deck | report>: <why>` (report: a read-alone newspaper whose masthead is the
 design). The hand-off gate measures each planned page on the built file. **With two or more usable photographs,
 let 2–3 interior pages be image-led** (`lower_third` or a `full_bleed` skeleton) — a picture used only on the cover
 and closer is a picture wasted.
 🔴 **And one `hero:` line — the page the deck exists for, set at full volume.** `hero: slide <n> — <the number or
 words it is built around>`: its largest type must reach **2.5x** the deck's typical top size (the gate measures
 the built file and names the target size), with the deck's accent at full strength on it. Or `hero: none —
-<conservative | template-locked | tiny-deck | image-led | evidence>: <why>` (image-led: a full-bleed picture or a character
+<conservative | template-locked | tiny-deck | image-led>: <why>` (image-led: a full-bleed picture or a character
 carries the peak). 🔴 **The hero is a number or words — never a formula.** An equation is read, so it stays at
 reading size (≤ the title's size; `lint_layout` warns `FORMULA_OVERSIZE` past 44pt). Measured 2026-11-27: a plan
 made p = F/S a ~4in "visual peak" and the user called it ugly. Likewise an answer is MARKED where it is named (a
@@ -929,7 +929,8 @@ tight ring on the option's label), not by a ring wrapped round a whole drawing. 
 deck's typical top size, the gallery decks at 2.3–6.5x; the losing deck at 1.6x — "tidy but quiet".)*
 🔴 **And one `world:` line — is this deck one place?** The purpose's REGISTER (`purposes.py --brief`) sets how far
 the design may leave the page grid: **evidence** (academic: the headline is the claim as a sentence, the body is the
-real figure that proves it, page numbers stay, restraint), **readout**, or **world**. When the subject has a real
+real figure that proves it, page numbers stay, restraint in ornament — the `grounds:` flips and the `hero:` page still
+apply), **readout**, or **world** (camera distance adds rhythm ON TOP of the flips and the hero, never instead). When the subject has a real
 space or object at its centre — a city, a shelf, a machine, a river, a cell — draw it ONCE with `scene.World` (world
 inches; `lod=` detail appears only up close; `bleed=True` only for what is continuous) and let each slide be a
 camera on it: wide sets the whole, a closer camera makes one number legible, pulling back closes the argument, and
