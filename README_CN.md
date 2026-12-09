@@ -23,10 +23,6 @@ slide-maker 是一个生成可编辑 PPT 的开源 AI 技能，可在支持技�
 
 你可以先选模板，也可以提供参考 PPT。生成前确认内容结构和设计方向，生成后查看预览，再决定独立评审的力度。
 
-https://github.com/user-attachments/assets/ec9d5cf3-c817-4ca3-bbe7-e307cacae8c7
-
-<p align="center"><sub>▶ <a href="https://slides.addsum.top/cn/#intro">在 slides.addsum.top 观看高清版</a> · 由我们开源的视频技能 <a href="https://github.com/addsumtech/topic-to-video"><strong>topic-to-video</strong></a> 制作：把任何主题或 PPT 做成带解说的视频</sub></p>
-
 <p align="center">
   <a href="https://slides.addsum.top/cn/#intro"><strong>视频介绍</strong></a> ·
   <a href="#模板库"><strong>模板库</strong></a> ·
