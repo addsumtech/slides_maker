@@ -490,9 +490,12 @@ def compare(answers, content=None, design_plan=None, total=None, record=None) ->
                                 "the LARGEST thing on the page ({!r}) is also something the reader "
                                 "could not identify.".format(largest[:60])))
 
-        # 5 — DECODABILITY. Every on-frame element must read in about a second.
+        # 5 — DECODABILITY. Every on-frame element must read in about a second. HARD, and cleared only by
+        # `fixed`: a mark a fresh reader cannot name IS the defect — answering it in writing ("it is the
+        # plain's fields") let a deck of abstract tiles and an unlabelled positioning bar through
+        # (user, 2026-12-09: "用户并不能get到什么意思，而且看起来很嘈杂"). Label it on the mark, or remove it.
         for u in unread:
-            out.append(_finding(n, "READ_UNREADABLE", "ask",
+            out.append(_finding(n, "READ_UNREADABLE", "hard",
                                 "not identifiable within ~1s: {}".format(u[:100])))
 
         # 6 — WHAT THE READER SAW GOING WRONG, TRIAGED. Broken → a finding to answer; judgement →
@@ -643,6 +646,10 @@ def faults(rec, slide_count=None) -> list[str]:
                        "ANSWERED in writing — what you changed, or why the reader was wrong. "
                        "`ok` is not an answer to a disagreement."
                        .format(i, f.get("code") or "?", f.get("n")))
+        elif f.get("code") == "READ_UNREADABLE" and not str(f.get("fixed") or "").strip():
+            out.append("`findings[{}]` (READ_UNREADABLE on slide {}) — a fresh reader could not name this mark. "
+                       "Only `fixed` clears it: label the mark where it sits (what it is, in plain words), or "
+                       "remove it; arguing that it is readable does not make it so.".format(i, f.get("n")))
         elif sev == "hard" and not str(f.get("fixed") or "").strip() \
                 and _w(f.get("refuted")) < MIN_TEXT:
             # 🔴 `refuted` exists because the reader is not infallible and must not be treated as
@@ -1057,6 +1064,15 @@ def _selftest() -> int:
     # …but a reader CAN be wrong, and saying so with evidence must be a legal exit
     refuted = json.loads(json.dumps(hard_unfixed))
     refuted["findings"][0]["refuted"] = "re-read slide 12 at full size; no duplicated sentence"
+    unread = {"answers": [ans(1)],
+              "findings": [{"n": 1, "code": "READ_UNREADABLE", "severity": "hard", "finding": "x",
+                            "resolution": "the tiles are the plain's fields, keyed in the notes",
+                            "refuted": "the tiles are the plain's fields; a viewer will get it"}]}
+    if not faults(unread, 1):
+        fails.append("faults(): an UNREADABLE mark argued away in writing passed — only `fixed` clears it")
+    unread["findings"][0]["fixed"] = "labelled each field tile on the page"
+    if faults(unread, 1):
+        fails.append("faults(): a fixed UNREADABLE mark still failed: {}".format(faults(unread, 1)))
     if faults(refuted, 1):
         fails.append("faults(): a refuted HARD finding failed: {}".format(faults(refuted, 1)))
     if not faults({"answers": [{"n": 1}], "findings": []}, 1):

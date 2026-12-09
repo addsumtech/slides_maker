@@ -91,7 +91,9 @@ REGISTERS = {
         "meaning (a temperature ramp for heat) or is sampled from the real material, never a stock pair. "
         "One ground is fine; rhythm comes from camera distance, and the page the deck exists for is painted "
         "in its own colour — a world with its peak on the quiet ground lost a blind pair both ways (2026-12-08). "
-        "A shop, a product, a city, an organism HAS a physical centre."),
+        "A shop, a product, a city, an organism HAS a physical centre — but draw it only if it reads as that "
+        "thing at a glance; abstract tiles standing in for a place read as noise, and then the photographs "
+        "carry it."),
     "readout": (
         (),
         "REGISTER — readout. Evidence first, as in an academic deck: the headline is the decision or the "

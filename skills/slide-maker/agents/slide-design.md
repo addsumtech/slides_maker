@@ -939,7 +939,14 @@ inches; `lod=` detail appears only up close; `bleed=True` only for what is conti
 camera on it: wide sets the whole, a closer camera makes one number legible, pulling back closes the argument, and
 `scene.morph_in` joins consecutive cameras into one move. Colour then encodes the measure (a thermal ramp for heat)
 or is sampled from the real material. A shop, a product, a city, an organism, a site HAS a physical centre — `none —
-no-physical-centre` is for ideas with no place in them (a policy, a method, a market model). Write `world: <the space or object> — slides <n-m> — <why>`, or `world: none —
+no-physical-centre` is for ideas with no place in them (a policy, a method, a market model). 🔴 **But draw it only if it
+READS as that thing at a glance** — a skyline, a shelf, a river with its name on it. Abstract tiles, dots or blocks
+standing in for a place are not a world: they read as noise (user, 2026-12-09, on a city drawn as field tiles: "用户并不能
+get到什么意思，而且看起来很嘈杂"). When the place cannot be drawn recognisably, the real photographs carry it — `world: none
+— image-led`. Every drawn part that carries meaning is labelled where it sits; the blind reader's UNREADABLE finding
+is HARD and only a fix on the page clears it. The same holds for any comparison or positioning graphic: the page says in one line
+what it compares ("who serves which size of store"), and each bar or block names itself on the mark — a reader who has to
+guess which block is "us" has been given a puzzle, not a chart (user, 2026-12-09, on a market slide's unlabelled blocks). Write `world: <the space or object> — slides <n-m> — <why>`, or `world: none —
 <no-physical-centre | evidence | template-locked | tiny-deck | image-led>: <why>`; the hand-off gate checks each
 named slide draws the world. In every register the render lint prints MACHINE LOOK for an eyebrow over each title,
 a running corner label, a row of equal number tiles, a headline repeating the number under it, and the stock
