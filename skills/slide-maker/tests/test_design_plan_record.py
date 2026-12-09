@@ -200,5 +200,15 @@ check("no renders, nothing measured", DPR.hero_colour_faults({"slide": 3}, str(T
 check("grounds: single — world is a decision the plan may take (one ground is fine)",
       "world" in DPR.SINGLE_GROUND and "evidence" in DPR.SINGLE_GROUND)
 
+SELF = {"dispatched": False, "waived_category": "no-dispatch-on-host", "waived": "host cannot dispatch"}
+check("no-dispatch-on-host with a critic review on record is a contradiction",
+      "CAN" in DPR.dispatch_contradiction(SELF, {"verdict": "consent", "reviews": ["r1.json"]}))
+check("no-dispatch-on-host with a critic loop that hit its cap is a contradiction",
+      DPR.dispatch_contradiction(SELF, {"waived_category": "cap-reached-majors-open", "open": ["x"]}) != "")
+check("no-dispatch-on-host with the critic also waived no-dispatch-on-host is consistent",
+      DPR.dispatch_contradiction(SELF, {"waived_category": "no-dispatch-on-host", "inline_ran": True}) == "")
+check("a dispatched plan is never a contradiction",
+      DPR.dispatch_contradiction({"dispatched": True}, {"reviews": ["r1.json"]}) == "")
+
 print("\n%d passed, %d failed" % (len(PASS), len(FAIL)))
 sys.exit(1 if FAIL else 0)

@@ -353,6 +353,21 @@ def hero_colour_faults(hero, render_dir: str) -> list[str]:
             "colour its measure encodes" % (n, share * 100, HERO_FIELD * 100)]
 
 
+def dispatch_contradiction(plan_file, critic) -> str:
+    """A self-authored plan waived as `no-dispatch-on-host` in a run whose critic loop DID run — the host
+    dispatched a critic, so it could dispatch the art director. Measured 2026-12-09: two of four bench runs
+    wrote this waiver and then dispatched a critic and a blind reader. '' when there is no contradiction."""
+    if not isinstance(plan_file, dict) or plan_file.get("waived_category") != "no-dispatch-on-host":
+        return ""
+    if not isinstance(critic, dict):
+        return ""
+    if critic.get("reviews") or critic.get("waived_category") == "cap-reached-majors-open":
+        return ("the plan is waived as `no-dispatch-on-host`, but this run's critic loop ran — the host CAN "
+                "dispatch. Dispatch agents/slide-design.md as the art director (`dispatch_brief.py`) and record "
+                "its plan, or record why the critic ran here and the art director could not")
+    return ""
+
+
 def validate(text: str) -> list[str]:
     """Faults in a Design plan's shape; [] when it carries slide-design.md's Output sections."""
     if not text.strip():
