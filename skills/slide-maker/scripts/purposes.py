@@ -75,7 +75,11 @@ REGISTERS = {
         "them). Restraint is in the ornament: no camera moves, no type posters, one ground is fine — but the "
         "result the talk exists for gets ONE hero page in its own colour (measured 2026-12-08: an all-light "
         "journal-club deck with no such page lost a blind pair both ways as \"tidy but flat\"); the daring goes "
-        "into how good the figures are. A "
+        "into how good the figures are. The cover and closer still carry the deck's identity at full size — one "
+        "motif drawn from the subject's own structure (the k-space grid for an MRI paper, the cell for a "
+        "biology talk), on the deep ground as bookends if the deck likes; restraint belongs to the evidence pages "
+        "(measured 2026-12-09: a journal-club deck with a plain cover and closer lost both orders to one "
+        "whose cover and closer carried a subject motif on a dark ground). A "
         "drawn world (scene.World) only when the subject IS a space or object — an organ, a device, a "
         "site — and then plain, as a figure. Sources: Alley & Neeley 2005; Garner & Alley 2013."),
     "world": (
