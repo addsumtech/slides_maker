@@ -1993,7 +1993,8 @@ for L, _CREDIT in [(L_, c_) for L_ in vl.LANGS for c_ in ("Photo: A. Example, CC
             _cred_cases += 1
             _built.append((len(_p.slides), pg))
             W_, H_ = _p.slide_width, _p.slide_height
-            hits = [sh for sh in s.shapes if sh.has_text_frame and _CREDIT in sh.text_frame.text]
+            hits = [sh for sh in s.shapes if sh.has_text_frame          # spaces aside: CJK spacing may drop "4.0 授权"'s
+                    and _CREDIT.replace(" ", "") in sh.text_frame.text.replace(" ", "")]
             if not hits:
                 _cred_bad.append("{}.{}: no credit text on the page".format(L, pg))
                 continue

@@ -325,9 +325,10 @@ def _deck_ground(files):
     """The deck's ground colour: the commonest colour (16-level bins) over all its rendered pages."""
     from collections import Counter
     from PIL import Image
+    from pil_compat import pixels
     c = Counter()
     for f in files:
-        c.update(tuple(v // 16 for v in px) for px in Image.open(f).convert("RGB").resize((96, 54)).getdata())
+        c.update(tuple(v // 16 for v in px) for px in pixels(Image.open(f).convert("RGB").resize((96, 54))))
     return tuple(v * 16 + 8 for v in c.most_common(1)[0][0])
 
 
@@ -338,12 +339,13 @@ def hero_colour_faults(hero, render_dir: str) -> list[str]:
         return []
     import glob
     from PIL import Image
+    from pil_compat import pixels
     files = sorted(glob.glob(os.path.join(render_dir or "", "slide[0-9]*.png")))
     n = hero["slide"]
     if not files or not 1 <= n <= len(files):
         return []
     g = _deck_ground(files)
-    px = list(Image.open(files[n - 1]).convert("RGB").resize((96, 54)).getdata())
+    px = list(pixels(Image.open(files[n - 1]).convert("RGB").resize((96, 54))))
     share = sum(1 for p in px if sum((a - b) ** 2 for a, b in zip(p, g)) ** 0.5 > 60) / len(px)
     if share >= HERO_FIELD:
         return []

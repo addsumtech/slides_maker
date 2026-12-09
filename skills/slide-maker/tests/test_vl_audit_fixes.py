@@ -827,7 +827,7 @@ for _name, _W, _H in (("chalkboard", 10.0, 7.5), ("chalkboard", 8.27, 11.69), ("
             _ld.lint(str(_path), static_ok=True)
         _pad = [l_.strip()[:120] for l_ in _buf.getvalue().splitlines() if "TEXT PADDING" in l_ and _cr[:8] in l_]
         check(not _pad, "{} {}x{}: the credit is not cramped in its own chip ({})".format(_name, _W, _H, _pad[:1]))
-        _tb = [x for x in texts(_s) if x.text_frame.text == _cr][0]
+        _tb = [x for x in texts(_s) if x.text_frame.text.replace(" ", "") == _cr.replace(" ", "")][0]  # CJK spacing
         _z = _tb.text_frame.paragraphs[0].runs[0].font.size.pt
         _pitch = _z / 72.0 * dk._LINT_LINE_H * (dk.CJK_LS if dk._has_cjk(_cr) else 1.0)
         _n = round((_tb.height / EMU) / _pitch) if _tb.height / EMU >= 1.5 * _pitch else 1

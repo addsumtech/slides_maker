@@ -398,7 +398,8 @@ s = k.new_slide(); k.cover(s, title="Every street needs a night for fixing thing
 check(strip_texts(s) == ["PAGE 1"], "broadsheet: no masthead, no kicker → no name, no date, only the page ({})".format(strip_texts(s)))
 prs, k = use("broadsheet")
 s = k.new_slide(); k.cover(s, title="每条街，都需要一个修东西的夜晚", masthead="街坊修理周报")
-check("第 1 版" in strip_texts(s), "broadsheet: a Chinese paper numbers its pages 第 n 版 ({})".format(strip_texts(s)))
+check("第1版" in [t.replace(" ", "") for t in strip_texts(s)],   # CJK spacing: the renderer spaces 第1版
+      "broadsheet: a Chinese paper numbers its pages 第 n 版 ({})".format(strip_texts(s)))
 # a long CJK masthead on 4:3 and square fits or is refused — never runs into the headline (Review Focus 1)
 for W, H in ((10.0, 7.5), (7.5, 7.5)):
     prs, k = use("broadsheet", W, H)
@@ -577,7 +578,7 @@ check(pic.crop_left == 0 and pic.crop_right == 0 and pic.crop_top == 0 and pic.c
       "journal: the figure is placed whole, never cropped")
 prs, k = use("journal")
 s = k.new_slide(); k.image_text(s, image=PHOTO, title="一服のお茶", body="図の説明。")
-check(any(txt_of(sh) == "図 1" for sh in texts(s)), "journal: a Japanese figure reads 図 1")
+check(any(txt_of(sh).replace(" ", "") == "図1" for sh in texts(s)), "journal: a Japanese figure reads 図 1")
 # section: § only before a numeral or roman numeral
 for num, want in (("2", "§ 2"), ("IV", "§ IV"), ("Part two", "Part two")):
     prs, k = use("journal")
@@ -733,7 +734,7 @@ for W, H in ((13.333, 7.5), (7.5, 7.5)):
 # measure (sample render: "科学课 · 第 3 讲" ran past its box) — every CJK character an em, every other at least 0.55 em
 prs, k = use("chalkboard")
 s = k.new_slide(); k.cover(s, kicker="科学课 · 第 3 讲", title="光合作用是怎么回事")
-kt = [sh for sh in texts(s) if txt_of(sh) == "科学课 · 第 3 讲"][0]
+kt = [sh for sh in texts(s) if txt_of(sh).replace(" ", "") == "科学课·第3讲"][0]   # CJK spacing may drop "第 3 讲"'s
 ksz = kt.text_frame.paragraphs[0].runs[0].font.size.pt
 floor_w = sum(1.0 if dk._has_cjk(ch) else 0.55 for ch in "科学课 · 第 3 讲") * ksz / 72.0
 kb = [rect_of(sh) for sh in s.shapes if sh._element.xpath(".//a:custGeom") and len(sh._element.xpath(".//a:lnTo")) == 4][0]
@@ -909,7 +910,7 @@ check(any(txt_of(sh).startswith("図") for sh in texts(s)) and not any(txt_of(sh
 prs, k = use("journal")
 k.cover(k.new_slide(), title="心脏电影重建")
 s = k.new_slide(); k.image_text(s, image=PHOTO, title="重建误差")
-check(any(txt_of(sh).startswith("图 1") for sh in texts(s)), "journal: a Chinese deck's figure stays 图 1")
+check(any(txt_of(sh).replace(" ", "").startswith("图1") for sh in texts(s)), "journal: a Chinese deck's figure stays 图 1")
 # a short Chinese label stays on one line rather than leaving a bracketed tail alone ("…的订单 / （单）", the docs-only run)
 prs, k = use("tally")
 s = k.new_slide(); k.data(s, number="1,240", label="本季按时送达的订单（单）", note="按签收记录统计。")

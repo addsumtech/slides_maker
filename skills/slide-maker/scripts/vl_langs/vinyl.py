@@ -37,29 +37,44 @@ def _decl(slide, sh, reason, box):
 
 
 def _rings(slide, cx, cy, radii, color, w, alpha=None, reason="the record's grooves; texture, nothing to read"):
-    """Concentric circles as ONE outline shape."""
+    """Concentric circles as ONE outline shape, CLIPPED to the page: a record sliding off the edge draws only the
+    grooves on the page, so the file never holds a drawing inches past the trim (user, 2026-12-08)."""
     radii = [r for r in radii if r > 0.01]
     if not radii:
         return None
-    R = max(radii)
+    W, H = na.page_size(slide)
+    runs = []
+    for r in radii:
+        ring = [(cx + r * math.cos(2 * math.pi * i / 72), cy + r * math.sin(2 * math.pi * i / 72)) for i in range(73)]
+        runs += [(rn, len(rn) == 73) for rn in dk._clip_polyline(ring, W, H)]
+    if not runs:
+        return None
+    xs = [x for rn, _c in runs for x, _y in rn]
+    ys = [y for rn, _c in runs for _x, y in rn]
+    x0, y0 = min(xs), min(ys)
+    bw, bh = max(max(xs) - x0, 0.01), max(max(ys) - y0, 0.01)
     U = na.U
     d = ""
-    for r in radii:
-        pts = [((cx + r * math.cos(2 * math.pi * i / 72) - (cx - R)) / (2 * R) * U,
-                (cy + r * math.sin(2 * math.pi * i / 72) - (cy - R)) / (2 * R) * U) for i in range(72)]
+    for rn, closed in runs:
+        pts = [((x - x0) / bw * U, (y - y0) / bh * U) for x, y in rn]
         d += "<a:moveTo>{}</a:moveTo>".format(na.orn._pt(*pts[0])) + \
-             "".join("<a:lnTo>{}</a:lnTo>".format(na.orn._pt(*p)) for p in pts[1:]) + "<a:close/>"
-    sh = na._custom(slide, cx - R, cy - R, 2 * R, 2 * R, '<a:path w="{u}" h="{u}" fill="none">{d}</a:path>'.format(
+             "".join("<a:lnTo>{}</a:lnTo>".format(na.orn._pt(*q)) for q in pts[1:]) + ("<a:close/>" if closed else "")
+    sh = na._custom(slide, x0, y0, bw, bh, '<a:path w="{u}" h="{u}" fill="none">{d}</a:path>'.format(
         u=U, d=d), line=na.hexstr(color), line_w=w)
     if alpha is not None:
         from pptx.oxml.ns import qn
         clr = sh._element.spPr.find(qn("a:ln")).find(qn("a:solidFill"))[0]
         clr.append(clr.makeelement(qn("a:alpha"), {"val": str(int(alpha * 100000))}))
+    R = max(radii)
     return _decl(slide, sh, reason, (cx - R, cy - R, 2 * R, 2 * R))
 
 
 def _disc(slide, cx, cy, d, fill, reason):
-    return _decl(slide, na.disc(slide, cx, cy, d, fill), reason, (cx - d / 2, cy - d / 2, d, d))
+    if not _off(slide, cx - d / 2, cy - d / 2, d, d):
+        return _decl(slide, na.disc(slide, cx, cy, d, fill), reason, (cx - d / 2, cy - d / 2, d, d))
+    ring = [(cx + d / 2 * math.cos(2 * math.pi * i / 144), cy + d / 2 * math.sin(2 * math.pi * i / 144))
+            for i in range(144)]
+    return _decl(slide, na.poly(slide, ring, fill=fill), reason, (cx - d / 2, cy - d / 2, d, d))
 
 
 def _record(k, slide, cx, cy, d, *, label_frac=0.34, label=None, hole=True):
