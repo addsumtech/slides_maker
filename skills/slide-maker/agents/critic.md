@@ -717,6 +717,8 @@ Do not just skim for the first few obvious issues. Run these passes:
      annotation sitting ON the data** — overlapping the curves in a busy plot; move it outside the axes
      or to the empty corner. Either is a real finding — a wrong-looking plot misleads even when the
      math is right.
+   - **MACHINE LOOK lines** the render lint printed (eyebrow over every title, running label, equal number-tile row,
+     headline restating its number, stock palette) are majors unless the record's `machine_look.kept` gives the reason.
    - **AI-slop tells (named):** flag, by name, the choices that read as machine-generated filler — a
      full-screen rainbow / mesh / purple-to-blue **gradient wash**; **emoji in titles** or as bullet
      markers; ✅/🚀/🔥 decoration; the **rounded-card-with-left-border-accent** on every block; three

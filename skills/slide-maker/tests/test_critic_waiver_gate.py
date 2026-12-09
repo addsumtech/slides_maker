@@ -116,6 +116,9 @@ DESIGN_OK = {
         {"role": "data", "slide": 1, "png": "proof_data.png"},
     ],
 }
+# The synthetic decks below repeat one body line on every slide by construction, which the MACHINE LOOK gate
+# names as a running label; the fixture keeps it in writing so each test reaches the check it is about.
+DESIGN_OK["machine_look"] = {"kept": "synthetic fixture deck: every slide repeats one body line by construction"}
 PROV_OK = {"claims": [{"claim": "c", "verdict": "CONFIRMED", "url": "https://example.org"}]}
 # The arc competition (Step 1). Gated on the shared path since the same competition was already
 # bound on the Codex one — a wrong form costs one slide, a wrong arc costs the build under it.
@@ -1240,6 +1243,18 @@ def main() -> int:
         # past every gate on a deck of category slides. It must stay satisfiable for a genuinely
         # icon-free deck, so both FALSE-POSITIVE cases below matter at least as much as the true
         # ones — every one of them was a live bug in the first cut of this check.
+        # ── MACHINE LOOK: a named tell blocks the hand-off unless the record keeps it in writing
+        name0, kw0, fam0, _w0 = ICON_CASES[0]
+        d0 = Path(td) / ("ml_" + kw0["tag"] + ".pptx")
+        build_icon_deck(d0, **{k: v for k, v in kw0.items() if k != "tag"})
+        _dml = {k: v for k, v in DESIGN_OK.items() if k != "machine_look"}
+        code, out = run_gate(d0, {"critic": {"verdict": "consent", "rounds": 2},
+                                  "design_plan": dict(_dml, icon_family=fam0, carried_by=[2, 3]),
+                                  "provenance": PROV_OK, "content": ARC_OK})
+        if code != 0 and "MACHINE LOOK" in out:
+            passed += 1; print("  ok   a deck with a running label and no `machine_look.kept` is refused")
+        else:
+            failed += 1; print(f"  FAIL MACHINE LOOK did not block an unexplained tell (exit={code})")
         for name, kw, fam, want in ICON_CASES:
             d2 = Path(td) / (kw["tag"] + ".pptx")
             build_icon_deck(d2, **{k: v for k, v in kw.items() if k != "tag"})

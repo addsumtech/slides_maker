@@ -3198,6 +3198,21 @@ def _handoff_gate_checks(pptx, mode="presented", gate_check=False):
             _report_plan_files(pptx)
             _report_icon_waiver(pptx, design.get("icon_family"), gates, delivery)
             _low_reach = _report_form_reach(pptx)
+            # 🔴 THE MACHINE LOOK — fixed, or kept on purpose in writing. It was an advisory, and advisories
+            # ship: the 2026-12-09 bench's final journal-club deck kept an eyebrow over 10 of 13 titles, the
+            # exact habit the lint named (user: "AI味…根治"). Same shape as form reach: the deck is not judged
+            # by a number, but nobody ships a named tell without having decided to.
+            from preflight_check import check_design_tells as _cdt
+            from pptx import Presentation as _P
+            _ml_status, _ml_text = _cdt(_P(pptx))
+            if _ml_status != "PASS":
+                _ml = design.get("machine_look")
+                _ml_why = str((_ml or {}).get("kept") or "").strip() if isinstance(_ml, dict) else ""
+                if reason_width(_ml_why) < 24:
+                    die("MACHINE LOOK on the built deck — fix it on the slides, or keep it on purpose with a "
+                        "written reason in the record:\n  - " + _ml_text.replace(" · ", "\n  - ") +
+                        "\n    {\"design_plan\": {..., \"machine_look\": {\"kept\": \"<why this deck needs it>\"}}}")
+                print("[gates] machine look KEPT — %s" % _ml_why[:150])
             # 🔴 A report that never asks for an answer is a line people learn to scroll past. This one
             # printed `1 of 23 named components; the rest is raw box/text` on a delivered deck and let
             # it through — and three of that deck's review findings were defects the unused components
