@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** A page at slides.addsum.top/languages/ that shows every visual language (sample sheets, seven freshly
+**Goal:** A page at slides.addsumtech.com/languages/ that shows every visual language (sample sheets, seven freshly
 rendered page types per ground, palette, fonts, how to ask for it), fed by one exporter command in the skill repo.
 
 **Architecture:** The skill repo owns the data: each manifest gains a public `blurb`, and
@@ -124,5 +124,5 @@ Rules the code holds:
 ### Task 4: README links
 
 - [ ] Under the visual-language block of `README.md` and `README_CN.md` (after the samples caption paragraph): one
-  line linking `https://slides.addsum.top/languages/`. Run `python3 scripts/check_doc_commands.py` if it reads README.
+  line linking `https://slides.addsumtech.com/languages/`. Run `python3 scripts/check_doc_commands.py` if it reads README.
 - [ ] Commit `README: link the visual-language library page`.

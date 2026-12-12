@@ -244,7 +244,7 @@ contract check now still work. Twenty-two direction previews that raised in 6.0.
 fixes measures figures, mixed Chinese and Latin lines, line ends and baselines the way the render sets them.
 
 - **A package with no pictures.** Without `assets/`, the direction preview takes the library's copy of each sample
-  from slides.addsum.top, laid over the palette cover (which shows if the picture cannot load);
+  from slides.addsumtech.com, laid over the palette cover (which shows if the picture cannot load);
   `vl.sample_picture()` returns the bundled picture or draws a plain stand-in for the examples, the sample decks and
   the contract's pages; the contract skips the bundled-sample check. With assets, nothing changes.
 - **Direction previews.** Eleven languages (`herbarium`, `airmail`, `vinyl`, `receipt`, `comic`, `bricks`,
@@ -266,13 +266,13 @@ fixes measures figures, mixed Chinese and Latin lines, line ends and baselines t
 - **Delivery lint.** A card is a body that a drawing bounds (open traces, outline sets and halftone dots are no
   longer cards); vertical text is read as columns; a page's own frame band is not a column rule.
 - **README.** The visual-language section sits under the template gallery: twelve looks, three to a row, each
-  opening its language in the library, now a section of slides.addsum.top (`#languages`, `/cn/#languages`);
+  opening its language in the library, now a section of slides.addsumtech.com (`#languages`, `/cn/#languages`);
   `/languages/` redirects there.
 
 ## [6.0.0] — 2026-10-22
 
 **Thirty visual languages, and a page to browse them.** Fifteen new drawn languages join the library (thirty in
-all), each with two designed grounds, seven composed pages and bundled samples, and slides.addsum.top/languages/
+all), each with two designed grounds, seven composed pages and bundled samples, and slides.addsumtech.com/languages/
 shows every language's pages on both grounds, its palette and type, and the line that asks for it, generated from
 the skill in one command.
 
@@ -3934,7 +3934,7 @@ below is additive.
   click-build reveals — planned, built, and independently reviewed by a team of agents
   (content-planner, critic, arbiter, asset-prep).
 - One-line install straight from `main`: `npx skills add addsumtech/slides_maker`; the
-  demo site + template gallery moved to `slides_maker-site` (slides.addsum.top).
+  demo site + template gallery moved to `slides_maker-site` (slides.addsumtech.com).
 - Deterministic layout lint catches invisible / low-contrast dark-on-dark text;
   bilingual README + 8-direction template gallery.
 

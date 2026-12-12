@@ -5,7 +5,7 @@ Repos: `addsumtech/slides_maker` (exporter, manifest field) · `addsumtech/slide
 
 ## Goal
 
-A page on slides.addsum.top that shows and explains slide-maker's visual-language library — today fifteen
+A page on slides.addsumtech.com that shows and explains slide-maker's visual-language library — today fifteen
 languages — so a visitor can see each look, understand what it is for and how to ask for it, and so the library
 can grow: a sixteenth language reaches the page by re-running one command, with nothing hand-edited on the site.
 
