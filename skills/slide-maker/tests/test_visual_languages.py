@@ -651,7 +651,7 @@ try:
         _d = vl.direction("comic", ground="noir"); _err = None
     except Exception as e:
         _d, _err = {}, "{}: {}".format(type(e).__name__, e)
-    _url = "https://slides.addsum.top/languages/media/comic/sample-noir.jpg"
+    _url = "https://slides.addsumtech.com/languages/media/comic/sample-noir.jpg"
     check(_err is None and _d.get("sample") == _url,
           "no assets: the preview takes the library's copy of the sample ({} {})".format(_err, _d.get("sample")))
     if _d:

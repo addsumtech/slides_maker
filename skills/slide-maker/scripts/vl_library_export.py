@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""vl_library_export — write the visual-language library's data and images (served from slides.addsum.top/languages/,
+"""vl_library_export — write the visual-language library's data and images (served from slides.addsumtech.com/languages/,
 shown in the home page's #languages section).
 
     python3 scripts/vl_library_export.py --site ~/code_project/slides_maker-site               # data + images

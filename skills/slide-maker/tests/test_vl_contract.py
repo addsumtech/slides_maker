@@ -409,7 +409,7 @@ _reg = vl_specs.load()
 _g = _vd.gallery(_reg)
 check(len(_vd.SHOWCASE) == len(set(_vd.SHOWCASE)) == 12 and _g == set(_vd.SHOWCASE) <= set(_reg),
       "the README template library shows twelve distinct registered styles ({})".format(sorted(_g or [])))
-for _blk, _site in (("vl-gallery", "https://slides.addsum.top/?lang=en#vl-"), ("vl-gallery-zh", "https://slides.addsum.top/cn/#vl-")):
+for _blk, _site in (("vl-gallery", "https://slides.addsumtech.com/?lang=en#vl-"), ("vl-gallery-zh", "https://slides.addsumtech.com/cn/#vl-")):
     _t = _vd._render(_blk, _reg)
     _cells = re.findall(r"<td[^>]*>(.*?)</td>", _t, re.S)
     check(len(_cells) == 12 and _t.count("<tr>") == 4 and
@@ -467,14 +467,14 @@ check([_vd._en(n) for n in (19, 20, 21, 26, 30, 45, 99)] ==
 # the badge beside ClawHub counts the library (2026-10-22): generated, so the number follows the registry
 _b = _vd._render("vl-badge", _reg)
 # the library is a section of the home page since 2026-10-23 (#languages), the Chinese badge on the Chinese home page
-check('href="https://slides.addsum.top/?lang=en#languages"' in _b and "-{}-".format(len(_reg)) in _b and "alt=\"Templates: {}\"".format(len(_reg)) in _b,
+check('href="https://slides.addsumtech.com/?lang=en#languages"' in _b and "-{}-".format(len(_reg)) in _b and "alt=\"Templates: {}\"".format(len(_reg)) in _b,
       "vl-badge links the library section and carries the count: {!r}".format(_b))
 _bz = _vd._render("vl-badge-zh", _reg)
-check('href="https://slides.addsum.top/cn/#languages"' in _bz and "-{}-".format(len(_reg)) in _bz,
+check('href="https://slides.addsumtech.com/cn/#languages"' in _bz and "-{}-".format(len(_reg)) in _bz,
       "vl-badge-zh links the Chinese home page's library and carries the count: {!r}".format(_bz))
-for _f, _url in (("README.md", "https://slides.addsum.top/?lang=en#languages"), ("README_CN.md", "https://slides.addsum.top/cn/#languages")):
+for _f, _url in (("README.md", "https://slides.addsumtech.com/?lang=en#languages"), ("README_CN.md", "https://slides.addsumtech.com/cn/#languages")):
     _txt = (_vd.REPO / _f).read_text(encoding="utf-8")
-    check("slides.addsum.top/languages/\"" not in _txt and _txt.count(_url) >= 2,
+    check("slides.addsumtech.com/languages/\"" not in _txt and _txt.count(_url) >= 2,
           "{} links the library section ({}), not the retired /languages/ page".format(_f, _url))
 for _f, _blk in (("README.md", "vl-badge"), ("README_CN.md", "vl-badge-zh")):
     _txt = (_vd.REPO / _f).read_text(encoding="utf-8")
