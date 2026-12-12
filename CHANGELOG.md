@@ -9,6 +9,8 @@ section is a distilled summary — the full notes live on the
 
 ## [Unreleased]
 
+- The website brand step runs easybrandkit 0.4.4 instead of 0.4.0. The flags it passes, `--no-stores` and `--out`, are unchanged.
+
 ## [6.4.0] — 2026-12-04
 
 **Russian, Arabic, Hindi, Thai and more: language tags read from every major script, a complex-script font, right-to-left paragraphs.**
