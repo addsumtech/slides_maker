@@ -640,8 +640,19 @@ def _icon_category_source() -> Any:
     return module
 
 
+_RD = None
+
+
+def _render_deck():
+    """render_deck.py, loaded once — for the checks this gate runs with the shared path's own code."""
+    global _RD
+    if _RD is None:
+        _RD = _icon_category_source()
+    return _RD
+
+
 try:
-    ICON_NONE_CATEGORIES = tuple(_icon_category_source()._ICON_NONE_CATEGORIES)
+    ICON_NONE_CATEGORIES = tuple(_render_deck()._ICON_NONE_CATEGORIES)
 except Exception:      # a floor that cannot be loaded must not silently become no floor
     ICON_NONE_CATEGORIES = ("motif-dominant", "editorial-register", "tiny-deck",
                             "template-locked", "user-declined")
@@ -1514,6 +1525,19 @@ def check_design_plan(evidence: dict[str, Any], root: Path, deck_path: Path | No
                   + _dpr.hero_colour_faults(pf.get("hero") or {}, render)
                   + _dpr.headline_faults(pf.get("headlines") or {}, str(deck_path))
                   + _dpr.world_faults(pf.get("world") or {}, str(deck_path)))
+        # a plan waived `no-dispatch-on-host` while an ISOLATED critic reviewed this deck: the host could
+        # dispatch (a self-review is what a no-dispatch host legitimately has, so only isolated counts)
+        isolated = []
+        for c in evidence.get("critics") or []:
+            try:
+                rv = load_json(root / str(c.get("review")))
+            except Exception:
+                continue
+            if isinstance(rv.get("reviewer"), dict) and rv["reviewer"].get("origin") == "isolated":
+                isolated.append(c.get("lens"))
+        dc = _dpr.dispatch_contradiction(pf, {"reviews": isolated})
+        if dc:
+            faults.append(dc)
     if faults and not design.get("plan_file"):
         faults[0] += (" — a host that cannot dispatch records the plan it wrote itself: --waived \"<why>\" "
                       "--category no-dispatch-on-host (agents/slide-design.md is still the spec it follows)")
@@ -1528,6 +1552,40 @@ def check_design_plan(evidence: dict[str, Any], root: Path, deck_path: Path | No
         if reason_width(why) < 24:
             errors.append("MACHINE LOOK on the built deck — fix it on the slides, or keep it on purpose with "
                           "a written reason, design.machine_look.kept in the evidence: " + text)
+    # FORM REACH — the same report and the same bar as the shared path: never the NUMBER, only the absence
+    # of a decision. A deck mostly raw box/text records why (design.form_reach.waived).
+    rd = _render_deck()
+    low = rd._report_form_reach(str(deck_path))
+    if low is not None:
+        fr = (evidence.get("design") or {}).get("form_reach")
+        if reason_width(str((fr or {}).get("waived") or "").strip() if isinstance(fr, dict) else "") < 24:
+            errors.append("form reach is {} of {} named components and the rest of {} is raw box/text, with no "
+                          "recorded reason — look once (`python3 scripts/sigs.py --list`), then build the "
+                          "component or record why the hand-rolled form is right: design.form_reach.waived"
+                          .format(len(low["forms"]), low["total"], low["script"]))
+
+
+def check_density(evidence: dict[str, Any], deck_path: Path | None, errors: list[str]) -> None:
+    """The shared path's `density` section, through its own code (render_deck._density_stats)."""
+    if deck_path is None:
+        return
+    import design_plan_record as _dpr
+    rd = _render_deck()
+    # DENSITY — the shared text budget (lint_deck's reading load): a third of the slides over it blocks,
+    # and only the USER's own text-heavy choice waives it (design_plan_record.density_waiver_allowed).
+    delivery = evidence.get("delivery", "presented")
+    if delivery in ("presented", "selfread"):
+        over, total, median = rd._density_stats(str(deck_path), budget=70 if delivery == "presented" else 120)
+        if total and over * 3 > total:
+            ok, why_not = _dpr.density_waiver_allowed(evidence)
+            if not (waived(evidence, "density") and ok):
+                errors.append("density: {} of {} slides are over the {} text budget (median {} words a slide; aim "
+                              "~40) — the sentences belong in the speaker notes{}".format(
+                                  over, total, delivery, median,
+                                  "; the density waiver does not apply: " + why_not
+                                  if waived(evidence, "density") else
+                                  " (a deck the USER asked to be text-heavy records "
+                                  '{"kind": "density", "reason": "<their words>"} in waivers)'))
 
 
 def check_direction_applied(evidence: dict[str, Any], deck_path: Path | None,
@@ -2247,6 +2305,11 @@ def check_design(
             for key in ("background", "markers", "page"):
                 require_string(generates.get(key), f"design.motif_generates.{key}", errors, minimum=4)
     require_string(design.get("signature_move"), "design.signature_move", errors, minimum=12)
+    _sm = " ".join(str(design.get("signature_move") or "").lower().split())
+    if any(_sm == c or _sm.rstrip(".") == c for c in _render_deck().SAFE_CATALOGUE):
+        errors.append("design.signature_move is {!r} — the skill names that as the SAFE CATALOGUE (with a big "
+                      "number, a nice gradient, a full-bleed photo), not a signature move: name the ONE "
+                      "aesthetic risk a template would not take".format(_sm))
 
     # IMAGE PROVENANCE — the same contract render_deck.py enforces, run through the same module so
     # the two runtimes cannot drift apart on what an honest image row looks like.
@@ -3043,6 +3106,7 @@ def evaluate(
         check_direction_applied(evidence, deck_path, errors)
         # ...and the art director's plan (world, hero, grounds, headlines) is the deck that was built.
         check_design_plan(evidence, root, deck_path, errors)
+        check_density(evidence, deck_path, errors)
         audited_components = components
         if build_script is not None and deck_path is not None:
             recomputed = recompute_component_audit(build_script, deck_path, errors)

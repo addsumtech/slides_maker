@@ -370,6 +370,11 @@ def _report_carried_by(pptx_path, cb):
               "fix that, not after the user says '不够大胆'.")
 
 
+# The moves the skill names as the SAFE catalogue — never a signature move. One tuple, read by this gate
+# and by codex_delivery_gate.py.
+SAFE_CATALOGUE = ("a big number", "a nice gradient", "a full-bleed photo", "a full bleed photo")
+
+
 def _report_form_reach(pptx_path):
     """Say how much of the CATALOGUE the build actually reached for, at the moment of hand-off.
 
@@ -3176,8 +3181,7 @@ def _handoff_gate_checks(pptx, mode="presented", gate_check=False):
                 print("[gates] concept: {} · beat {}".format(
                     _win[:60], " · ".join(str((r or {}).get("concept", "?"))[:28] for r in _rej)))
             _sm = " ".join(str(design["signature_move"]).lower().split())
-            _CATALOGUE = ("a big number", "a nice gradient", "a full-bleed photo", "a full bleed photo")
-            if any(_sm == c or _sm.rstrip(".") == c for c in _CATALOGUE):
+            if any(_sm == c or _sm.rstrip(".") == c for c in SAFE_CATALOGUE):
                 die('`signature_move` is {!r} — the skill names that (with "a nice gradient" and "a '
                     'full-bleed photo") as the SAFE CATALOGUE, explicitly NOT a signature move '
                     '(SKILL.md Step 2 · agents/slide-design.md self-verify (h) · '

@@ -567,6 +567,48 @@ def _design_plan_parity(gate, base: Path) -> list[str]:
     kept = {"design": {"machine_look": {"kept": "the client's house style sets a section label over each title"}}}
     if any("MACHINE LOOK" in m for m in errs(d, x, kept)):
         out.append("Codex: a machine look KEPT with a written reason was still refused")
+
+    # the plan says the host cannot dispatch, but an ISOLATED critic reviewed the deck
+    d, x = deck("dispatched", 3)
+    plan(d, "world: none — template-locked: CI fixture")
+    (d / "crit.json").write_text(json.dumps({"reviewer": {"origin": "isolated", "identity": "critic-a"}}))
+    ev = {"critics": [{"lens": "design", "review": "crit.json"}]}
+    if not any("CAN" in m and "dispatch" in m for m in errs(d, x, ev)):
+        out.append("Codex: a no-dispatch-on-host plan beside an isolated critic passed: %s" % errs(d, x, ev))
+    (d / "crit.json").write_text(json.dumps({"reviewer": {"origin": "self-review", "identity": "builder"}}))
+    if any("dispatch" in m for m in errs(d, x, ev)):
+        out.append("Codex: a no-dispatch-on-host plan beside an honest self-review was refused")
+
+    # FORM REACH: a build of raw box/text with no recorded decision
+    (d / "build_deck.py").write_text("import deckkit as dk\ndk.box(s, 1, 1, 2, 2)\ndk.text(s, 1, 1, 2, 1, [])\n")
+    if not any("form reach" in m for m in errs(d, x)):
+        out.append("Codex: an all-box/text build with no form-reach decision passed")
+    fr = {"design": {"form_reach": {"waived": "a hand-ruled ledger page that no component draws"}}}
+    if any("form reach" in m for m in errs(d, x, fr)):
+        out.append("Codex: a form-reach decision recorded with a reason was still refused")
+
+    # DENSITY: a wall of words on every slide; only the USER's text-heavy choice waives it
+    d2 = base / "dense"
+    d2.mkdir()
+    prs = dk.blank_deck()
+    for i in range(3):
+        sl = dk.add_slide(prs)
+        dk.text(sl, 0.6, 0.6, 8.8, 4.5, [[(" ".join(["word"] * 110), 14, dk.DEEP, False, False)]])
+    prs.save(str(d2 / "deck.pptx"))
+
+    def dens(ev):
+        e = []
+        gate.check_density(dict(ev, delivery="presented"), d2 / "deck.pptx", e)
+        return e
+    if not any("text budget" in m for m in dens({})):
+        out.append("Codex: three 110-word slides passed the presented text budget")
+    w = {"kind": "density", "reason": "the reader takes this deck home to read"}
+    if not any("does not apply" in m for m in dens({"waivers": [w], "interview": {"density": "balanced"}})):
+        out.append("Codex: a density waiver on a BALANCED interview was honoured")
+    user = {"waivers": [w], "interview": {"density": "text-heavy",
+                                          "picks": [{"axis": "density", "source": "user"}]}}
+    if dens(user):
+        out.append("Codex: the user's own text-heavy choice did not waive density: %s" % dens(user))
     return out
 
 
@@ -901,6 +943,10 @@ def main() -> int:
         # grounds, headlines — and the MACHINE LOOK block reach the Codex hand-off too, through the
         # same design_plan_record / check_design_tells code, recorded the way a Codex host can.
         failures += _design_plan_parity(gate, root)
+        _sm = json.loads(json.dumps(evidence))
+        _sm["design"]["signature_move"] = "a nice gradient"
+        if not any("SAFE CATALOGUE" in m for m in gate.evaluate(lint, components, build, _sm, root)):
+            failures.append("Codex: `a nice gradient` passed as the signature move")
 
         if failures:
             print("\n".join("FAIL: " + failure for failure in failures))
