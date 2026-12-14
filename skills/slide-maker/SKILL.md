@@ -215,6 +215,7 @@ file under `$SKILL`, and runs as written only from inside that folder: from the 
 | Charts (which type · editable-native vs raster) | `references/data-viz.md` |
 | Choropleth map (value per country / province — europe · world · china) | `deckkit.choropleth()` · `scripts/maps.py` · `references/data-viz.md` |
 | Science schematics (force / ray / circuit / apparatus …) | `references/schematic-diagrams.md` |
+| A standard science figure — U-Net / Transformer / unrolled net, k-space & undersampling, pulse sequence, p-value / CI / bias–variance / optimiser paths, a node–edge graph | `scripts/sci_figs.py` — computed or constructed, never sketched (`sigs.py --example <recipe>`) |
 | Clinical / evidence figures (participant flow · forest · survival · agreement · ROC) | `references/clinical-evidence-figures.md` |
 | Generated + sourced imagery (when/how · text-free · topical · REFERENT RULE + source tokens) | `references/image-generation.md` |
 | Generated-template branch (hero + shallow bg + frosted blocks) | `references/generated-template.md` |

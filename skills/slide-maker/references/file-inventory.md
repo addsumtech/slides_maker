@@ -507,6 +507,12 @@ waiver once carried a whole deck through `all hand-off gates pass` with no indep
 - `formats.py` — named canvas-format registry (16:9 default · 4:3 · square 1:1 · 小红书 3:4 · story
   9:16 · A4 print): dimensions, platform safe zones, chrome policy, density + lint flags, and the
   `band()` safe-rect helper; opt-in — the 16:9 default never touches it (pair `references/canvas-formats.md`).
+- `sci_figs.py` — science figures COMPUTED or CONSTRUCTED, never sketched: native editable diagrams
+  (`encoder_decoder`, `cnn_pipeline`, `transformer_block`, `unrolled_network`, `graph` — layered/force/
+  circular) and transparent-PNG data figures (`kspace_pair`, `undersampling`, `aliasing_1d`,
+  `coil_sensitivity`, `pulse_sequence`, `test_statistic`, `ci_coverage`, `bias_variance`,
+  `optimizer_paths`); themed like `designed_charts`; routed by `references/schematic-diagrams.md` §1,
+  scaffolds via `sigs.py --example`.
 - `designed_charts.py` — raster matplotlib chart recipes (dumbbell, slope, dual_axis, bubble_trend,
   pareto, donut_kpi, **waterfall** — for a chart type with no native equivalent or a deliberate look;
   prefer deckkit's native charts; `references/data-viz.md`). `maps.py` — **choropleth base maps**

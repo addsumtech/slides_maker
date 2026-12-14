@@ -34,7 +34,7 @@ sys.path.insert(0, HERE)
 # supply the geometry". Leaving the surface kits out of it therefore did worse than hide them — it
 # told anyone asking for `halftone` or `starburst` to hand-roll the thing that had just been built.
 MODULES = ("deckkit", "designed_charts", "register_surface", "citations", "ornaments", "image_fx",
-           "image_series", "display_type", "visual_languages", "native_art")
+           "image_series", "display_type", "visual_languages", "native_art", "sci_figs")
 
 # The three call-shape errors that actually cost round-trips on a real build. They are properties of
 # the API that no single signature line states, so they are printed with every lookup rather than
@@ -699,6 +699,47 @@ def _vl_scaffolds():
 
 EXAMPLES.update(_vl_scaffolds())
 
+# sci_figs: a COMPUTED figure is a PNG placed with dk.picture (no title baked in — the slide's title carries the
+# claim); a CONSTRUCTED one draws native shapes on `s`. Geometry fits a 10in canvas and grows with a wider one.
+_SF = 'import sci_figs as sf\n'
+EXAMPLES.update({
+    "kspace_pair": _SF + 'sf.kspace_pair("kspace.png")                 # image= YOUR slice (path or 2-D array); default: phantom\n'
+                         'dk.picture(s, "kspace.png", 0.5, 1.0, 9.0, 4.2, fit="contain", alt="an image and its k-space")',
+    "undersampling": _SF + 'sf.undersampling("us.png", "random", 4)      # cartesian|random|radial|spiral|vd_random_2d, R\n'
+                           'dk.picture(s, "us.png", 0.5, 1.0, 9.0, 3.6, fit="contain",\n'
+                           '           alt="sampling mask, zero-filled reconstruction and its error")',
+    "aliasing_1d": _SF + 'sf.aliasing_1d("alias.png", f_signal=7, f_sample=8)   # raises unless f_sample < 2 f_signal\n'
+                         'dk.picture(s, "alias.png", 0.5, 1.0, 9.0, 3.6, fit="contain",\n'
+                         '           alt="a 7 Hz sine sampled at 8 Hz and the 1 Hz alias through the same samples")',
+    "coil_sensitivity": _SF + 'sf.coil_sensitivity("coils.png", n_coils=8)   # simulated maps, coil images, RSS\n'
+                              'dk.picture(s, "coils.png", 0.5, 1.0, 9.0, 3.4, fit="contain",\n'
+                              '           alt="eight coil sensitivities, the coil images and their root-sum-of-squares")',
+    "pulse_sequence": _SF + 'sf.pulse_sequence("gre.png", "gre")          # "gre" | "se"; gradient areas checked\n'
+                            'dk.picture(s, "gre.png", 0.5, 1.0, 9.0, 4.3, fit="contain", alt="gradient-echo timing diagram")',
+    "test_statistic": _SF + '# placeholder statistic: the observed value and df come from YOUR test\n'
+                            'sf.test_statistic("t.png", 2.3, df=12, tails="two")   # p and critical values computed\n'
+                            'dk.picture(s, "t.png", 0.5, 1.0, 9.0, 3.6, fit="contain",\n'
+                            '           alt="t distribution with rejection region, observed statistic and p-value")',
+    "ci_coverage": _SF + 'sf.ci_coverage("ci.png", n_intervals=20, level=0.95)   # simulated; the count is computed\n'
+                         'dk.picture(s, "ci.png", 0.5, 1.0, 9.0, 4.2, fit="contain",\n'
+                         '           alt="twenty confidence intervals, the ones missing the true mean highlighted")',
+    "bias_variance": _SF + 'sf.bias_variance("bv.png")                  # measured on polynomial fits, not sketched\n'
+                           'dk.picture(s, "bv.png", 0.5, 1.0, 9.0, 4.2, fit="contain",\n'
+                           '           alt="bias squared, variance and test error against model complexity")',
+    "optimizer_paths": _SF + 'sf.optimizer_paths("opt.png", "rosenbrock")   # gd, momentum, Adam really run\n'
+                             'dk.picture(s, "opt.png", 0.5, 1.0, 9.0, 4.3, fit="contain",\n'
+                             '           alt="optimizer trajectories over the Rosenbrock contours")',
+    "encoder_decoder": _SF + 'sf.encoder_decoder(s, 0.5, 1.0, 9.0, 4.0, channels=(64, 128, 256, 512, 1024))\n'
+                             '# labels={"input": "输入", "output": "输出", ...} for a Chinese deck',
+    "cnn_pipeline": _SF + 'sf.cnn_pipeline(s, 0.5, 1.2, 9.0, 3.6, [("input", 224, 3), ("conv1", 112, 64), ("conv2", 56, 128),\n'
+                          '                 ("conv3", 28, 256), ("conv4", 14, 512)], head="classifier")',
+    "transformer_block": _SF + 'sf.transformer_block(s, 2.0, 0.9, 6.0, 4.0, "encoder", norm="post", n=6)   # or "decoder"; "pre"',
+    "unrolled_network": _SF + 'sf.unrolled_network(s, 0.5, 1.0, 9.0, 3.8, iterations=10, shared=True)',
+    "graph": _SF + 'sf.graph(s, 0.5, 1.0, 9.0, 4.2, ["data", "model", "loss", "optimizer"],\n'
+                   '         [("data", "model"), ("model", "loss"), ("loss", "optimizer"), ("optimizer", "model", "update")],\n'
+                   '         layout="layered", highlight=["loss"])      # "force" | "circular"; direction="TB"',
+})
+
 # Printed once above the scaffolds: the names they assume, as the first lines of a build script that runs from any
 # folder. A scaffold run without them failed on `prs` (audit 2026-10-09).
 PREAMBLE = """\
@@ -764,15 +805,17 @@ def placed_example(name, lang, ground=None):
     import inspect
     import deckkit as dk
     import designed_charts as dc
+    import sci_figs as sf
+    mods = {"dk": dk, "dc": dc, "sf": sf}
     src = EXAMPLES[name]
     if "vl.use(" in src:
         raise ValueError("{}: a visual-language scaffold already — print it with --example {}".format(name, name))
     tree = ast.parse(src)
     hits = []
     for c in ast.walk(tree):
-        if (isinstance(c, ast.Call) and isinstance(c.func, ast.Attribute) and getattr(c.func.value, "id", "") in ("dk", "dc")
+        if (isinstance(c, ast.Call) and isinstance(c.func, ast.Attribute) and getattr(c.func.value, "id", "") in mods
                 and c.args and getattr(c.args[0], "id", "") == "s"):
-            fn = getattr(dk if c.func.value.id == "dk" else dc, c.func.attr)
+            fn = getattr(mods[c.func.value.id], c.func.attr)
             params = list(inspect.signature(fn).parameters)
             lit = lambda a: isinstance(a, ast.Constant) and isinstance(a.value, (int, float))
             if c.func.attr in _ANCHOR:
@@ -831,7 +874,7 @@ def placed_example(name, lang, ground=None):
 # these and was told "no helper named" (audit 2026-10-09).
 _PREFIX = {"dk": "deckkit", "dc": "designed_charts", "rs": "register_surface", "vl": "visual_languages",
            "na": "native_art", "orn": "ornaments", "ims": "image_series", "dt": "display_type",
-           "k": "Kit", "kit": "Kit", "Kit": "Kit"}
+           "k": "Kit", "kit": "Kit", "Kit": "Kit", "sf": "sci_figs"}
 _PREFIX.update({m: m for m in MODULES})
 
 
@@ -944,6 +987,34 @@ _EXTRA_GUARANTEES = {
                      "allows it — or it refuses",
     "mark": "the highlight is a run property, so it follows the glyphs through every wrap, and an "
             "ink under WCAG on it is refused",
+    "kspace_pair": "the k-space is a real centred 2-D FFT of the image shown, so its bright centre is the "
+                   "image's own low frequencies",
+    "undersampling": "the reconstruction is |IFFT(mask · FFT(image))| computed at the mask drawn, and the "
+                     "sampled share printed is the ACHIEVED one, not the nominal R",
+    "aliasing_1d": "the alias drawn passes through every sample (f − round(f/fs)·fs), and sampling at or "
+                   "above Nyquist is refused rather than drawn as an alias",
+    "coil_sensitivity": "coil images are sensitivity × object and the combination is their computed root "
+                        "sum of squares",
+    "pulse_sequence": "slice rephaser and readout prephaser AREAS are checked to balance at the echo "
+                      "(assertion, not eyeballed), TE runs RF centre to echo, the 180° sits at TE/2",
+    "test_statistic": "critical values and the p-value are computed from the distribution drawn (normal "
+                      "or Student t), and the shaded areas are exactly those",
+    "ci_coverage": "every interval is a real t-interval from a simulated sample, and the cover count "
+                   "printed is counted from them",
+    "bias_variance": "bias², variance and test error are measured over hundreds of refits, and the "
+                     "marked best degree is where the measured error is lowest",
+    "optimizer_paths": "each trajectory is the optimiser actually run on that surface; a run that "
+                       "diverges is labelled, never dropped",
+    "encoder_decoder": "skip connections join blocks of the SAME resolution; lower row = coarser, "
+                       "wider block = more channels",
+    "cnn_pipeline": "block height tracks the spatial size given and every block prints its exact S² × C",
+    "transformer_block": "each residual bypasses exactly its own sublayer; post-LN and pre-LN placed as "
+                         "in the paper / current practice; the decoder's cross-attention takes K, V "
+                         "from the encoder",
+    "unrolled_network": "the measured data feeds EVERY data-consistency block, and elided iterations "
+                        "keep their real indices",
+    "graph": "edges docked on node edges; a long edge is routed past the layers it skips, never "
+             "across a node; a cycle still lays out",
     "link": "a slide jump or a URL, with the scheme checked — a link target can come from the "
             "material the deck was built from, and javascript:/file:/data: in a delivered deck is "
             "somebody else's machine",

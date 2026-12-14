@@ -1074,6 +1074,13 @@ jobs:
           grep -qE "(^[0-9]+ passed, 0 failed|\\] ok$)" /tmp/counterev.log || {
             echo "::error::test_counter_evidence did not run to completion"; exit 1; }
 
+      - name: Science figures (computed or constructed, each claim pinned)
+        run: |
+          set -o pipefail
+          python tests/test_sci_figs.py | tee /tmp/scifigs.log
+          grep -qE "(^[0-9]+ passed, 0 failed|\\] ok$)" /tmp/scifigs.log || {
+            echo "::error::test_sci_figs did not run to completion"; exit 1; }
+
       - name: Taste ledger (what the user already taught; self-limiting)
         run: |
           set -o pipefail

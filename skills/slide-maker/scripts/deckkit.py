@@ -9519,6 +9519,8 @@ def small_multiples(slide, x, y, w, h, panels, *, categories=None, cols=None, ki
 
 
 A11Y_TITLE_TAG = "deckkit-a11ytitle"
+# A label a diagram repeats BY ITS STRUCTURE (a Transformer's two "Add & Norm" blocks): DUPLICATE_TEXT skips it.
+REPEAT_TAG = "deckkit-repeat"
 
 
 def a11y_title(slide, text, *, ea=None):
@@ -13238,8 +13240,8 @@ def _deck_level_faults(prs):
     for n, slide in enumerate(prs.slides, 1):
         seen = {}
         for sh in slide.shapes:
-            if not getattr(sh, "has_text_frame", False) or _is_a11y_title(sh):
-                continue                                 # the screen-reader title repeats the visible one by design
+            if not getattr(sh, "has_text_frame", False) or _is_a11y_title(sh) or str(sh.name).startswith(REPEAT_TAG):
+                continue                                 # the screen-reader title / a structural repeat, by design
             t = " ".join((sh.text_frame.text or "").split())
             # long enough to be content rather than a shared token ("是", "N/A", an axis tick)
             if not t or (len(t) < 8 and _cjk_n(t) < 4):
@@ -13488,6 +13490,12 @@ def _lint_layout_impl(prs, *, verbose=True, strict=False, overlap_tol=0.05, esca
             for (ex, ey) in ends:
                 for (cb, pzi) in containers_z:
                     if czi <= pzi:                          # behind the block → block covers it → ok
+                        continue
+                    # a line lying WHOLLY on the block (both ends inside it) never crosses its edge: the
+                    # block is a panel it is drawn on — a language's window/card behind a whole diagram,
+                    # measured 2026-12-14 flagging every flow_chain arrow in interface/recipe/calendar
+                    if all(cb[0] - 0.02 <= qx <= cb[0] + cb[2] + 0.02 and cb[1] - 0.02 <= qy <= cb[1] + cb[3] + 0.02
+                           for qx, qy in ends):
                         continue
                     pcx, pcy = cb[0]+cb[2]/2.0, cb[1]+cb[3]/2.0
                     if abs(ex-pcx) < 0.33*cb[2] and abs(ey-pcy) < 0.33*cb[3]:
