@@ -75,6 +75,42 @@ with tempfile.TemporaryDirectory() as td:
           "the reader packet leaks the design plan — it would prime the element counts")
     check(len(packet["slides"]) == 3, "packet did not carry one entry per slide")
     check(len(packet["questions"]) == len(br.QUESTIONS), "packet dropped questions")
+    # a 3-page render (a composition probe) has no opening and close to compare
+    check("deck_questions" not in packet, "a 3-page packet asked the deck-level closure questions")
+
+# ── the deck-level closure questions reach the reader and the record (end to end, CLI) ────────────
+with tempfile.TemporaryDirectory() as td:
+    d = Path(td)
+    (d / "render").mkdir()
+    (d / "deck.pptx").write_bytes(b"x")
+    os.utime(d / "deck.pptx", (10 ** 9, 10 ** 9))
+    for i in range(1, 6):
+        p = d / "render" / "slide{:02d}.png".format(i)
+        p.write_bytes(b"\x89PNG\r\n\x1a\n" + b"0" * 600)
+        os.utime(p, (10 ** 9, 10 ** 9 + 500))
+    (d / ".deck-gates.json").write_text("{}", encoding="utf-8")
+    packet = br.build_packet(d)
+    check([q["key"] for q in packet.get("deck_questions") or []] == [k for k, _ in br.DECK_QUESTIONS],
+          "a 5-page packet does not carry the deck-level closure questions")
+    rows = [dict({k: ([] if k in ("legible_text", "unreadable", "problems") else "x")
+                  for k, _ in br.QUESTIONS}, n=i, claim="claim {}".format(i),
+                 elements={k: 1 for k in br.ELEMENT_KEYS}, legible_text=["words {}".format(i)])
+            for i in range(1, 6)]
+    deck = {"opening_question": "Does the new pump cut energy use?", "closing_answer": "",
+            "closing_slide": 0}
+    (d / "a.json").write_text(json.dumps({"answers": rows, "deck": deck}), encoding="utf-8")
+    r = subprocess.run([sys.executable, str(SCRIPTS / "blind_read.py"), "compare", str(d),
+                        "--answers", str(d / "a.json"), "--write"], capture_output=True, text=True)
+    g = json.loads((d / ".deck-gates.json").read_text(encoding="utf-8"))
+    check(g.get("blind_read", {}).get("deck") == deck,
+          "compare --write did not record the reader's deck-level answer")
+    clo = [f for f in g.get("blind_read", {}).get("findings", []) if f.get("code") == "READ_CLOSURE"]
+    check(clo and all(f["severity"] == "note" for f in clo),
+          "an unanswered opening did not land in the record as a READ_CLOSURE note: {}".format(r.stdout))
+    # a note owes no answer: the record with only closure notes is complete
+    check(not br.faults(g["blind_read"], 5),
+          "READ_CLOSURE notes made the record incomplete — they must never block: {}"
+          .format(br.faults(g["blind_read"], 5)))
 
     # a STALE render must refuse loudly, not read the previous deck and call it fixed
     os.utime(d / "deck.pptx", (10 ** 9 + 9999, 10 ** 9 + 9999))

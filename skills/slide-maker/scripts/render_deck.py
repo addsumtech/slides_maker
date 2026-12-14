@@ -3721,6 +3721,13 @@ def _handoff_gate_checks(pptx, mode="presented", gate_check=False):
             print("[gates] open ledger: {} claim(s) the source marks as unresolved{}"
                   .format(len(_open),
                           "" if _open else " — swept, nothing open"))
+            # COUNTER-EVIDENCE — what the material shows AGAINST the claims. Advisory by the
+            # user's choice: printed here, never a die() (counter_evidence.py says why).
+            import counter_evidence as _ce
+            for _m in _ce.notes(_content):
+                print("[gates] [warn] COUNTER-EVIDENCE (advisory): " + _m)
+            if _ce.summary(_content):
+                print("[gates] " + _ce.summary(_content))
 
             # THE USER'S OWN MATERIAL, number by number. A deck built from someone's report has no
             # web source to refute it against, so the primary-source spot-check skips it, and the

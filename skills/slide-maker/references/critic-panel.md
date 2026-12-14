@@ -16,8 +16,10 @@ verdict: a composed line is not wrong, it is simply unquoted, so nothing but a r
 
    - **The CONTRACT CARD — assemble it at dispatch, from the approved plans (declarations only,
      never rationale).** A compact artifact the coordinator builds for every pipeline-built deck:
-     the **deck memory sentence + emotional-curve line** (peak marked), the **per-slide
-     takeaway / role / question / beat table**, the **claim ledger**, the **per-figure
+     the **deck memory sentence + emotional-curve line** (peak marked), the **chosen arc's
+     `audience_question` + `closing_ask`** (what the close must answer), the **per-slide
+     takeaway / role / question / beat table**, the **claim ledger** and the **counter-evidence
+     ledger** (results against the claims, and where each went), the **per-figure
      carrying-element rows**, **on a long-source deck the `source size:` line + the approved
      Source-coverage map** (the per-section disposition rows + the verbatim-vs-skimmed line — the
      critics judge completeness against its built-around/summarised set, NOT the whole book, and

@@ -74,6 +74,11 @@ drift between them.
   instantly and it costs the whole deck's credibility. `[]` is a legitimate value — it records that
   the sweep happened. Recorded as `content.open_ledger`; `deck_gates.py check` blocks the missing
   KEY, never the count.
+- **The COUNTER-EVIDENCE ledger** (argument decks with evidence; advisory) — every result in the material
+  that WEAKENS a claim the deck makes, one row: `claim | evidence | source | in_deck` where `in_deck` is
+  `shown on slide N`, `in the notes of slide N`, or `omitted — <why it does not change the conclusion>`.
+  Recorded as `content.counter_evidence`; `[]` = swept, nothing found. `scripts/counter_evidence.py`
+  prints what is missing on every gate path and blocks nothing.
 - A **claim ledger** (per `content-planner.md` §2): every number/date/name/citation/superlative/
   dated-event as a row with source + verbatim value + verified?(Y/N) + as-of date; an unverifiable
   claim is cut or marked open, never shipped.

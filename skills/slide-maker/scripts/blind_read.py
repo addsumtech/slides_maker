@@ -79,6 +79,24 @@ QUESTIONS = (
 )
 ELEMENT_KEYS = ("text_blocks", "photos", "icons", "charts", "diagrams", "tables", "marks")
 
+# The DECK-level questions, asked once after every page is read. They exist for one failure no
+# per-page question can see: a deck that opens on a question and never answers it — it trails off
+# into a thank-you, or answers on slide 4 and then talks for eleven more pages. The reader QUOTES
+# the answering words rather than judging closure, so the check stays computed: the quote must be
+# on the named page, and the page must sit in the deck's closing stretch.
+DECK_QUESTIONS = (
+    ("opening_question",
+     "Looking only at the FIRST few pages: what question or problem does this deck set up for its "
+     "audience? ONE sentence. If it sets up none, answer \"none\"."),
+    ("closing_answer",
+     "Looking at the LAST few pages: copy VERBATIM the words on one page that answer that question. "
+     "An empty string if no page near the end answers it."),
+    ("closing_slide",
+     "The slide number those words are on (an integer), or 0 if none."),
+)
+DECK_MIN_SLIDES = 4     # a 3-page deck has no opening and closing stretch to tell apart
+QUOTE_FLOOR = 0.5       # containment of the quoted answer in that page's legible text
+
 # ── carves ───────────────────────────────────────────────────────────────────────────────────────
 # A deck with genuinely nothing to look at. "Hard to arrange" is not on the list, and neither is
 # "the runtime has no reader" — that case is `no-reader`, which is a DIFFERENT claim: it records
@@ -350,8 +368,11 @@ def build_packet(deck_dir: Path, out_dir: str = "render") -> dict:
         raise SystemExit("[blind-read] the render is missing slide(s) {} (found {} PNGs numbered up "
                          "to {}). A gap silently shortens the deck — re-render the whole file."
                          .format(", ".join(map(str, gaps[:6])), len(pngs), max(nums)))
-    return {"slides": [{"n": n, "png": str(p)} for n, p in pngs],
-            "questions": [{"key": k, "ask": q} for k, q in QUESTIONS]}
+    pk = {"slides": [{"n": n, "png": str(p)} for n, p in pngs],
+          "questions": [{"key": k, "ask": q} for k, q in QUESTIONS]}
+    if len(pngs) >= DECK_MIN_SLIDES:      # a 2-3 page composition probe has no opening or close
+        pk["deck_questions"] = [{"key": k, "ask": q} for k, q in DECK_QUESTIONS]
+    return pk
 
 
 # ── the comparison ───────────────────────────────────────────────────────────────────────────────
@@ -389,7 +410,95 @@ def _sparse_ok(rec, n, total):
     return n == 1 or n == total          # no record: only the bookends get the benefit of the doubt
 
 
-def compare(answers, content=None, design_plan=None, total=None, record=None) -> list[dict]:
+def _chosen_arc(content):
+    """The arc the deck was built from, if the record carries the arc competition."""
+    arc = (content or {}).get("arc") if isinstance(content, dict) else None
+    if not isinstance(arc, dict):
+        return {}
+    chosen = str(arc.get("chosen") or "").strip()
+    for c in arc.get("candidates") or []:
+        if isinstance(c, dict) and str(c.get("name") or "").strip() == chosen:
+            return c
+    return {}
+
+
+def closing_window(total: int) -> int:
+    """First slide of the deck's closing stretch: the last third, and never fewer than two pages
+    (a final 'Questions?' page must not be the whole stretch)."""
+    return max(1, total - max(2, -(-total // 3)) + 1)
+
+
+def _says_none(text) -> bool:
+    s = str(text or "").strip().lower().strip(".。!！")
+    return not s or s in ("none", "no", "n/a", "na", "-", "—", "无", "没有", "没有问题")
+
+
+def closure(deck, by_n, total, content=None) -> list[dict]:
+    """Does the deck's close answer the question its opening set up? Every finding is a NOTE: it
+    owes no answer and blocks nothing (the user's call, 2026-12-14) — it is evidence for the critic,
+    who weighs an unanswered opening as a major.
+
+    Computed, not judged: the reader QUOTES the answering words and names the page, and this checks
+    that the quote is legible on that page and that the page sits in the closing stretch."""
+    if not total or total < DECK_MIN_SLIDES or not by_n:
+        return []
+    if not isinstance(deck, dict):
+        return [_finding(0, "READ_CLOSURE", "note",
+                         "the deck-level questions ({}) were not answered, so nothing checked "
+                         "whether the close answers the opening. Hand the reader the packet's "
+                         "`deck_questions` and record its `deck` answer."
+                         .format(", ".join(k for k, _ in DECK_QUESTIONS)))]
+    out: list[dict] = []
+    opening = str(deck.get("opening_question") or "").strip()
+    quote = str(deck.get("closing_answer") or "").strip()
+    at = deck.get("closing_slide")
+    if isinstance(at, str) and at.strip().isdigit():
+        at = int(at.strip())               # a reader writing "6" means slide 6
+    at = at if isinstance(at, int) and not isinstance(at, bool) else 0
+    start = closing_window(total)
+
+    if _says_none(opening):
+        out.append(_finding(0, "READ_CLOSURE", "note",
+                            "a reader of the first pages found no question or problem set up — the "
+                            "deck opens without telling the room what it will answer."))
+    else:
+        planned = str(_chosen_arc(content).get("audience_question") or "").strip()
+        if planned and has_content(planned):
+            sc = overlap(opening, planned)
+            # The claim floor, reused: calibrated on claim-vs-takeaway, NOT on question pairs. That
+            # is why this is a note and prints its number rather than deciding anything.
+            if sc < CLAIM_FLOOR:
+                out.append(_finding(0, "READ_CLOSURE", "note",
+                                    "the opening poses {!r} to a fresh reader; the chosen arc was built "
+                                    "to answer {!r} (overlap {:.2f}). The question the deck exists for "
+                                    "may never be put on screen.".format(opening[:90], planned[:90], sc)))
+    if _says_none(quote) or not at:
+        if not _says_none(opening):
+            out.append(_finding(0, "READ_CLOSURE", "note",
+                                "no page near the end answers the opening question {!r} — the deck "
+                                "ends without closing what it opened (slides {}–{} were the closing "
+                                "stretch).".format(opening[:90], start, total)))
+        return out
+    if not 1 <= at <= total:
+        out.append(_finding(0, "READ_CLOSURE", "note",
+                            "closing_slide is {} — not a slide of this {}-page deck.".format(at, total)))
+        return out
+    seen = " ".join(str(t) for t in _as_list((by_n.get(at) or {}).get("legible_text")))
+    if overlap(quote, seen) < QUOTE_FLOOR:
+        out.append(_finding(at, "READ_CLOSURE", "note",
+                            "the quoted answer {!r} is not among the words the reader listed as legible "
+                            "on slide {} — the close may not carry it on screen.".format(quote[:90], at)))
+    if at < start:
+        out.append(_finding(at, "READ_CLOSURE", "note",
+                            "the opening question is answered on slide {}, before the closing stretch "
+                            "(slides {}–{}), and not again at the end — the deck runs on past its "
+                            "answer, so the last thing the room sees is not the answer."
+                            .format(at, start, total)))
+    return out
+
+
+def compare(answers, content=None, design_plan=None, total=None, record=None,
+            deck=None) -> list[dict]:
     """Disagreements between what the reader SAW and what the record CLAIMS.
 
     `content` / `design_plan` may be None — a deck with no record still gets every record-free
@@ -576,6 +685,8 @@ def compare(answers, content=None, design_plan=None, total=None, record=None) ->
                             "the design plan sets `icon_family: {}`, and the reader saw ZERO icons "
                             "across all {} slides. Either they never reached the build, or they are "
                             "too small/faint to register.".format(fam, len(by_n))))
+    # 11 — THE CLOSE ANSWERS THE OPENING. Notes only; see closure().
+    out.extend(closure(deck, by_n, n_total, content))
     return out
 
 
@@ -780,13 +891,15 @@ def main(argv=None) -> int:
         print("[blind-read] answers are not valid JSON: {}".format(e), file=sys.stderr)
         return 2
     answers = parsed.get("answers") if isinstance(parsed, dict) else parsed
+    deck_ans = parsed.get("deck") if isinstance(parsed, dict) else None
     if not isinstance(answers, list):
-        print("[blind-read] expected a list of answers, or {\"answers\": [...]}.", file=sys.stderr)
+        print("[blind-read] expected a list of answers, or {\"answers\": [...], \"deck\": {...}}.",
+              file=sys.stderr)
         return 2
 
     gates = _load_gates(deck)
     total = len(render_pngs(deck, a.render_dir)) or None
-    fs = compare(answers, gates.get("content"), gates.get("design_plan"), total)
+    fs = compare(answers, gates.get("content"), gates.get("design_plan"), total, deck=deck_ans)
 
     hard = [f for f in fs if f["severity"] == "hard"]
     notes = [f for f in fs if f["severity"] == "note"]
@@ -801,6 +914,8 @@ def main(argv=None) -> int:
     if a.write:
         gates.setdefault("blind_read", {})
         gates["blind_read"]["answers"] = answers
+        if isinstance(deck_ans, dict):
+            gates["blind_read"]["deck"] = deck_ans
         gates["blind_read"]["findings"] = [dict(f, resolution="", fixed="") for f in fs]
         (deck / GATES).write_text(json.dumps(gates, ensure_ascii=False, indent=2) + "\n",
                                   encoding="utf-8")
@@ -1081,6 +1196,48 @@ def _selftest() -> int:
         fails.append("waiver_faults(): a properly claimed carve failed")
     if not waiver_faults({"waived": "too hard to arrange", "waived_category": "busy"}):
         fails.append("waiver_faults(): an invented carve passed")
+
+    # ── 11 — the close answers the opening (notes only) ───────────────────────────────────────
+    six = [ans(i, claim="page {} claim".format(i), about="topic {}".format(i),
+               legible_text=["Page {} words".format(i)], elements={**full["elements"], "text_blocks": 2})
+           for i in range(1, 7)]
+    six[5]["legible_text"] = ["Undersampled cine MRI recovers at 8x with INR", "Next: prospective scans"]
+    six[1]["legible_text"] = ["INR recovers 8x undersampled cine"]
+    arc = {"arc": {"chosen": "A", "candidates": [
+        {"name": "A", "audience_question": "can cine MRI be recovered from 8x undersampled data"}]}}
+    good = {"opening_question": "Can undersampled cine MRI be recovered at 8x?",
+            "closing_answer": "Undersampled cine MRI recovers at 8x with INR", "closing_slide": 6}
+
+    def clo(found):
+        return [f for f in found if f["code"] == "READ_CLOSURE"]
+
+    if [f for f in compare(six, arc, total=6, deck=good) if f["code"] == "READ_CLOSURE"]:
+        fails.append("closure: a deck whose last page answers its opening was flagged: {}"
+                     .format(clo(compare(six, arc, total=6, deck=good))))
+    for label, deck in (("no deck answers", None),
+                        ("empty quote", dict(good, closing_answer="", closing_slide=0)),
+                        ("answered early only", dict(good, closing_answer="INR recovers 8x undersampled cine",
+                                                     closing_slide=2)),
+                        ("quote not on the page", dict(good, closing_answer="Thank you for listening")),
+                        ("no opening question", dict(good, opening_question="none")),
+                        ("opening drifts from the plan",
+                         dict(good, opening_question="Which hospital bought the scanner first?"))):
+        got = clo(compare(six, arc, total=6, deck=deck))
+        if not got:
+            fails.append("closure: {} raised no READ_CLOSURE".format(label))
+        if any(f["severity"] != "note" for f in got):
+            fails.append("closure: {} raised a non-note — the user chose advisory only".format(label))
+    if clo(compare(six[:3], arc, total=3, deck=None)):
+        fails.append("closure: a 3-page deck was asked about its opening and close")
+    zh = [ans(i, claim="第{}页".format(i), about="主题{}".format(i), legible_text=["第{}页内容".format(i)],
+              elements={**full["elements"], "text_blocks": 2}) for i in range(1, 6)]
+    zh[4]["legible_text"] = ["结论：八倍欠采样下电影磁共振仍可重建", "谢谢"]
+    if clo(compare(zh, None, total=5, deck={"opening_question": "八倍欠采样能否重建电影磁共振？",
+                                            "closing_answer": "八倍欠采样下电影磁共振仍可重建",
+                                            "closing_slide": 5})):
+        fails.append("closure: a Chinese deck answering its opening on the last page was flagged")
+    if (closing_window(4), closing_window(6), closing_window(15)) != (3, 5, 11):
+        fails.append("closure: closing_window is not the last third with a two-page minimum")
 
     # determinism: no hash-salted anything (a fixture that passes by luck is the bug we shipped once)
     a1 = [f["code"] for f in compare([ans(1), ans(2)], total=2)]

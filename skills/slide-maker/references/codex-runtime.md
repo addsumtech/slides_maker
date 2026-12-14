@@ -744,6 +744,9 @@ with `why_not`). An empty ledger asks nothing, which is the normal fresh-install
 checks that each rule was CONSIDERED, never that it was obeyed — a taught rule can be right to
 break, and a written deviation is design. Entries leave the ledger by being **promoted** to a
 deterministic gate (`retire <id> --gate <CODE>`), never by being forgotten.
+An argument deck with evidence also records `content.counter_evidence` — the results that WEAKEN its
+claims, each `shown on slide N` or `omitted — why`; advisory, printed by the gate, never an error
+(`scripts/counter_evidence.py`).
 🔴 **EVERY deck carries `content.open_ledger`** — one row per claim the SOURCE ITSELF marks as not
 yet established (future work · an open gate · "cannot establish" · a roadmap item · a TODO), each with
 the locator that says so, and none of them may appear on a slide in the ESTABLISHED voice. This is a

@@ -119,6 +119,14 @@ source span so it can't be paraphrased from memory:
    (which element the message rests on, what the assertion-title asserts). A figure whose carrying
    element you cannot name is one you have not understood — log it as an open question.
 5. **NUANCE / LIMITATION** the authors stress, quoted.
+6. **COUNTER-EVIDENCE** — then sweep for what they did NOT stress: every result in the material that
+   weakens the claims you will make (the metric where the method loses, the subset where it fails, the
+   ablation or baseline that goes the other way). Record each as a `content.counter_evidence` row
+   (`claim · evidence · source · in_deck`) and decide its place in the arc: on a slide (usually beside
+   the claim it qualifies, or on the limitations beat), in the notes, or omitted with the reason it does
+   not change the conclusion. A deck that shows only supporting rows reads as selected, and an expert
+   room looks for the missing row first. `[]` records a sweep that found nothing. Advisory: printed by
+   the gates, never blocking; out of scope for teaching decks.
 
 **SELF-VERIFY before planning a single slide (hard gate):** re-read the brief against the source
 and confirm every field is filled and traces to a specific location. If any field is empty,
@@ -659,6 +667,10 @@ Then:
   state the message early and recap it — the question chain (above) is what pulls the audience
   forward. Name the closing slide for its purpose ("Conclusion" for a talk, "Next steps" for a
   status update) — in the deck's language (结论/总结 on a Chinese deck), not necessarily the English word.
+  **Close the loop:** the closing beat's takeaway ANSWERS the chosen arc's `audience_question` in words
+  the room could repeat (a recommendation-first deck restates its answer here). A "Thank you /
+  Questions?" page is structural and comes after that beat, never instead of it; the blind read
+  checks this on the rendered pages (`READ_CLOSURE`).
 
 ### 4 — Specify each slide's CONTENT (message-ready)
 For every slide, decide and record **only what it says** — never how it looks. The slide-design

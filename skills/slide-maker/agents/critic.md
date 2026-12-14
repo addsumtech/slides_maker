@@ -184,7 +184,10 @@ Do not just skim for the first few obvious issues. Run these passes:
        numbers/labels right? Any over-claim beyond what's shown? Does the deck represent the **source's
        actual emphasis** — e.g. a comparison table foregrounding the authors' comparison (baseline vs
        the proposed thing), not a distracting one? A faithful-looking but mis-emphasised result means
-       the author didn't fully understand the material — flag it.
+       the author didn't fully understand the material — flag it. **Selected evidence:** when the card's
+       counter-evidence ledger lists a result against a claim, is it on the deck where the claim is
+       made, or omitted with a reason that holds? A claim shown with only its supporting rows while a
+       recorded result weakens it is a **major**.
      - *Currency:* if the deck makes **time-bound / falsifiable** claims (a "latest / current", a count,
        a ranking, a dated event), does it carry an **as-of date** (the planner requires one), and has
        nothing dated silently gone stale (last year's figure shown as this year's)?
@@ -204,7 +207,10 @@ Do not just skim for the first few obvious issues. Run these passes:
        survived, the deck
        optimised for looking right over being remembered — and **emotional flatness** (one temperature
        end-to-end, judged against the contract card's emotional-curve line; on a "none-declared" deck
-       judge it from the pixels alone). Lens A also owns **title-vs-takeaway binding**: when the
+       judge it from the pixels alone) — and **closure**: does the closing stretch answer the question
+       the opening set up (the card's `audience_question`), or does the deck trail off into a thank-you or
+       run on past its answer? A `READ_CLOSURE` note in the blind read is a **major** unless the closing
+       pages you see answer it. Lens A also owns **title-vs-takeaway binding**: when the
        card's takeaway table is provided, compare each rendered content-slide title against it
        mechanically; otherwise judge topic-label titles from the pixels (structural slides —
        cover/divider/agenda/closing — are exempt).

@@ -544,6 +544,11 @@ gate — the kind of thing an expert room catches in one sentence. `[]` is a leg
 that the sweep happened (a no-source deck writes `[]`); BOTH gate paths block the missing KEY and never
 the count. Field spec: `references/content-plan-spec.md`.
 
+**On an argument deck with evidence, sweep the other way too — `content.counter_evidence`:** results in
+the material that WEAKEN the deck's claims (the metric where the method loses, the failing subset, the
+ablation that went the other way), one row each with `in_deck: shown on slide N | omitted — why`.
+Advisory: the gates print it and never block (`scripts/counter_evidence.py`).
+
 **This is a hard gate, not a sanity check.** Self-verify the brief against the source; if any
 field is empty, hedged, or untraced — or the emphasis test fails (your one-sentence message
 would surprise the authors) — you have NOT understood it: re-read or log an open question.
@@ -1931,6 +1936,10 @@ critic round — full rationale in `references/design-principles.md`):
 >     #   .deck-gates.json, the plan, or the topic — a reader who knows the takeaway finds it in
 >     #   the picture whether or not the picture carries it.
 >     python3 scripts/blind_read.py compare <deck-dir> --answers <its json> --write
+>
+> A packet of 4+ pages also asks three deck questions (the opening's question, the closing words that
+> answer it, their slide); pass the reader's `deck` answer through in the same JSON. An opening the close
+> never answers comes back as `READ_CLOSURE` — a note: it blocks nothing, and the critic weighs it.
 >
 > The comparison is **computed, not asserted** — there is no verdict field to write `ok` into. It
 > triages into three: **HARD** (clipped/overlapping text, an on-screen contradiction, a placeholder,

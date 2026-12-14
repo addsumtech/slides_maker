@@ -157,6 +157,13 @@ def template(slides=None, delivery="presented"):
             "open_ledger": [{"claim": "<what the source marks as NOT yet shown>",
                              "source": "<where it says so>",
                              "in_deck": "<absent | stated as open on slide N>"}],
+            # Results in the material that WEAKEN the deck's claims (the metric where the method
+            # loses, the failing subset). Advisory — printed, never blocks (counter_evidence.py).
+            # `[]` = swept, nothing found; left as this placeholder, the gate keeps saying so.
+            "counter_evidence": [{"claim": "<the deck claim it weakens>",
+                                  "evidence": "<what the material shows against it>",
+                                  "source": "<where — table / figure / page>",
+                                  "in_deck": "<shown on slide N | omitted — why it does not change the conclusion>"}],
             # the USER'S OWN material the deck was built from, relative to the deck folder — every
             # number on the slides is traced to these files (source_check.py). [] when the deck has
             # no user material (web-researched / no-source).
@@ -530,9 +537,21 @@ def _cmd_set(a):
     return 0
 
 
+def _print_advisories(rec):
+    """Lines that inform and never block — printed on the clean and the failing path alike."""
+    import counter_evidence as _ce
+    content = rec.get("content") if isinstance(rec, dict) else None
+    for m in _ce.notes(content):
+        print("[warn] COUNTER-EVIDENCE (advisory): " + m)
+    s = _ce.summary(content)
+    if s:
+        print("[ok] " + s)
+
+
 def _cmd_check(a):
     probs = check(_load(a.deck_dir))
     if not probs:
+        _print_advisories(_load(a.deck_dir))
         print("shape clean — {} carries every field the design gate reads, in the right shape."
               .format(GATES))
         print("🔴 NOT the gate: run `" + _RENDER + " <deck>.pptx --gate-check` for the checks that "
@@ -563,6 +582,7 @@ def _cmd_check(a):
               "   path and copy the shapes across, or check each block against it.\n")
     for i, m in enumerate(probs, 1):
         print("  [{}/{}] {}\n".format(i, n, m))
+    _print_advisories(_load(a.deck_dir))
     print("{} shape problem(s) above — fix them in ONE pass, then re-run.".format(n))
     return 1
 

@@ -1067,6 +1067,13 @@ jobs:
           grep -qE "(^[0-9]+ passed, 0 failed|\\] ok$)" /tmp/blindread.log || {
             echo "::error::test_blind_read did not run to completion"; exit 1; }
 
+      - name: Counter-evidence ledger (advisory on every gate path, never a block)
+        run: |
+          set -o pipefail
+          python tests/test_counter_evidence.py | tee /tmp/counterev.log
+          grep -qE "(^[0-9]+ passed, 0 failed|\\] ok$)" /tmp/counterev.log || {
+            echo "::error::test_counter_evidence did not run to completion"; exit 1; }
+
       - name: Taste ledger (what the user already taught; self-limiting)
         run: |
           set -o pipefail

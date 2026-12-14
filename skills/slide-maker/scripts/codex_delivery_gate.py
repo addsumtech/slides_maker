@@ -207,6 +207,16 @@ TEMPLATE = {
                 "in_deck": "absent | stated as open on slide N",
             },
         ],
+        # Results in the material that WEAKEN the deck's claims. Advisory: printed, never an error.
+        # [] = swept, nothing found (scripts/counter_evidence.py).
+        "counter_evidence": [
+            {
+                "claim": "<the deck claim it weakens>",
+                "evidence": "<what the material shows against it>",
+                "source": "<where — table / figure / page / file:line>",
+                "in_deck": "<shown on slide N | omitted — why it does not change the conclusion>",
+            },
+        ],
         "slides": [
             {
                 "slide": 1,
@@ -3023,6 +3033,14 @@ def main() -> int:
         return 2
     errors = evaluate(lint, components, args.build_script, evidence, args.evidence.parent)
     print_coverage_ledger()
+    # Advisory lines: printed on PASS and BLOCKED alike, never counted as errors.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import counter_evidence as _ce
+    _content = evidence.get("content") if isinstance(evidence, dict) else None
+    for _m in _ce.notes(_content):
+        print("  [warn] COUNTER-EVIDENCE (advisory): " + _m)
+    if _ce.summary(_content):
+        print("  [ok] " + _ce.summary(_content))
     if errors:
         # Numbered `[i/n]` and totalled again at the end: a bare `- ` list read through `tail`
         # shows some errors with no hint that more exist, which turns one batched report into a
