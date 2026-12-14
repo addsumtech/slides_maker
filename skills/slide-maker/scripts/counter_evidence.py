@@ -106,7 +106,7 @@ def notes(content) -> list[str]:
         where = _text(r.get("in_deck"))
         if _OMITTED.match(where):
             why = re.split(r"[—–:：\-]", where, maxsplit=1)
-            if len(why) < 2 or reason_width(why[1]) < MIN_WHY:
+            if not why[1:] or reason_width(why[1]) < MIN_WHY:
                 out.append("`content.{}[{}]` is omitted from the deck with no reason — say why "
                            "{!r} does not change the conclusion, or put it on a slide."
                            .format(KEY, i, _text(r.get("evidence"))[:70]))
