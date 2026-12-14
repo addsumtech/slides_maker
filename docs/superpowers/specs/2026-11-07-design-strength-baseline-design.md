@@ -6,7 +6,7 @@
 
 slide-maker 早期能做出大胆、新颖的设计。此后不断加入新内容：数字回查、进度提示、闸门手续、品牌步骤。SKILL.md 现在约 325KB（约 8 万 token）。用户担心的是：新内容越堆越多，原来的设计能力被挤掉、变弱了。要做的事是**证明有没有变弱，变弱了就找回来，并且以后加东西时不再变弱**。
 
-基准由用户指定：网站上那 12 份示例 deck（slides.addsum.top，文件在 `~/code_project/slides_maker-site/templates/decks/{zh,en}/<id>/`，每份含 `template.pptx`、`render/slideNN.png`、`profile.md`）。这 12 份大多在 2026-07 前后做成。
+基准由用户指定：网站上那 12 份示例 deck（slides.addsumtech.com，文件在 `~/code_project/slides_maker-site/templates/decks/{zh,en}/<id>/`，每份含 `template.pptx`、`render/slideNN.png`、`profile.md`）。这 12 份大多在 2026-07 前后做成。
 
 ### 已有线索（2026-11-07 实测，证据见下）
 

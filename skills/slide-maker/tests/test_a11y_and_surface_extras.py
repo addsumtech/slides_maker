@@ -322,7 +322,7 @@ _f = formats.get("a0")
 _prs = dk.blank_deck(_f.w_in, _f.h_in)
 _sl = dk.add_slide(_prs)
 _pic = dk.qr_panel(_sl, 2.0, 30.0, 6.5, "https://github.com/addsumtech/slides_maker",
-                   caption="Scan for the repository", contact="dong845 · slides.addsum.top",
+                   caption="Scan for the repository", contact="dong845 · slides.addsumtech.com",
                    image=str(_qrimg))
 _sizes = []
 for _sh in _sl.shapes:

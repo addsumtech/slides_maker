@@ -14,17 +14,17 @@
 
 <p align="center">
   <a href="https://clawhub.ai/dong845/skills/slide-maker"><img alt="ClawHub" src="docs/badges/clawhub_cn.svg"></a>
-  <!-- vl:vl-badge-zh --><a href="https://slides.addsum.top/cn/#languages"><img alt="模板库: 30" src="https://img.shields.io/badge/%E6%A8%A1%E6%9D%BF%E5%BA%93-30-c2410c"></a><!-- /vl -->
+  <!-- vl:vl-badge-zh --><a href="https://slides.addsumtech.com/cn/#languages"><img alt="模板库: 30" src="https://img.shields.io/badge/%E6%A8%A1%E6%9D%BF%E5%BA%93-30-c2410c"></a><!-- /vl -->
 </p>
 
-<p align="center"><sub><a href="https://addsum.top/cn/"><strong>增和科技 Addsum</strong></a> 出品 · 免费开源</sub></p>
+<p align="center"><sub><a href="https://addsumtech.com/cn/"><strong>增和科技 Addsum</strong></a> 出品 · 免费开源</sub></p>
 
 slide-maker 是一个生成可编辑 PPT 的开源 AI 技能，可在支持技能的 AI 助手中使用。提供论文、代码仓库、文档或一个主题，它会整理内容、设计页面，生成可在 PowerPoint 中继续编辑的 `.pptx`，并附上用于后续修改的生成脚本。
 
 你可以先选模板，也可以提供参考 PPT。生成前确认内容结构和设计方向，生成后查看预览，再决定独立评审的力度。
 
 <p align="center">
-  <a href="https://slides.addsum.top/cn/#intro"><strong>视频介绍</strong></a> ·
+  <a href="https://slides.addsumtech.com/cn/#intro"><strong>视频介绍</strong></a> ·
   <a href="#模板库"><strong>模板库</strong></a> ·
   <a href="#完整示例"><strong>完整示例</strong></a> ·
   <a href="#功能与交付"><strong>功能与交付</strong></a> ·
@@ -66,78 +66,78 @@ npx skills add addsumtech/slides_maker
     <td align="center" width="33%">
       <picture><img src="skills/slide-maker/assets/vl/samples/editorial.jpg" alt="editorial 模板示例页"></picture><br/>
       <sub><strong>杂志</strong><br/>照片排版<br/>
-      <a href="https://slides.addsum.top/cn/#vl-editorial">查看全部页面</a></sub>
+      <a href="https://slides.addsumtech.com/cn/#vl-editorial">查看全部页面</a></sub>
     </td>
     <td align="center" width="33%">
       <picture><img src="skills/slide-maker/assets/vl/samples/poster.jpg" alt="poster 模板示例页"></picture><br/>
       <sub><strong>海报大字</strong><br/>发布会、宣言、观点<br/>
-      <a href="https://slides.addsum.top/cn/#vl-poster">查看全部页面</a></sub>
+      <a href="https://slides.addsumtech.com/cn/#vl-poster">查看全部页面</a></sub>
     </td>
     <td align="center" width="33%">
       <picture><img src="skills/slide-maker/assets/vl/samples/ink.jpg" alt="ink 模板示例页"></picture><br/>
       <sub><strong>水墨</strong><br/>文化、历史、器物<br/>
-      <a href="https://slides.addsum.top/cn/#vl-ink">查看全部页面</a></sub>
+      <a href="https://slides.addsumtech.com/cn/#vl-ink">查看全部页面</a></sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="33%">
       <picture><img src="skills/slide-maker/assets/vl/samples/comic.jpg" alt="comic 模板示例页"></picture><br/>
       <sub><strong>漫画分镜</strong><br/>讲故事、用户旅程、科普讲解<br/>
-      <a href="https://slides.addsum.top/cn/#vl-comic">查看全部页面</a></sub>
+      <a href="https://slides.addsumtech.com/cn/#vl-comic">查看全部页面</a></sub>
     </td>
     <td align="center" width="33%">
       <picture><img src="skills/slide-maker/assets/vl/samples/vinyl.jpg" alt="vinyl 模板示例页"></picture><br/>
       <sub><strong>黑胶唱片</strong><br/>音乐、播客、文化活动<br/>
-      <a href="https://slides.addsum.top/cn/#vl-vinyl">查看全部页面</a></sub>
+      <a href="https://slides.addsumtech.com/cn/#vl-vinyl">查看全部页面</a></sub>
     </td>
     <td align="center" width="33%">
       <picture><img src="skills/slide-maker/assets/vl/samples/stainedglass.jpg" alt="stainedglass 模板示例页"></picture><br/>
       <sub><strong>彩绘玻璃</strong><br/>文化遗产、文化活动、庆典<br/>
-      <a href="https://slides.addsum.top/cn/#vl-stainedglass">查看全部页面</a></sub>
+      <a href="https://slides.addsumtech.com/cn/#vl-stainedglass">查看全部页面</a></sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="33%">
       <picture><img src="skills/slide-maker/assets/vl/samples/wayfinding.jpg" alt="wayfinding 模板示例页"></picture><br/>
       <sub><strong>导视线路</strong><br/>路线图、流程、新人上手<br/>
-      <a href="https://slides.addsum.top/cn/#vl-wayfinding">查看全部页面</a></sub>
+      <a href="https://slides.addsumtech.com/cn/#vl-wayfinding">查看全部页面</a></sub>
     </td>
     <td align="center" width="33%">
       <picture><img src="skills/slide-maker/assets/vl/samples/chalkboard.jpg" alt="chalkboard 模板示例页"></picture><br/>
       <sub><strong>黑板报</strong><br/>课程、课堂、培训<br/>
-      <a href="https://slides.addsum.top/cn/#vl-chalkboard">查看全部页面</a></sub>
+      <a href="https://slides.addsumtech.com/cn/#vl-chalkboard">查看全部页面</a></sub>
     </td>
     <td align="center" width="33%">
       <picture><img src="skills/slide-maker/assets/vl/samples/recipe.jpg" alt="recipe 模板示例页"></picture><br/>
       <sub><strong>食谱卡</strong><br/>美食、烹饪、食谱<br/>
-      <a href="https://slides.addsum.top/cn/#vl-recipe">查看全部页面</a></sub>
+      <a href="https://slides.addsumtech.com/cn/#vl-recipe">查看全部页面</a></sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="33%">
       <picture><img src="skills/slide-maker/assets/vl/samples/circuit.jpg" alt="circuit 模板示例页"></picture><br/>
       <sub><strong>电路板</strong><br/>硬件、物联网、嵌入式<br/>
-      <a href="https://slides.addsum.top/cn/#vl-circuit">查看全部页面</a></sub>
+      <a href="https://slides.addsumtech.com/cn/#vl-circuit">查看全部页面</a></sub>
     </td>
     <td align="center" width="33%">
       <picture><img src="skills/slide-maker/assets/vl/samples/storybook.jpg" alt="storybook 模板示例页"></picture><br/>
       <sub><strong>绘本</strong><br/>插画叙事<br/>
-      <a href="https://slides.addsum.top/cn/#vl-storybook">查看全部页面</a></sub>
+      <a href="https://slides.addsumtech.com/cn/#vl-storybook">查看全部页面</a></sub>
     </td>
     <td align="center" width="33%">
       <picture><img src="skills/slide-maker/assets/vl/samples/scoreboard.jpg" alt="scoreboard 模板示例页"></picture><br/>
       <sub><strong>体育记分牌</strong><br/>体育、比赛、团队战绩<br/>
-      <a href="https://slides.addsum.top/cn/#vl-scoreboard">查看全部页面</a></sub>
+      <a href="https://slides.addsumtech.com/cn/#vl-scoreboard">查看全部页面</a></sub>
     </td>
   </tr>
 </table>
 <!-- /vl -->
 
-<p align="center"><a href="https://slides.addsum.top/cn/#languages"><strong>查看全部<!-- vl:count-all-zh -->三十<!-- /vl -->套模板</strong></a></p>
+<p align="center"><a href="https://slides.addsumtech.com/cn/#languages"><strong>查看全部<!-- vl:count-all-zh -->三十<!-- /vl -->套模板</strong></a></p>
 
 ### 模板怎么用
 
-在[在线模板库](https://slides.addsum.top/cn/#languages)选好画风，复制提示词，再粘贴到已安装 slide-maker 的 AI 助手中，并提供材料、观众和页数。例如：
+在[在线模板库](https://slides.addsumtech.com/cn/#languages)选好画风，复制提示词，再粘贴到已安装 slide-maker 的 AI 助手中，并提供材料、观众和页数。例如：
 
 ```text
 用 slide-maker，选择标本图鉴（herbarium）模板的浅色配色。
@@ -153,70 +153,70 @@ npx skills add addsumtech/slides_maker
 <table>
   <tr>
     <td align="center" width="33%">
-      <a href="https://slides.addsum.top/viewer.html?deck=zh/quarterly-review"><img src="https://slides.addsum.top/docs/assets/screenshots/preview_quarterly-review.png" alt="季度复盘 / 经营汇报示例预览"></a><br/>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/quarterly-review"><img src="https://slides.addsumtech.com/docs/assets/screenshots/preview_quarterly-review.png" alt="季度复盘 / 经营汇报示例预览"></a><br/>
       <sub><strong>季度复盘 / 经营汇报</strong><br/>季度复盘、经营汇报、数据看板、管理层沟通<br/>
-      <a href="https://slides.addsum.top/viewer.html?deck=zh/quarterly-review">在线翻页</a> · <a href="https://slides.addsum.top/templates/decks/zh/quarterly-review/template.pptx">下载 .pptx</a></sub>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/quarterly-review">在线翻页</a> · <a href="https://slides.addsumtech.com/templates/decks/zh/quarterly-review/template.pptx">下载 .pptx</a></sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://slides.addsum.top/viewer.html?deck=zh/chengdu"><img src="https://slides.addsum.top/docs/assets/screenshots/preview_chengdu.png" alt="视觉叙事 / 文化介绍示例预览"></a><br/>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/chengdu"><img src="https://slides.addsumtech.com/docs/assets/screenshots/preview_chengdu.png" alt="视觉叙事 / 文化介绍示例预览"></a><br/>
       <sub><strong>视觉叙事 / 文化介绍</strong><br/>城市、文化、活动、品牌故事<br/>
-      <a href="https://slides.addsum.top/viewer.html?deck=zh/chengdu">在线翻页</a> · <a href="https://slides.addsum.top/templates/decks/zh/chengdu/template.pptx">下载 .pptx</a></sub>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/chengdu">在线翻页</a> · <a href="https://slides.addsumtech.com/templates/decks/zh/chengdu/template.pptx">下载 .pptx</a></sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://slides.addsum.top/viewer.html?deck=zh/transformer-talk"><img src="https://slides.addsum.top/docs/assets/screenshots/preview_transformer-talk.png" alt="组会 / 论文汇报示例预览"></a><br/>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/transformer-talk"><img src="https://slides.addsumtech.com/docs/assets/screenshots/preview_transformer-talk.png" alt="组会 / 论文汇报示例预览"></a><br/>
       <sub><strong>组会 / 论文汇报</strong><br/>论文精读、组会、方法综述、实验结果汇报<br/>
-      <a href="https://slides.addsum.top/viewer.html?deck=zh/transformer-talk">在线翻页</a> · <a href="https://slides.addsum.top/templates/decks/zh/transformer-talk/template.pptx">下载 .pptx</a></sub>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/transformer-talk">在线翻页</a> · <a href="https://slides.addsumtech.com/templates/decks/zh/transformer-talk/template.pptx">下载 .pptx</a></sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="33%">
-      <a href="https://slides.addsum.top/viewer.html?deck=zh/product-launch"><img src="https://slides.addsum.top/docs/assets/screenshots/preview_product-launch.png" alt="新品发布 / 产品上线示例预览"></a><br/>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/product-launch"><img src="https://slides.addsumtech.com/docs/assets/screenshots/preview_product-launch.png" alt="新品发布 / 产品上线示例预览"></a><br/>
       <sub><strong>新品发布 / 产品上线</strong><br/>发布会、新品介绍、产品上线沟通<br/>
-      <a href="https://slides.addsum.top/viewer.html?deck=zh/product-launch">在线翻页</a> · <a href="https://slides.addsum.top/templates/decks/zh/product-launch/template.pptx">下载 .pptx</a></sub>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/product-launch">在线翻页</a> · <a href="https://slides.addsumtech.com/templates/decks/zh/product-launch/template.pptx">下载 .pptx</a></sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://slides.addsum.top/viewer.html?deck=zh/biology-lesson"><img src="https://slides.addsum.top/docs/assets/screenshots/preview_biology-lesson.png" alt="课堂教学 / 课件示例预览"></a><br/>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/biology-lesson"><img src="https://slides.addsumtech.com/docs/assets/screenshots/preview_biology-lesson.png" alt="课堂教学 / 课件示例预览"></a><br/>
       <sub><strong>课堂教学 / 课件</strong><br/>中小学课件、课堂讲解、随堂练习、黑板报风格<br/>
-      <a href="https://slides.addsum.top/viewer.html?deck=zh/biology-lesson">在线翻页</a> · <a href="https://slides.addsum.top/templates/decks/zh/biology-lesson/template.pptx">下载 .pptx</a></sub>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/biology-lesson">在线翻页</a> · <a href="https://slides.addsumtech.com/templates/decks/zh/biology-lesson/template.pptx">下载 .pptx</a></sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://slides.addsum.top/viewer.html?deck=zh/pour-over-coffee"><img src="https://slides.addsum.top/docs/assets/screenshots/preview_pour-over-coffee.png" alt="小红书图文 / 3:4 竖版示例预览"></a><br/>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/pour-over-coffee"><img src="https://slides.addsumtech.com/docs/assets/screenshots/preview_pour-over-coffee.png" alt="小红书图文 / 3:4 竖版示例预览"></a><br/>
       <sub><strong>小红书图文 / 3:4 竖版</strong><br/>竖版轮播、教程笔记、参数清单<br/>
-      <a href="https://slides.addsum.top/viewer.html?deck=zh/pour-over-coffee">在线翻页</a> · <a href="https://slides.addsum.top/templates/decks/zh/pour-over-coffee/template.pptx">下载 .pptx</a></sub>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/pour-over-coffee">在线翻页</a> · <a href="https://slides.addsumtech.com/templates/decks/zh/pour-over-coffee/template.pptx">下载 .pptx</a></sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="33%">
-      <a href="https://slides.addsum.top/viewer.html?deck=zh/startup-pitch"><img src="https://slides.addsum.top/docs/assets/screenshots/preview_startup-pitch.png" alt="融资路演 / BP 示例预览"></a><br/>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/startup-pitch"><img src="https://slides.addsumtech.com/docs/assets/screenshots/preview_startup-pitch.png" alt="融资路演 / BP 示例预览"></a><br/>
       <sub><strong>融资路演 / BP</strong><br/>种子轮路演、投资人沟通、创业 BP<br/>
-      <a href="https://slides.addsum.top/viewer.html?deck=zh/startup-pitch">在线翻页</a> · <a href="https://slides.addsum.top/templates/decks/zh/startup-pitch/template.pptx">下载 .pptx</a></sub>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/startup-pitch">在线翻页</a> · <a href="https://slides.addsumtech.com/templates/decks/zh/startup-pitch/template.pptx">下载 .pptx</a></sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://slides.addsum.top/viewer.html?deck=zh/michael-jackson-king-of-pop"><img src="https://slides.addsum.top/docs/assets/screenshots/preview_michael-jackson-king-of-pop.png" alt="人物 / 品牌故事示例预览"></a><br/>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/michael-jackson-king-of-pop"><img src="https://slides.addsumtech.com/docs/assets/screenshots/preview_michael-jackson-king-of-pop.png" alt="人物 / 品牌故事示例预览"></a><br/>
       <sub><strong>人物 / 品牌故事</strong><br/>名人传记、品牌档案、文化回顾<br/>
-      <a href="https://slides.addsum.top/viewer.html?deck=zh/michael-jackson-king-of-pop">在线翻页</a> · <a href="https://slides.addsum.top/templates/decks/zh/michael-jackson-king-of-pop/template.pptx">下载 .pptx</a></sub>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/michael-jackson-king-of-pop">在线翻页</a> · <a href="https://slides.addsumtech.com/templates/decks/zh/michael-jackson-king-of-pop/template.pptx">下载 .pptx</a></sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://slides.addsum.top/viewer.html?deck=zh/ev-market-report"><img src="https://slides.addsum.top/docs/assets/screenshots/preview_ev-market-report.png" alt="行业报告 / 定期简报示例预览"></a><br/>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/ev-market-report"><img src="https://slides.addsumtech.com/docs/assets/screenshots/preview_ev-market-report.png" alt="行业报告 / 定期简报示例预览"></a><br/>
       <sub><strong>行业报告 / 定期简报</strong><br/>行业报告、定期简报、数据解读、世界地图<br/>
-      <a href="https://slides.addsum.top/viewer.html?deck=zh/ev-market-report">在线翻页</a> · <a href="https://slides.addsum.top/templates/decks/zh/ev-market-report/template.pptx">下载 .pptx</a></sub>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/ev-market-report">在线翻页</a> · <a href="https://slides.addsumtech.com/templates/decks/zh/ev-market-report/template.pptx">下载 .pptx</a></sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="33%">
-      <a href="https://slides.addsum.top/viewer.html?deck=zh/corporate-training"><img src="https://slides.addsum.top/docs/assets/screenshots/preview_corporate-training.png" alt="企业内训 / 工作坊示例预览"></a><br/>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/corporate-training"><img src="https://slides.addsumtech.com/docs/assets/screenshots/preview_corporate-training.png" alt="企业内训 / 工作坊示例预览"></a><br/>
       <sub><strong>企业内训 / 工作坊</strong><br/>内训课件、工作坊、技能培训、练习引导<br/>
-      <a href="https://slides.addsum.top/viewer.html?deck=zh/corporate-training">在线翻页</a> · <a href="https://slides.addsum.top/templates/decks/zh/corporate-training/template.pptx">下载 .pptx</a></sub>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/corporate-training">在线翻页</a> · <a href="https://slides.addsumtech.com/templates/decks/zh/corporate-training/template.pptx">下载 .pptx</a></sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://slides.addsum.top/viewer.html?deck=zh/thesis-defense"><img src="https://slides.addsum.top/docs/assets/screenshots/preview_thesis-defense.png" alt="毕业答辩 / 学术汇报示例预览"></a><br/>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/thesis-defense"><img src="https://slides.addsumtech.com/docs/assets/screenshots/preview_thesis-defense.png" alt="毕业答辩 / 学术汇报示例预览"></a><br/>
       <sub><strong>毕业答辩 / 学术汇报</strong><br/>毕业答辩、开题报告、学术或工程汇报<br/>
-      <a href="https://slides.addsum.top/viewer.html?deck=zh/thesis-defense">在线翻页</a> · <a href="https://slides.addsum.top/templates/decks/zh/thesis-defense/template.pptx">下载 .pptx</a></sub>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/thesis-defense">在线翻页</a> · <a href="https://slides.addsumtech.com/templates/decks/zh/thesis-defense/template.pptx">下载 .pptx</a></sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://slides.addsum.top/viewer.html?deck=zh/kids-ai-explainer"><img src="https://slides.addsum.top/docs/assets/screenshots/preview_kids-ai-explainer.png" alt="课程 / 知识分享示例预览"></a><br/>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/kids-ai-explainer"><img src="https://slides.addsumtech.com/docs/assets/screenshots/preview_kids-ai-explainer.png" alt="课程 / 知识分享示例预览"></a><br/>
       <sub><strong>课程 / 知识分享</strong><br/>课程讲解、读书分享、培训材料<br/>
-      <a href="https://slides.addsum.top/viewer.html?deck=zh/kids-ai-explainer">在线翻页</a> · <a href="https://slides.addsum.top/templates/decks/zh/kids-ai-explainer/template.pptx">下载 .pptx</a></sub>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/kids-ai-explainer">在线翻页</a> · <a href="https://slides.addsumtech.com/templates/decks/zh/kids-ai-explainer/template.pptx">下载 .pptx</a></sub>
     </td>
   </tr>
 </table>

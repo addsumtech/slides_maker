@@ -393,7 +393,7 @@ def _dna_ambient(S):
 _SAMPLE_OK = re.compile(r"^data:image/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$")
 # the one address a sample may come from instead: the library's copy of a bundled sample, for a package that ships
 # no pictures (SkillHub accepts no image files) — visual_languages.SAMPLE_SITE
-_SAMPLE_URL_OK = re.compile(r"^https://slides\.addsum\.top/languages/media/[a-z0-9_]+/sample-[a-z0-9_]+\.jpg$")
+_SAMPLE_URL_OK = re.compile(r"^https://slides\.addsumtech\.com/languages/media/[a-z0-9_]+/sample-[a-z0-9_]+\.jpg$")
 
 
 def _slide_cover(S, deck_title="Deck Title"):

@@ -2287,7 +2287,7 @@ def collage(slide, region, items, *, seed=0, keep_clear=None, tape=True, border=
 ASSETS = HERE.parent / "assets" / "vl"
 # a package with no pictures (SkillHub accepts no image files) previews a language from the library's copy of the
 # same sample; the direction preview lays it over the palette cover, which shows if it cannot load (offline)
-SAMPLE_SITE = "https://slides.addsum.top/languages/media/{name}/sample-{ground}.jpg"
+SAMPLE_SITE = "https://slides.addsumtech.com/languages/media/{name}/sample-{ground}.jpg"
 
 
 def sample_picture(rel):

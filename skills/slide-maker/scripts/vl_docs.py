@@ -70,8 +70,8 @@ def gallery(reg):
     return {n for n in _CELL.findall(p.read_text(encoding="utf-8")) if n in reg}
 
 
-LIBRARY = "https://slides.addsum.top/?lang=en#languages"   # home page section; ?lang=en, or it opens in the browser's language
-LIBRARY_ZH = "https://slides.addsum.top/cn/#languages"
+LIBRARY = "https://slides.addsumtech.com/?lang=en#languages"   # home page section; ?lang=en, or it opens in the browser's language
+LIBRARY_ZH = "https://slides.addsumtech.com/cn/#languages"
 # Keep the README compact; the online library contains every registered style (2026-10-30).
 SHOWCASE = ("editorial", "poster", "ink", "comic", "vinyl", "stainedglass", "wayfinding", "chalkboard", "recipe",
             "circuit", "storybook", "scoreboard")
@@ -87,8 +87,8 @@ def _gallery(reg, zh):
     if missing:
         raise ValueError("vl_docs.SHOWCASE names no registered style: {}".format(missing))
     names = SHOWCASE
-    site, more = ("https://slides.addsum.top/cn/#vl-", "查看全部页面") if zh else \
-        ("https://slides.addsum.top/?lang=en#vl-", "Preview all pages")
+    site, more = ("https://slides.addsumtech.com/cn/#vl-", "查看全部页面") if zh else \
+        ("https://slides.addsumtech.com/?lang=en#vl-", "Preview all pages")
     rows = []
     for i in range(0, len(names), GALLERY_COLUMNS):
         cells = []

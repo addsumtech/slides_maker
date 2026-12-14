@@ -14,10 +14,10 @@
 
 <p align="center">
   <a href="https://clawhub.ai/dong845/skills/slide-maker"><img alt="ClawHub" src="docs/badges/clawhub.svg"></a>
-  <!-- vl:vl-badge --><a href="https://slides.addsum.top/?lang=en#languages"><img alt="Templates: 30" src="https://img.shields.io/badge/templates-30-c2410c"></a><!-- /vl -->
+  <!-- vl:vl-badge --><a href="https://slides.addsumtech.com/?lang=en#languages"><img alt="Templates: 30" src="https://img.shields.io/badge/templates-30-c2410c"></a><!-- /vl -->
 </p>
 
-<p align="center"><sub>Free and open source, built by <a href="https://addsum.top/"><strong>Addsum</strong></a></sub></p>
+<p align="center"><sub>Free and open source, built by <a href="https://addsumtech.com/"><strong>Addsum</strong></a></sub></p>
 
 slide-maker is an open-source AI skill for creating editable presentations. It runs in AI assistants that support skills. Give it a paper, repository, document or topic. It plans the content, designs the slides and generates a `.pptx` you can edit in PowerPoint, along with the script used to generate and revise it.
 
@@ -28,7 +28,7 @@ https://github.com/user-attachments/assets/76b23f9a-d545-4e00-a747-ec1aded95e7a
 <p align="center"><sub>Made with <a href="https://github.com/addsumtech/topic-to-video"><strong>topic-to-video</strong></a>, our open-source skill that turns any topic or deck into a narrated video</sub></p>
 
 <p align="center">
-  <a href="https://slides.addsum.top/?lang=en#intro"><strong>Intro video</strong></a> ·
+  <a href="https://slides.addsumtech.com/?lang=en#intro"><strong>Intro video</strong></a> ·
   <a href="#template-library"><strong>Templates</strong></a> ·
   <a href="#example-decks"><strong>Examples</strong></a> ·
   <a href="#features-and-deliverables"><strong>Features</strong></a> ·
@@ -70,78 +70,78 @@ Twelve selected styles are shown below. Select “Preview all pages” beneath a
     <td align="center" width="33%">
       <picture><img src="skills/slide-maker/assets/vl/samples/editorial.jpg" alt="editorial template sample pages"></picture><br/>
       <sub><strong>Editorial magazine</strong><br/>Photo layouts<br/>
-      <a href="https://slides.addsum.top/?lang=en#vl-editorial">Preview all pages</a></sub>
+      <a href="https://slides.addsumtech.com/?lang=en#vl-editorial">Preview all pages</a></sub>
     </td>
     <td align="center" width="33%">
       <picture><img src="skills/slide-maker/assets/vl/samples/poster.jpg" alt="poster template sample pages"></picture><br/>
       <sub><strong>Type poster</strong><br/>launch, manifesto, opinion<br/>
-      <a href="https://slides.addsum.top/?lang=en#vl-poster">Preview all pages</a></sub>
+      <a href="https://slides.addsumtech.com/?lang=en#vl-poster">Preview all pages</a></sub>
     </td>
     <td align="center" width="33%">
       <picture><img src="skills/slide-maker/assets/vl/samples/ink.jpg" alt="ink template sample pages"></picture><br/>
       <sub><strong>Ink wash</strong><br/>culture, history, craft<br/>
-      <a href="https://slides.addsum.top/?lang=en#vl-ink">Preview all pages</a></sub>
+      <a href="https://slides.addsumtech.com/?lang=en#vl-ink">Preview all pages</a></sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="33%">
       <picture><img src="skills/slide-maker/assets/vl/samples/comic.jpg" alt="comic template sample pages"></picture><br/>
       <sub><strong>Comic panels</strong><br/>storytelling, user journey, explainer<br/>
-      <a href="https://slides.addsum.top/?lang=en#vl-comic">Preview all pages</a></sub>
+      <a href="https://slides.addsumtech.com/?lang=en#vl-comic">Preview all pages</a></sub>
     </td>
     <td align="center" width="33%">
       <picture><img src="skills/slide-maker/assets/vl/samples/vinyl.jpg" alt="vinyl template sample pages"></picture><br/>
       <sub><strong>Vinyl record</strong><br/>music, podcast, culture<br/>
-      <a href="https://slides.addsum.top/?lang=en#vl-vinyl">Preview all pages</a></sub>
+      <a href="https://slides.addsumtech.com/?lang=en#vl-vinyl">Preview all pages</a></sub>
     </td>
     <td align="center" width="33%">
       <picture><img src="skills/slide-maker/assets/vl/samples/stainedglass.jpg" alt="stainedglass template sample pages"></picture><br/>
       <sub><strong>Stained glass</strong><br/>heritage, culture, celebrations<br/>
-      <a href="https://slides.addsum.top/?lang=en#vl-stainedglass">Preview all pages</a></sub>
+      <a href="https://slides.addsumtech.com/?lang=en#vl-stainedglass">Preview all pages</a></sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="33%">
       <picture><img src="skills/slide-maker/assets/vl/samples/wayfinding.jpg" alt="wayfinding template sample pages"></picture><br/>
       <sub><strong>Wayfinding</strong><br/>roadmap, process, onboarding<br/>
-      <a href="https://slides.addsum.top/?lang=en#vl-wayfinding">Preview all pages</a></sub>
+      <a href="https://slides.addsumtech.com/?lang=en#vl-wayfinding">Preview all pages</a></sub>
     </td>
     <td align="center" width="33%">
       <picture><img src="skills/slide-maker/assets/vl/samples/chalkboard.jpg" alt="chalkboard template sample pages"></picture><br/>
       <sub><strong>Chalkboard</strong><br/>lesson, class, training<br/>
-      <a href="https://slides.addsum.top/?lang=en#vl-chalkboard">Preview all pages</a></sub>
+      <a href="https://slides.addsumtech.com/?lang=en#vl-chalkboard">Preview all pages</a></sub>
     </td>
     <td align="center" width="33%">
       <picture><img src="skills/slide-maker/assets/vl/samples/recipe.jpg" alt="recipe template sample pages"></picture><br/>
       <sub><strong>Recipe card</strong><br/>food, cooking, recipes<br/>
-      <a href="https://slides.addsum.top/?lang=en#vl-recipe">Preview all pages</a></sub>
+      <a href="https://slides.addsumtech.com/?lang=en#vl-recipe">Preview all pages</a></sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="33%">
       <picture><img src="skills/slide-maker/assets/vl/samples/circuit.jpg" alt="circuit template sample pages"></picture><br/>
       <sub><strong>Circuit board</strong><br/>hardware, IoT, embedded systems<br/>
-      <a href="https://slides.addsum.top/?lang=en#vl-circuit">Preview all pages</a></sub>
+      <a href="https://slides.addsumtech.com/?lang=en#vl-circuit">Preview all pages</a></sub>
     </td>
     <td align="center" width="33%">
       <picture><img src="skills/slide-maker/assets/vl/samples/storybook.jpg" alt="storybook template sample pages"></picture><br/>
       <sub><strong>Watercolour storybook</strong><br/>Illustrated storytelling<br/>
-      <a href="https://slides.addsum.top/?lang=en#vl-storybook">Preview all pages</a></sub>
+      <a href="https://slides.addsumtech.com/?lang=en#vl-storybook">Preview all pages</a></sub>
     </td>
     <td align="center" width="33%">
       <picture><img src="skills/slide-maker/assets/vl/samples/scoreboard.jpg" alt="scoreboard template sample pages"></picture><br/>
       <sub><strong>Scoreboard</strong><br/>sports, competition, team results<br/>
-      <a href="https://slides.addsum.top/?lang=en#vl-scoreboard">Preview all pages</a></sub>
+      <a href="https://slides.addsumtech.com/?lang=en#vl-scoreboard">Preview all pages</a></sub>
     </td>
   </tr>
 </table>
 <!-- /vl -->
 
-<p align="center"><a href="https://slides.addsum.top/?lang=en#languages"><strong>Browse all <!-- vl:count-all -->thirty<!-- /vl --> templates</strong></a></p>
+<p align="center"><a href="https://slides.addsumtech.com/?lang=en#languages"><strong>Browse all <!-- vl:count-all -->thirty<!-- /vl --> templates</strong></a></p>
 
 ### Using a template
 
-Choose a style in the [online library](https://slides.addsum.top/?lang=en#languages), copy its prompt and paste it into the AI assistant where you installed slide-maker. Add your material, audience and slide count. For example:
+Choose a style in the [online library](https://slides.addsumtech.com/?lang=en#languages), copy its prompt and paste it into the AI assistant where you installed slide-maker. Add your material, audience and slide count. For example:
 
 ```text
 Use slide-maker with the Herbarium (herbarium) template and its light palette.
@@ -157,70 +157,70 @@ Twelve finished decks, each built from real material for a common use, in Englis
 <table>
   <tr>
     <td align="center" width="33%">
-      <a href="https://slides.addsum.top/viewer.html?deck=en/quarterly-review"><img src="https://slides.addsum.top/docs/assets/screenshots/preview_en_quarterly-review.png" alt="Quarterly Review / Business Update example deck preview"></a><br/>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=en/quarterly-review"><img src="https://slides.addsumtech.com/docs/assets/screenshots/preview_en_quarterly-review.png" alt="Quarterly Review / Business Update example deck preview"></a><br/>
       <sub><strong>Quarterly Review / Business Update</strong><br/>quarterly review, business update, metrics dashboard, exec readout<br/>
-      <a href="https://slides.addsum.top/viewer.html?deck=en/quarterly-review">Flip online</a> · <a href="https://slides.addsum.top/templates/decks/en/quarterly-review/template.pptx">Download .pptx</a></sub>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=en/quarterly-review">Flip online</a> · <a href="https://slides.addsumtech.com/templates/decks/en/quarterly-review/template.pptx">Download .pptx</a></sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://slides.addsum.top/viewer.html?deck=en/chengdu"><img src="https://slides.addsum.top/docs/assets/screenshots/preview_en_chengdu.png" alt="Visual Storytelling / Culture example deck preview"></a><br/>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=en/chengdu"><img src="https://slides.addsumtech.com/docs/assets/screenshots/preview_en_chengdu.png" alt="Visual Storytelling / Culture example deck preview"></a><br/>
       <sub><strong>Visual Storytelling / Culture</strong><br/>city, culture, event, brand story<br/>
-      <a href="https://slides.addsum.top/viewer.html?deck=en/chengdu">Flip online</a> · <a href="https://slides.addsum.top/templates/decks/en/chengdu/template.pptx">Download .pptx</a></sub>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=en/chengdu">Flip online</a> · <a href="https://slides.addsumtech.com/templates/decks/en/chengdu/template.pptx">Download .pptx</a></sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://slides.addsum.top/viewer.html?deck=en/transformer-talk"><img src="https://slides.addsum.top/docs/assets/screenshots/preview_en_transformer-talk.png" alt="Lab Meeting / Paper Talk example deck preview"></a><br/>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=en/transformer-talk"><img src="https://slides.addsumtech.com/docs/assets/screenshots/preview_en_transformer-talk.png" alt="Lab Meeting / Paper Talk example deck preview"></a><br/>
       <sub><strong>Lab Meeting / Paper Talk</strong><br/>paper reading, lab meeting, method overview, experiment report<br/>
-      <a href="https://slides.addsum.top/viewer.html?deck=en/transformer-talk">Flip online</a> · <a href="https://slides.addsum.top/templates/decks/en/transformer-talk/template.pptx">Download .pptx</a></sub>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=en/transformer-talk">Flip online</a> · <a href="https://slides.addsumtech.com/templates/decks/en/transformer-talk/template.pptx">Download .pptx</a></sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="33%">
-      <a href="https://slides.addsum.top/viewer.html?deck=en/product-launch"><img src="https://slides.addsum.top/docs/assets/screenshots/preview_en_product-launch.png" alt="Product Launch / Keynote example deck preview"></a><br/>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=en/product-launch"><img src="https://slides.addsumtech.com/docs/assets/screenshots/preview_en_product-launch.png" alt="Product Launch / Keynote example deck preview"></a><br/>
       <sub><strong>Product Launch / Keynote</strong><br/>launch keynote, product reveal, spec walkthrough<br/>
-      <a href="https://slides.addsum.top/viewer.html?deck=en/product-launch">Flip online</a> · <a href="https://slides.addsum.top/templates/decks/en/product-launch/template.pptx">Download .pptx</a></sub>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=en/product-launch">Flip online</a> · <a href="https://slides.addsumtech.com/templates/decks/en/product-launch/template.pptx">Download .pptx</a></sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://slides.addsum.top/viewer.html?deck=en/biology-lesson"><img src="https://slides.addsum.top/docs/assets/screenshots/preview_en_biology-lesson.png" alt="Classroom Lesson / Courseware example deck preview"></a><br/>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=en/biology-lesson"><img src="https://slides.addsumtech.com/docs/assets/screenshots/preview_en_biology-lesson.png" alt="Classroom Lesson / Courseware example deck preview"></a><br/>
       <sub><strong>Classroom Lesson / Courseware</strong><br/>school lesson, courseware, in-class quiz, chalkboard look<br/>
-      <a href="https://slides.addsum.top/viewer.html?deck=en/biology-lesson">Flip online</a> · <a href="https://slides.addsum.top/templates/decks/en/biology-lesson/template.pptx">Download .pptx</a></sub>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=en/biology-lesson">Flip online</a> · <a href="https://slides.addsumtech.com/templates/decks/en/biology-lesson/template.pptx">Download .pptx</a></sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://slides.addsum.top/viewer.html?deck=en/pour-over-coffee"><img src="https://slides.addsum.top/docs/assets/screenshots/preview_en_pour-over-coffee.png" alt="Social Carousel / 3:4 Portrait example deck preview"></a><br/>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=en/pour-over-coffee"><img src="https://slides.addsumtech.com/docs/assets/screenshots/preview_en_pour-over-coffee.png" alt="Social Carousel / 3:4 Portrait example deck preview"></a><br/>
       <sub><strong>Social Carousel / 3:4 Portrait</strong><br/>RedNote or Instagram carousel, how-to post, cheat sheet<br/>
-      <a href="https://slides.addsum.top/viewer.html?deck=en/pour-over-coffee">Flip online</a> · <a href="https://slides.addsum.top/templates/decks/en/pour-over-coffee/template.pptx">Download .pptx</a></sub>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=en/pour-over-coffee">Flip online</a> · <a href="https://slides.addsumtech.com/templates/decks/en/pour-over-coffee/template.pptx">Download .pptx</a></sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="33%">
-      <a href="https://slides.addsum.top/viewer.html?deck=en/startup-pitch"><img src="https://slides.addsum.top/docs/assets/screenshots/preview_en_startup-pitch.png" alt="Startup Pitch / Fundraising example deck preview"></a><br/>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=en/startup-pitch"><img src="https://slides.addsumtech.com/docs/assets/screenshots/preview_en_startup-pitch.png" alt="Startup Pitch / Fundraising example deck preview"></a><br/>
       <sub><strong>Startup Pitch / Fundraising</strong><br/>seed pitch, investor meeting, fundraising deck, demo day<br/>
-      <a href="https://slides.addsum.top/viewer.html?deck=en/startup-pitch">Flip online</a> · <a href="https://slides.addsum.top/templates/decks/en/startup-pitch/template.pptx">Download .pptx</a></sub>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=en/startup-pitch">Flip online</a> · <a href="https://slides.addsumtech.com/templates/decks/en/startup-pitch/template.pptx">Download .pptx</a></sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://slides.addsum.top/viewer.html?deck=en/michael-jackson-king-of-pop"><img src="https://slides.addsum.top/docs/assets/screenshots/preview_en_michael-jackson-king-of-pop.png" alt="Biography / Brand Story example deck preview"></a><br/>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=en/michael-jackson-king-of-pop"><img src="https://slides.addsumtech.com/docs/assets/screenshots/preview_en_michael-jackson-king-of-pop.png" alt="Biography / Brand Story example deck preview"></a><br/>
       <sub><strong>Biography / Brand Story</strong><br/>public figure, brand archive, cultural retrospective<br/>
-      <a href="https://slides.addsum.top/viewer.html?deck=en/michael-jackson-king-of-pop">Flip online</a> · <a href="https://slides.addsum.top/templates/decks/en/michael-jackson-king-of-pop/template.pptx">Download .pptx</a></sub>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=en/michael-jackson-king-of-pop">Flip online</a> · <a href="https://slides.addsumtech.com/templates/decks/en/michael-jackson-king-of-pop/template.pptx">Download .pptx</a></sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://slides.addsum.top/viewer.html?deck=en/ev-market-report"><img src="https://slides.addsum.top/docs/assets/screenshots/preview_en_ev-market-report.png" alt="Market Report / Newsletter example deck preview"></a><br/>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=en/ev-market-report"><img src="https://slides.addsumtech.com/docs/assets/screenshots/preview_en_ev-market-report.png" alt="Market Report / Newsletter example deck preview"></a><br/>
       <sub><strong>Market Report / Newsletter</strong><br/>industry report, periodic briefing, data with a world map<br/>
-      <a href="https://slides.addsum.top/viewer.html?deck=en/ev-market-report">Flip online</a> · <a href="https://slides.addsum.top/templates/decks/en/ev-market-report/template.pptx">Download .pptx</a></sub>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=en/ev-market-report">Flip online</a> · <a href="https://slides.addsumtech.com/templates/decks/en/ev-market-report/template.pptx">Download .pptx</a></sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="33%">
-      <a href="https://slides.addsum.top/viewer.html?deck=en/corporate-training"><img src="https://slides.addsum.top/docs/assets/screenshots/preview_en_corporate-training.png" alt="Corporate Training / Workshop example deck preview"></a><br/>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=en/corporate-training"><img src="https://slides.addsumtech.com/docs/assets/screenshots/preview_en_corporate-training.png" alt="Corporate Training / Workshop example deck preview"></a><br/>
       <sub><strong>Corporate Training / Workshop</strong><br/>training deck, workshop, skills enablement, exercises<br/>
-      <a href="https://slides.addsum.top/viewer.html?deck=en/corporate-training">Flip online</a> · <a href="https://slides.addsum.top/templates/decks/en/corporate-training/template.pptx">Download .pptx</a></sub>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=en/corporate-training">Flip online</a> · <a href="https://slides.addsumtech.com/templates/decks/en/corporate-training/template.pptx">Download .pptx</a></sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://slides.addsum.top/viewer.html?deck=en/thesis-defense"><img src="https://slides.addsum.top/docs/assets/screenshots/preview_en_thesis-defense.png" alt="Thesis Defense / Research Talk example deck preview"></a><br/>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=en/thesis-defense"><img src="https://slides.addsumtech.com/docs/assets/screenshots/preview_en_thesis-defense.png" alt="Thesis Defense / Research Talk example deck preview"></a><br/>
       <sub><strong>Thesis Defense / Research Talk</strong><br/>thesis defense, proposal review, academic or engineering talk<br/>
-      <a href="https://slides.addsum.top/viewer.html?deck=en/thesis-defense">Flip online</a> · <a href="https://slides.addsum.top/templates/decks/en/thesis-defense/template.pptx">Download .pptx</a></sub>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=en/thesis-defense">Flip online</a> · <a href="https://slides.addsumtech.com/templates/decks/en/thesis-defense/template.pptx">Download .pptx</a></sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://slides.addsum.top/viewer.html?deck=en/kids-ai-explainer"><img src="https://slides.addsum.top/docs/assets/screenshots/preview_en_kids-ai-explainer.png" alt="Teaching / Knowledge Sharing example deck preview"></a><br/>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=en/kids-ai-explainer"><img src="https://slides.addsumtech.com/docs/assets/screenshots/preview_en_kids-ai-explainer.png" alt="Teaching / Knowledge Sharing example deck preview"></a><br/>
       <sub><strong>Teaching / Knowledge Sharing</strong><br/>class explanation, reading share, training material<br/>
-      <a href="https://slides.addsum.top/viewer.html?deck=en/kids-ai-explainer">Flip online</a> · <a href="https://slides.addsum.top/templates/decks/en/kids-ai-explainer/template.pptx">Download .pptx</a></sub>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=en/kids-ai-explainer">Flip online</a> · <a href="https://slides.addsumtech.com/templates/decks/en/kids-ai-explainer/template.pptx">Download .pptx</a></sub>
     </td>
   </tr>
 </table>
