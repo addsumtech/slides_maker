@@ -1477,6 +1477,59 @@ def check_register_guard(evidence: dict[str, Any], deck_path: Path | None,
         errors.append("{}: {}".format(code.upper(), msg.replace("\n", " ")))
 
 
+def check_design_plan(evidence: dict[str, Any], root: Path, deck_path: Path | None,
+                      errors: list[str]) -> None:
+    """The art director's plan held against the BUILT deck, and the machine look — the SAME functions
+    `render_deck.py --gate-check` calls, so the two hand-off gates ask one question of one piece of code.
+    Until 2026-12-14 none of this reached the Codex path: the world/camera plan line, the hero page, the
+    light/dark pacing and the MACHINE LOOK block were enforced on one runtime only, and check_gate_parity
+    could not see it because none of them is a `_gate_section`. The plan is recorded with
+    `design_plan_record.py <plan.md> --deck <deck-dir> …` into the deck's shared `.deck-gates.json`."""
+    if deck_path is None:
+        return
+    import design_plan_record as _dpr
+    from preflight_check import check_design_tells
+    deck_dir = deck_path.parent
+    gates: dict[str, Any] = {}
+    for d in dict.fromkeys((root, deck_dir)):
+        gp = d / _dpr.GATES
+        if gp.is_file():
+            try:
+                gates = json.loads(gp.read_text(encoding="utf-8"))
+            except ValueError as e:
+                errors.append("design plan: {} is not valid JSON ({})".format(gp, e))
+                return
+            deck_dir = d
+            break
+    design = gates.get("design_plan") if isinstance(gates.get("design_plan"), dict) else {}
+    if design.get("waived"):            # the shared path's design-plan waiver skips this block there too
+        print("[gate] design plan WAIVED — {}".format(str(design["waived"])[:150]))
+        return
+    faults = _dpr.gate_faults(design, str(deck_dir))
+    if not faults:
+        pf = design["plan_file"]
+        render = str(deck_dir / "render")
+        faults = (_dpr.ground_faults(pf.get("grounds") or {}, render)
+                  + _dpr.hero_faults(pf.get("hero") or {}, str(deck_path))
+                  + _dpr.hero_colour_faults(pf.get("hero") or {}, render)
+                  + _dpr.headline_faults(pf.get("headlines") or {}, str(deck_path))
+                  + _dpr.world_faults(pf.get("world") or {}, str(deck_path)))
+    if faults and not design.get("plan_file"):
+        faults[0] += (" — a host that cannot dispatch records the plan it wrote itself: --waived \"<why>\" "
+                      "--category no-dispatch-on-host (agents/slide-design.md is still the spec it follows)")
+    errors.extend("design plan: " + f for f in faults)
+    from pptx import Presentation
+    status, text = check_design_tells(Presentation(str(deck_path)))
+    if status != "PASS":
+        kept = [k.get("kept") for k in (design.get("machine_look"),
+                                        (evidence.get("design") or {}).get("machine_look"))
+                if isinstance(k, dict)]
+        why = next((str(k).strip() for k in kept if str(k or "").strip()), "")
+        if reason_width(why) < 24:
+            errors.append("MACHINE LOOK on the built deck — fix it on the slides, or keep it on purpose with "
+                          "a written reason, design.machine_look.kept in the evidence: " + text)
+
+
 def check_direction_applied(evidence: dict[str, Any], deck_path: Path | None,
                            errors: list[str]) -> None:
     """The picked direction vs the built deck — same module as the shared path.
@@ -2988,6 +3041,8 @@ def evaluate(
         note_register_kit(evidence, deck_path, build_script)
         # ...and the direction the user PICKED must be the deck that shipped.
         check_direction_applied(evidence, deck_path, errors)
+        # ...and the art director's plan (world, hero, grounds, headlines) is the deck that was built.
+        check_design_plan(evidence, root, deck_path, errors)
         audited_components = components
         if build_script is not None and deck_path is not None:
             recomputed = recompute_component_audit(build_script, deck_path, errors)

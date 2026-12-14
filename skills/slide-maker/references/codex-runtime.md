@@ -92,6 +92,17 @@ NOT the design checkpoint. Record the checkpoint as `design.checkpoint` in `.cod
 REFUSES a full render until one of them carries a recorded design plan + checkpoint, so the plan cannot
 be reconstructed post-hoc at the delivery gate.
 
+**The design plan is the art director's FILE, on this path too.** Write it to `agents/slide-design.md`'s
+Output shape — its Deck rhythm carries the `grounds:`, `hero:`, `headlines:` and `world:` lines — and record
+it: `python3 scripts/design_plan_record.py <design-plan.md> --deck <deck-dir> --dispatched` (a host with no
+subagent tool adds `--waived "<why>" --category no-dispatch-on-host` instead of `--dispatched`).
+`codex_delivery_gate.py` holds the BUILT deck to it with the same code as `render_deck.py --gate-check`:
+a `world: <the place> — slides <n-m> — <why>` line needs those slides drawn as cameras on ONE
+`scene.World` (`slide_world_*` in `references/examples/build_example_generic.py`; never abstract tiles
+standing in for a place — then `world: none — <category>: <why>`), the `hero:` page must carry the peak and
+be painted apart from the ground, and a MACHINE LOOK the render lint names is fixed on the slides or kept
+with a written reason in `design.machine_look.kept`.
+
 0. 🔴 **ASK and RECORD the four unartifacted answers with one command each — you have no choice UI, so nothing else is carrying these axes for you.**
 
    ```bash
@@ -359,6 +370,14 @@ correlation) · `designed_charts.roc_curve` (square + chance diagonal + AUC). A 
 `references/clinical-evidence-figures.md`. 🔴 Only `consort_flow` is in `FORM_GUARANTEE` (it draws on
 a slide); the four chart recipes write a PNG, so `component_audit` cannot see them and the ROUTING is
 their only backstop — which is why they are named here.
+
+**Standard science figures exist too — compute or construct them, never sketch.** `scripts/sci_figs.py`:
+native diagrams `encoder_decoder` (U-Net) · `cnn_pipeline` · `transformer_block` · `unrolled_network` ·
+`graph` (layered / force / circular), and PNG figures `kspace_pair` · `undersampling` · `aliasing_1d` ·
+`coil_sensitivity` · `pulse_sequence` · `test_statistic` · `ci_coverage` · `bias_variance` ·
+`optimizer_paths`. Get the call with `python3 scripts/sigs.py --example <recipe>` and run it as printed;
+a figure that cannot be drawn readably RAISES with what to change (more room, fewer levels). CJK labels
+on the PNG recipes need `font=deckkit.EAFONT`. Routing: `references/schematic-diagrams.md` §1.
 
 **The user's own files — checked against themselves, and every slide number traced to them.** For a
 `provided` deck, before planning run `python3 scripts/source_check.py material <file> …` (the same files

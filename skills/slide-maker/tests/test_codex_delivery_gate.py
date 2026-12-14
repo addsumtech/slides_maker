@@ -506,7 +506,68 @@ def fixture(root: Path) -> tuple[dict, dict, dict, Path]:
     # The Codex schema calls the design block `design`, not `design_plan` — the contract digs for
     # both, and this fixture is the one that would catch it if that ever stopped being true.
     evidence.setdefault("design", {})["composition"] = _composition_ok()
+    # the art director's plan, recorded the way design_plan_record.py records it (the shared record)
+    from _ad_plan import with_ad_plan
+    write_json(root / ".deck-gates.json", with_ad_plan({"design_plan": {}}, root))
     return evidence, lint, components, build
+
+
+def _design_plan_parity(gate, base: Path) -> list[str]:
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+    import deckkit as dk
+    import design_plan_record as dpr
+    import scene
+    from _ad_plan import AD_PLAN
+    out = []
+
+    def deck(name, n, world_on=(), eyebrow=False):
+        d = base / name
+        d.mkdir()
+        prs = dk.blank_deck()
+        for i in range(1, n + 1):
+            s = dk.add_slide(prs)
+            if eyebrow:
+                dk.text(s, 0.6, 0.45, 6, 0.3, [[("SECTION %d · CONTEXT" % i, 11, dk.DEEP, True, False)]])
+            dk.text(s, 0.6, 0.8, 8.8, 0.7, [[("A page about the street, part %d" % i, 26, dk.DEEP, True, False)]])
+            if i in world_on:
+                w = scene.World()
+                w.rect("road", -5, 6.0, 30, 2, fill="DAD7CF", bleed=True)
+                for k in range(6):
+                    w.rect("house_%d" % k, k * 1.5, 4.4, 1.2, 1.6, fill="8C939A")
+                w.shoot(s, cx=4.5, view_w=12, ground=(6.0, 4.0))
+        prs.save(str(d / "deck.pptx"))
+        return d, d / "deck.pptx"
+
+    def plan(d, world_line):
+        f = base / (d.name + "-plan.md")
+        f.write_text(AD_PLAN.replace("world: none — template-locked: CI fixture", world_line), encoding="utf-8")
+        dpr.record(str(f), str(d), False, waived="Codex host without a subagent tool", category="no-dispatch-on-host")
+
+    def errs(d, pptx, evidence=None):
+        e = []
+        gate.check_design_plan(evidence or {}, d, pptx, e)
+        return e
+
+    d, x = deck("noplan", 2)
+    e = errs(d, x)
+    if not any("no art-director plan" in m and "no-dispatch-on-host" in m for m in e):
+        out.append("Codex: a deck with no recorded design plan was not refused with both routes named: %s" % e)
+    d, x = deck("worldmissing", 3)
+    plan(d, "world: the street — slides 2-3 — one place, camera per slide")
+    if not any("camera on the world" in m for m in errs(d, x)):
+        out.append("Codex: a planned world the deck never draws passed: %s" % errs(d, x))
+    d, x = deck("worldbuilt", 3, world_on=(2, 3))
+    plan(d, "world: the street — slides 2-3 — one place, camera per slide")
+    if errs(d, x):
+        out.append("Codex: a world drawn on its planned slides, recorded self-authored, was refused: %s" % errs(d, x))
+    d, x = deck("eyebrows", 6, eyebrow=True)
+    plan(d, "world: none — template-locked: CI fixture")
+    if not any("MACHINE LOOK" in m for m in errs(d, x)):
+        out.append("Codex: an eyebrow over every title passed the hand-off")
+    kept = {"design": {"machine_look": {"kept": "the client's house style sets a section label over each title"}}}
+    if any("MACHINE LOOK" in m for m in errs(d, x, kept)):
+        out.append("Codex: a machine look KEPT with a written reason was still refused")
+    return out
 
 
 def main() -> int:
@@ -835,6 +896,11 @@ def main() -> int:
             failures.append("a self-review claiming a fresh context passed — that record is false")
         if not rf({"origin": "self-review", "identity": "the builder", "fresh_context": False}, waived=False):
             failures.append("a self-review with no critic-independence waiver passed")
+
+        # PARITY with render_deck --gate-check (2026-12-14): the art director's plan — world, hero,
+        # grounds, headlines — and the MACHINE LOOK block reach the Codex hand-off too, through the
+        # same design_plan_record / check_design_tells code, recorded the way a Codex host can.
+        failures += _design_plan_parity(gate, root)
 
         if failures:
             print("\n".join("FAIL: " + failure for failure in failures))
