@@ -9,6 +9,55 @@ section is a distilled summary — the full notes live on the
 
 ## [Unreleased]
 
+## [6.5.0] — 2026-12-15
+
+**Science figures, computed or constructed, never sketched (`scripts/sci_figs.py`).**
+- Native, editable diagrams: `encoder_decoder` (U-Net), `cnn_pipeline`, `transformer_block` (encoder/decoder,
+  post-LN/pre-LN), `unrolled_network`, and `graph` (layered DAG with long edges routed in one lane, force, circular).
+  Connectors dock on box edges; colours, cards and the type floor follow the active visual language.
+- Transparent-PNG data figures: `kspace_pair` (a real centred FFT), `undersampling` (cartesian / random / radial /
+  spiral / variable-density, labelled with the achieved acceleration), `aliasing_1d`, `coil_sensitivity`,
+  `pulse_sequence` (GRE / SE, gradient balance asserted), `test_statistic`, `ci_coverage`, `bias_variance`,
+  `optimizer_paths`.
+- A figure that cannot be drawn readably or correctly raises and says what to change. Scaffolds via
+  `sigs.py --example <recipe>`; routed from `references/schematic-diagrams.md`. CJK labels on the PNG recipes need
+  `font=deckkit.EAFONT`.
+
+**World and camera, purpose registers, and a hero page with its own colour.**
+- `scripts/scene.py`: when the subject is one real place or object (a street, a shelf, a machine, a cell), draw it
+  once and make each slide a camera on it; Morph joins consecutive cameras into one move. The design plan's
+  `world:` line names it, and the hand-off gate checks the planned slides really show it. A world is drawn only when
+  a stranger would name it at a glance — never abstract tiles standing in for a place.
+- Purposes carry a register (evidence, readout, world). Every register keeps the light/dark turns and a hero page:
+  one ground is fine, but the hero page is painted at least 55% off the deck's ground and carries the content plan's
+  deck message. Evidence decks put a subject-derived motif on the cover and closer.
+- Nothing hangs off the page: scene shapes and motif pages are clipped to the canvas, and a declared bleed more
+  than 2.5 in past the trim is the critical lint `BLEED_TOO_FAR`.
+
+**Machine look and decodability now hold the hand-off.**
+- `MACHINE LOOK` (an eyebrow over every title, a running corner label, rows of equal number tiles, a headline that
+  repeats the number under it, stock AI palettes) blocks hand-off unless fixed or kept with a written reason
+  (`design_plan.machine_look.kept`); the critic counts each printed tell as a major.
+- `READ_UNREADABLE` from the blind read clears only with a fix on the page. Comparison graphics state their
+  question and label each mark.
+- Advisory, never a block: the blind read asks whether the close answers the opening (`READ_CLOSURE`), and
+  `content.counter_evidence` records results that weaken the deck's claims, printed on every gate path.
+
+**The Codex hand-off enforces what the shared gate does.**
+- `codex_delivery_gate.py` now runs, through the shared code, the art director's plan against the built deck
+  (world, hero, grounds, headlines), `MACHINE LOOK`, the text-density budget, form reach, the safe-catalogue
+  signature move, and a no-dispatch-on-host plan beside an isolated critic. Until now these held on the shared path
+  only. `check_gate_parity.py` pins the shared modules so the two paths cannot drift again; the Codex runbook says how
+  to record the plan.
+
+**Smaller changes.**
+- A plan waived as `no-dispatch-on-host` in a run whose critic loop ran is refused as a contradiction.
+- On a CJK deck (`EAFONT` set), typed spaces at CJK–Latin boundaries are removed by default; set
+  `deckkit.CJK_SPACING = "spaced"` when the user asks for them.
+- Lint: a diagram's structural repeats (`deckkit.REPEAT_TAG`) are exempt from `DUPLICATE_TEXT`;
+  `CONNECTOR_IN_BOX` no longer flags a line lying wholly on a panel.
+- The visual-language gallery moved to slides.addsumtech.com; the README opens with the new 45-second promo.
+
 ## [6.4.0] — 2026-12-04
 
 **Russian, Arabic, Hindi, Thai and more: language tags read from every major script, a complex-script font, right-to-left paragraphs.**
