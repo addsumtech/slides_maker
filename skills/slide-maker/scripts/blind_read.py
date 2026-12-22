@@ -93,6 +93,14 @@ DECK_QUESTIONS = (
      "An empty string if no page near the end answers it."),
     ("closing_slide",
      "The slide number those words are on (an integer), or 0 if none."),
+    ("breaks",
+     "Retell the deck to yourself, one sentence per page. List each page where the thread broke: you "
+     "could not say why it comes after the page before it, or the talk would lose nothing without it. "
+     "Objects {\"slide\": n, \"why\": \"…\"}. Empty list if it held."),
+    ("conflicts",
+     "The SAME fact given two ways on two pages — a number, date, name, unit or term that should match "
+     "and does not (\"673 km\" on one page, \"600+ km\" on another). Not two different things compared. "
+     "Objects {\"a\": n, \"a_quote\": \"…verbatim…\", \"b\": m, \"b_quote\": \"…verbatim…\"}. Empty list if none."),
 )
 DECK_MIN_SLIDES = 4     # a 3-page deck has no opening and closing stretch to tell apart
 QUOTE_FLOOR = 0.5       # containment of the quoted answer in that page's legible text
@@ -497,6 +505,53 @@ def closure(deck, by_n, total, content=None) -> list[dict]:
     return out
 
 
+def _slide_no(v) -> int:
+    if isinstance(v, str) and v.strip().isdigit():
+        v = int(v.strip())
+    return v if isinstance(v, int) and not isinstance(v, bool) else 0
+
+
+def thread(deck, by_n, total) -> list[dict]:
+    """The two failures that live BETWEEN pages: a page the thread does not need, and one fact told two ways.
+
+    A break is a judgement, so it is a NOTE for the critic. A conflict is quoted from both pages: when both
+    quotes really are on those pages and differ, it is an ASK — fixed, or answered (two different things, a
+    rounding said aloud). One that cannot be found on the pages stays a note."""
+    if not isinstance(deck, dict) or not total or total < DECK_MIN_SLIDES or not by_n:
+        return []
+    out: list[dict] = []
+    for b in _as_list(deck.get("breaks")):
+        n, why = (_slide_no(b.get("slide")), str(b.get("why") or "")) if isinstance(b, dict) else (_slide_no(b), "")
+        if 1 < n <= total:                              # page 1 follows nothing
+            out.append(_finding(n, "READ_THREAD", "note",
+                                "a reader retelling the deck lost the thread here{} — give the page the step it "
+                                "takes from the one before it, move it, or cut it."
+                                .format(": " + why.strip()[:140] if why.strip() else "")))
+    seen = set()
+    for c in _as_list(deck.get("conflicts")):
+        if not isinstance(c, dict):
+            continue
+        a, b = _slide_no(c.get("a")), _slide_no(c.get("b"))
+        qa, qb = str(c.get("a_quote") or "").strip(), str(c.get("b_quote") or "").strip()
+        flat = lambda t: re.sub(r"\s", "", t).lower()
+        if not (qa and qb) or a == b or flat(qa) == flat(qb):
+            continue
+        key = tuple(sorted(((a, flat(qa)), (b, flat(qb)))))
+        if key in seen:
+            continue
+        seen.add(key)
+        on = lambda n, q: flat(q) in flat(" ".join(str(t) for t in _as_list((by_n.get(n) or {}).get("legible_text"))))
+        said = "slide {} says {!r}, slide {} says {!r}".format(a, qa[:70], b, qb[:70])
+        if on(a, qa) and on(b, qb):
+            out.append(_finding(b, "READ_CONFLICT", "ask",
+                                said + " — one fact, two versions. Check the source and give both pages the same "
+                                "figure and wording, or say on the page why they differ."))
+        else:
+            out.append(_finding(b if 1 <= b <= total else 0, "READ_CONFLICT", "note",
+                                said + " (not found word for word in what the reader listed on those pages)."))
+    return out
+
+
 def compare(answers, content=None, design_plan=None, total=None, record=None,
             deck=None) -> list[dict]:
     """Disagreements between what the reader SAW and what the record CLAIMS.
@@ -687,6 +742,8 @@ def compare(answers, content=None, design_plan=None, total=None, record=None,
                             "too small/faint to register.".format(fam, len(by_n))))
     # 11 — THE CLOSE ANSWERS THE OPENING. Notes only; see closure().
     out.extend(closure(deck, by_n, n_total, content))
+    # 12 — THE THREAD BETWEEN PAGES, and one fact told two ways. See thread().
+    out.extend(thread(deck, by_n, n_total))
     return out
 
 
@@ -1236,6 +1293,28 @@ def _selftest() -> int:
                                             "closing_answer": "八倍欠采样下电影磁共振仍可重建",
                                             "closing_slide": 5})):
         fails.append("closure: a Chinese deck answering its opening on the last page was flagged")
+    # ── 12 — the thread between pages, and one fact told two ways ─────────────────────────────
+    zh[1]["legible_text"] = ["地铁运营里程约 673 公里"]
+    zh[2]["legible_text"] = ["600+ 公里地铁直达景点"]
+
+    def thr(**kw):
+        return [(f["n"], f["code"], f["severity"]) for f in compare(
+            zh, None, total=5, deck={"opening_question": "八倍欠采样能否重建电影磁共振？", "closing_slide": 5,
+                                     "closing_answer": "八倍欠采样下电影磁共振仍可重建", **kw})
+            if f["code"] in ("READ_THREAD", "READ_CONFLICT")]
+    metro = {"a": 2, "a_quote": "约673公里", "b": 3, "b_quote": "600+ 公里"}
+    for label, kw, want in (
+            ("nothing reported", {}, []),
+            ("a quoted conflict", {"conflicts": [metro]}, [(3, "READ_CONFLICT", "ask")]),
+            ("the same conflict twice", {"conflicts": [metro, {"a": 3, "a_quote": "600+ 公里", "b": 2,
+                                                              "b_quote": "约673公里"}]}, [(3, "READ_CONFLICT", "ask")]),
+            ("a quote not on the page", {"conflicts": [dict(metro, a_quote="约 700 公里")]}, [(3, "READ_CONFLICT", "note")]),
+            ("one wording twice", {"conflicts": [dict(metro, b_quote="约 673 公里")]}, []),
+            ("a broken thread", {"breaks": [{"slide": 3, "why": "忽然讲地铁"}, {"slide": 1}, {"slide": 99}]},
+             [(3, "READ_THREAD", "note")]),
+            ("malformed answers", {"breaks": "none", "conflicts": ["2 vs 3", None]}, [])):
+        if thr(**kw) != want:
+            fails.append("thread: {} gave {}, wanted {}".format(label, thr(**kw), want))
     if (closing_window(4), closing_window(6), closing_window(15)) != (3, 5, 11):
         fails.append("closure: closing_window is not the last third with a two-page minimum")
 

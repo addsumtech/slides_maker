@@ -9,6 +9,15 @@ section is a distilled summary — the full notes live on the
 
 ## [Unreleased]
 
+- **Notation stays right**: `text()` and `table()` set QKᵀ, dₖ, CO₂, 10⁻³ (and `d_{model}`) as real super/subscripts. The lint names a
+  symbol that is flattened elsewhere in the deck, typed-out `d_k`, and text that runs under shapes drawn after it.
+- **Editable by default**: a from-scratch deck saves each clear page title as a real title placeholder (outline view works), and arrows
+  that meet a box at a side's midpoint are attached to it. A data table drawn from loose text boxes is named in the lint.
+- **Between the pages**: the blind reader also reports where the thread broke and one fact told two ways; a conflict quoted from both
+  pages must be fixed or answered.
+- **Interior pages**: the art director's brief asks what the eye must land on before choosing a form. Three or more pages of equal icon
+  columns are named as MACHINE LOOK.
+- `anim.Build.step(wipe="left")` draws an arrow, path or trend line in its own direction.
 - **Brand step from a website** (#10): the pin moves from `easybrandkit@0.4.0` to `easybrandkit@0.5.0`, a security release. It no
   longer starts a browser found through a relative `PATH` or `CHROME_PATH` entry, or in the folder it is run from. It does not use a
   system or `HTTPS_PROXY` proxy; where a site cannot be read, the step asks for the logo, hex codes and font names as before.

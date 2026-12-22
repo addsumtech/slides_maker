@@ -17,9 +17,10 @@ The palette/fonts below are sensible DEFAULTS. When building on a template, pull
 the real brand colors from it (inspect_template.py / theme) and set FONT to match;
 when building from scratch, pick colors from the user's brand or pick a clean set.
 
-Equations: NEVER rely on Unicode modifier-letter super/subscripts (ᴴ ᵀ ᵣ) — many
-display fonts lack those glyphs and render tofu/overlap. Use eq_par(), which draws
-real baseline-shifted ASCII in a full-coverage font, so it is crisp anywhere.
+Notation in running text: type it as it reads — QKᵀ, √dₖ, CO₂, 10⁻³. text() and table() set
+Unicode super/subscripts as real baseline-shifted letters in the text's own font, so no display
+font has to carry the glyphs. Never flatten them to QKT / dk / CO2: that is a different quantity.
+A formula that stands alone: equation_native() / equation_omml(), or eq_par().
 """
 # ── runtime-dependency backstop ────────────────────────────────────────────────────────────────
 # Ensure the REQUIRED pip deps the moment deckkit is imported — the universal chokepoint EVERY deck
@@ -1561,6 +1562,51 @@ def _pangu_para(para, mode=None):
     return rebuilt
 
 
+# Unicode super/subscript letters -> the plain character each one stands for.
+_SCRIPTS = {"sup": dict(zip("⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ᴬᴮᴰᴱᴳᴴᴵᴶᴷᴸᴹᴺᴼᴾᴿᵀᵁⱽᵂᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖʳˢᵗᵘᵛʷˣʸᶻᵝᵞᵟᵠᵡ",
+                            "0123456789+−=()ABDEGHIJKLMNOPRTUVWabcdefghijklmnoprstuvwxyzβγδφχ")),
+            "sub": dict(zip("₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓᵦᵧᵨᵩᵪ",
+                            "0123456789+−=()aehijklmnoprstuvxβγρφχ"))}
+_SCRIPT_RUN = re.compile(r"([%s]+)|([%s]+)|(?<=\S)([_^])\{([^{}\n]{1,16})\}"
+                         % ("".join(_SCRIPTS["sup"]), "".join(_SCRIPTS["sub"])))
+
+
+def script_segments(s):
+    """Split a string into (text, kind) pieces, kind None | 'sup' | 'sub'.
+
+    A string whose only scripts are ¹²³ (n², m³) stays as typed — every font draws those three — and so do
+    phonetic letters (tʰ). The rest (ᵀ ₖ ⁻³ x₁₀) comes from a fallback face at another weight and spacing,
+    or not at all, so it is set as real shifted letters — and then so is every ¹²³ beside it. A script
+    Unicode has no letters for is typed in braces: d_{model}, x^{(i)}."""
+    phonetic = lambda g: all("\u02b0" <= c <= "\u02ff" for c in g)
+    out, at = [], 0
+    found = [m for m in _SCRIPT_RUN.finditer(s) if not phonetic(m.group(0))]
+    if all(c in "¹²³" for m in found for c in m.group(0)):
+        return [(s, None)]
+    for m in found:
+        g = m.group(0)
+        kind = "sup" if m.group(1) or m.group(3) == "^" else "sub"
+        if m.start() > at:
+            out.append((s[at:m.start()], None))
+        out.append((m.group(4) or "".join(_SCRIPTS[kind][c] for c in g), kind))
+        at = m.end()
+    if at < len(s) or not out:
+        out.append((s[at:], None))
+    return out
+
+
+def _add_runs(p, txt, font=None):
+    """Add `txt` to paragraph `p`, its super/subscripts as baseline-shifted runs; yields each run. A run in
+    the code or math face is verbatim."""
+    segs = [(txt, None)] if _pangu_exempt_run(font) else script_segments(txt)
+    for part, kind in segs:
+        r = p.add_run()
+        r.text = part
+        if kind:
+            _set_baseline(r, 30 if kind == "sup" else -25)
+        yield r
+
+
 class _Marked(tuple):
     """A run tuple that also carries a highlighter colour. Unpacks exactly like the run it wraps,
     so every reader of run tuples keeps working; only `text()` looks for `.highlight`."""
@@ -1638,6 +1684,9 @@ def text(slide, x, y, w, h, runs, align=PP_ALIGN.LEFT, anchor=MSO_ANCHOR.TOP,
     """runs = list of paragraphs; each paragraph = list of run tuples
     (txt, size, color, bold, italic[, font]).
 
+    Type notation as it reads — QKᵀ, √dₖ, CO₂, 10⁻³, or in braces d_{model} — it is set as real
+    super/subscripts.
+
     line_spacing=None (default) resolves PER PARAGRAPH: Latin-only → 1.0, CJK-bearing →
     ``CJK_LS`` (renders ≈1.34× font size) — the script-aware leading a bilingual deck needs
     (CJK glyphs fill the em-box, so single spacing reads denser than the same setting in
@@ -1693,7 +1742,6 @@ def text(slide, x, y, w, h, runs, align=PP_ALIGN.LEFT, anchor=MSO_ANCHOR.TOP,
             p.line_spacing = CJK_LS if any(_has_cjk(t) for (t, *_rest) in para) else 1.0
         for _run in para:
             (txt, size, color, bold, italic, *rest) = _run
-            r = p.add_run(); r.text = txt
             # rest = [latin_face, ea_face] — the SEVENTH slot is the East-Asian face, and it
             # exists because the sixth one cannot do that job. A run tuple's font goes to
             # <a:latin>, and CJK glyphs render from <a:ea>, so on a Chinese deck a display face
@@ -1702,11 +1750,12 @@ def text(slide, x, y, w, h, runs, align=PP_ALIGN.LEFT, anchor=MSO_ANCHOR.TOP,
             # font changed none of the CJK glyphs at all. Omitting it (the default) keeps the
             # old behaviour exactly — set_font falls back to EAFONT — so every existing call
             # is unaffected.
-            set_font(r, size, color, bold, italic,
-                     rest[0] if rest else None,
-                     ea=rest[1] if len(rest) > 1 else None)
-            if getattr(_run, "highlight", None) is not None:
-                _set_highlight(r, _run.highlight)     # a `mark()`ed run
+            for r in _add_runs(p, txt, rest[0] if rest else None):
+                set_font(r, size, color, bold, italic,
+                         rest[0] if rest else None,
+                         ea=rest[1] if len(rest) > 1 else None)
+                if getattr(_run, "highlight", None) is not None:
+                    _set_highlight(r, _run.highlight)     # a `mark()`ed run
     return tb
 
 
@@ -7503,7 +7552,8 @@ def table(slide, x, y, w, rows, col_w=None, header=True, highlight=None,
     over the BODY rows) to bold + tint the proposed method's row, so the eye lands on the
     one row that matters — a results table exists to make ONE comparison obvious, not to be
     read cell by cell. `numeric_cols` = column indices to right-align (numbers read better
-    right-aligned). `col_w` = column widths in inches (defaults to an equal split of `w`).
+    right-aligned). Notation is typed as it reads, `"O(n²·d)"`, `"O(logₖ n)"`: a table with
+    formulas in it is still this one native table, not text boxes on drawn lines. `col_w` = column widths in inches (defaults to an equal split of `w`).
 
     Styled with NO PowerPoint theme — no banded blue, no gridlines: just a top rule, a rule
     under the header, and a bottom rule, so it reads like a paper table. Returns the bottom
@@ -7546,7 +7596,7 @@ def table(slide, x, y, w, rows, col_w=None, header=True, highlight=None,
             raw = rows[i][j] if j < len(rows[i]) else ""
             # table cells count toward lint's 盘古之白 tally, so the opt-in CJK_SPACING
             # normalizer covers them too (pangu() is a no-op when the flag is unset)
-            cell.text = pangu(cjk_punct(raw) if EAFONT else raw, _spacing_mode(str(raw)))
+            ctext = pangu(cjk_punct(raw) if EAFONT else raw, _spacing_mode(str(raw)))
             cell.margin_left = cell.margin_right = Pt(7)
             cell.margin_top = cell.margin_bottom = Pt(2)
             cell.vertical_anchor = MSO_ANCHOR.MIDDLE
@@ -7562,8 +7612,12 @@ def table(slide, x, y, w, rows, col_w=None, header=True, highlight=None,
             # Per CELL, not per table: "0.9153" gets a lining face while the "method" column keeps
             # the deck's own font, so a serif deck stays a serif deck and only the numbers stop bobbing.
             cfont = numeral_run_face(raw, _skin_number_face(raw, font) or font, fallback=font or FONT)
-            for r in p.runs:
-                set_font(r, size, col, bold=is_head or is_hi, font=cfont)
+            for k, line in enumerate(str(ctext).split("\n")):
+                if k:
+                    p = cell.text_frame.add_paragraph()
+                    p.alignment = cell.text_frame.paragraphs[0].alignment
+                for r in _add_runs(p, line, font) if line else ():
+                    set_font(r, size, col, bold=is_head or is_hi, font=cfont)
     # booktabs rules: \toprule, \midrule (under header), \bottomrule — nothing else
     spec = {}
     for j in range(ncol):
@@ -8274,12 +8328,117 @@ def blank_deck(w_in=10.0, h_in=5.625):
     save = prs.save
 
     def _save(file):
+        _deck_titles(prs)
+        _deck_glue(prs)
         _deck_theme(prs)
         _deck_lang(prs)
         _deck_rtl(prs)
         return save(file)
     prs.save = _save      # a build script's plain `prs.save(OUT)` writes the deck's own theme and language first
     return prs
+
+
+def _deck_titles(prs):
+    """At save, make each slide's visible title a real title placeholder on the "Title Only" layout.
+
+    MEASURED (2026-12-22): four finished decks, 0 title placeholders and every slide on "Blank" — so
+    PowerPoint's outline view, slide list and section zoom showed no titles, and a new slide inherited
+    nothing. Only the shape's ROLE changes: its position, size, faces, colour and spacing are all written
+    on the shape already, and autofit is pinned off, so the picture does not move.
+
+    A page keeps its text box when the title is not clear: none in the top band and no single dominant
+    line, a title split over several boxes, or a title inside a group."""
+    from pptx.opc.constants import RELATIONSHIP_TYPE as RT
+    from pptx.util import Emu
+    layout = next((l for l in prs.slide_layouts if l.name == "Title Only"), None)
+    if layout is None:
+        return
+    H = int(prs.slide_height)
+    for slide in prs.slides:
+        root = slide._element
+        if slide.slide_layout.name != "Blank" or any(
+                e.get("type") in ("title", "ctrTitle") for e in root.iter(qn("p:ph"))):
+            continue
+        cands = []
+        for sh in slide.shapes:
+            sp = sh._element
+            if sp.tag != qn("p:sp") or sp.find(qn("p:nvSpPr") + "/" + qn("p:cNvSpPr")).get("txBox") != "1":
+                continue
+            t = sh.text_frame.text.strip()
+            sizes = [r.font.size for p in sh.text_frame.paragraphs for r in p.runs if r.font.size]
+            if t and sizes and int(sh.top) + int(sh.height) > 0:
+                cands.append((max(sizes), sh, sum(c.isalpha() for c in t)))
+        if not cands:
+            continue
+        big = max(c[0] for c in cands)
+        top = [c for c in cands if c[1].top < 0.28 * H and c[0] >= Pt(18) and c[2] >= 2]
+        pick = max(top, key=lambda c: c[0]) if top else None
+        if pick is None or (pick[0] < 0.6 * big and slide is prs.slides[0]):    # a cover sets its title low
+            lead = [c for c in cands if c[0] == big and c[2] >= 4]
+            rest = [c[0] for c in cands if c[0] != big]
+            if len(lead) == 1 and big >= Pt(24) and big >= 1.25 * max(rest, default=0):
+                pick = lead[0]
+        if pick is None:
+            continue
+        sz, sh, _n = pick
+        if any(c[1] is not sh and c[0] == sz and c[2] >= 2
+               and abs(int(c[1].top) - int(sh.top)) <= int(sh.height) + Emu(int(sz * 1.5)) for c in cands):
+            continue                                        # one title set over several boxes
+        nv = sh._element.find(qn("p:nvSpPr"))
+        c = nv.find(qn("p:cNvSpPr"))
+        c.attrib.pop("txBox", None)
+        if c.find(qn("a:spLocks")) is None:
+            c.insert(0, parse_xml('<a:spLocks %s noGrp="1"/>' % nsdecls("a")))
+        nv.find(qn("p:nvPr")).insert(0, parse_xml('<p:ph %s type="title"/>' % nsdecls("p")))
+        body = sh._element.find(qn("p:txBody") + "/" + qn("a:bodyPr"))
+        if not any(body.find(qn(a)) is not None for a in ("a:noAutofit", "a:normAutofit", "a:spAutoFit")):
+            body.insert(1 if body.find(qn("a:prstTxWarp")) is not None else 0,
+                        parse_xml("<a:noAutofit %s/>" % nsdecls("a")))
+        for rel in slide.part.rels.values():
+            if rel.reltype == RT.SLIDE_LAYOUT:
+                rel._target = layout.part
+
+
+# connection-site index by side, per preset geometry
+_SITES = {"rect": {"t": 0, "l": 1, "b": 2, "r": 3}, "roundRect": {"t": 0, "l": 1, "b": 2, "r": 3},
+          "ellipse": {"t": 0, "l": 2, "b": 4, "r": 6}}
+
+
+def _deck_glue(prs):
+    """At save, attach each straight connector's end to the shape whose side midpoint it already touches, so
+    dragging a box in PowerPoint brings its arrows along. The drawn line is not moved: an end that touches no
+    midpoint (within 0.01in) stays free."""
+    tol = 0.01 * 914400
+    for slide in prs.slides:
+        sites = []
+        for sh in slide.shapes:
+            el = sh._element
+            g = el.find(qn("p:spPr") + "/" + qn("a:prstGeom")) if el.tag == qn("p:sp") else None
+            idx = _SITES.get(g.get("prst")) if g is not None else None
+            if idx is None or sh.rotation or el.find(qn("p:nvSpPr") + "/" + qn("p:cNvSpPr")).get("txBox") == "1":
+                continue
+            l, t, w, h = int(sh.left), int(sh.top), int(sh.width), int(sh.height)
+            if min(w, h) < 0.12 * 914400:                   # a rule or a dot, not a block
+                continue
+            for side, x, y in (("t", l + w / 2, t), ("b", l + w / 2, t + h), ("l", l, t + h / 2), ("r", l + w, t + h / 2)):
+                sites.append((x, y, sh.shape_id, idx[side]))
+        if not sites:
+            continue
+        for c in slide.shapes:
+            if c._element.tag != qn("p:cxnSp"):
+                continue
+            pr = c._element.find(qn("p:nvCxnSpPr") + "/" + qn("p:cNvCxnSpPr"))
+            if pr is None or pr.find(qn("a:stCxn")) is not None or pr.find(qn("a:endCxn")) is not None:
+                continue
+            ends = []
+            for tag, x, y in (("a:stCxn", c.begin_x, c.begin_y), ("a:endCxn", c.end_x, c.end_y)):
+                near = [s for s in sites if abs(s[0] - x) <= tol and abs(s[1] - y) <= tol]
+                ends.append((tag, near[-1] if near else None))
+            if ends[0][1] and ends[1][1] and ends[0][1][2] == ends[1][1][2]:
+                continue
+            for tag, hit in ends:
+                if hit:
+                    pr.append(parse_xml('<%s %s id="%d" idx="%d"/>' % (tag, nsdecls("a"), hit[2], hit[3])))
 
 
 # Words that mark a Latin-script language — only ones the other three rarely use as words.

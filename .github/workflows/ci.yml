@@ -1663,6 +1663,13 @@ jobs:
           grep -qE "\\] ok$" /tmp/deck_theme.log || {
             echo "::error::test_deck_theme did not run to completion"; exit 1; }
 
+      - name: Notation, titles, tables and arrows stay right and editable
+        run: |
+          set -o pipefail
+          python tests/test_editable_detail.py | tee /tmp/editable_detail.log
+          grep -qE "^editable detail: [0-9]+ ok, 0 failed$" /tmp/editable_detail.log || {
+            echo "::error::test_editable_detail did not run to completion"; exit 1; }
+
       - name: A deck saves tagged with its language (French spacing, Japanese face, complex-script font, right-to-left, interview)
         run: |
           set -o pipefail

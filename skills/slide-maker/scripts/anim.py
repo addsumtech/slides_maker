@@ -22,6 +22,8 @@ them by recording what gets added inside each step):
         chip(s, ...); arrow(s, ...)
     with b.step():            # click 2
         callout(s, ...)
+    with b.step(wipe="left"): # click 3: an arrow, a trend line or a bar is DRAWN from its start
+        dk.connect_boxes(s, a_rect, b_rect)
     b.apply(effect="fade")    # default fade; also "appear", "wipe"
 
 Verification caveat: render_deck.sh (LibreOffice) shows the FINAL built state only —
@@ -43,6 +45,9 @@ _EFFECTS = {
     "appear": (1,  None),
     "wipe":   (22, "wipe(up)"),
 }
+# the edge a directional wipe starts from -> (presetSubtype, filter): the shape is drawn from there
+_WIPE_FROM = {"left": (8, "wipe(left)"), "right": (2, "wipe(right)"),
+              "top": (1, "wipe(up)"), "bottom": (4, "wipe(down)")}
 _SHAPE_TAGS = {qn("p:sp"), qn("p:pic"), qn("p:graphicFrame"),
                qn("p:cxnSp"), qn("p:grpSp")}
 
@@ -54,6 +59,7 @@ class Build:
         self.slide = slide
         self._spTree = slide.shapes._spTree
         self.steps = []          # list of [spid, spid, ...] — one entry per click
+        self._wipes = {}         # step index -> the edge its wipe starts from
         self._id = 3             # cTn ids 1 (tmRoot) and 2 (mainSeq) are reserved
 
     def _nid(self):
@@ -62,8 +68,14 @@ class Build:
         return v
 
     @contextlib.contextmanager
-    def step(self):
-        """Everything drawn inside this block reveals together on the next click."""
+    def step(self, wipe=None):
+        """Everything drawn inside this block reveals together on the next click.
+
+        wipe='left' | 'right' | 'top' | 'bottom' draws this step from that edge instead of using apply()'s
+        effect. Use it where the direction IS the content: an arrow or a path from its source, a trend line
+        along time ('left'), a column from its baseline ('bottom'). Text and cards keep the default."""
+        if wipe is not None and wipe not in _WIPE_FROM:
+            raise ValueError(f"step(): wipe={wipe!r}; use one of {list(_WIPE_FROM)}")
         before = len(self._spTree)
         yield
         new = list(self._spTree)[before:]
@@ -75,10 +87,12 @@ class Build:
             if cnv is not None and cnv.get("id"):
                 spids.append(cnv.get("id"))
         if spids:
+            if wipe is not None:
+                self._wipes[len(self.steps)] = wipe
             self.steps.append(spids)
 
     # -- XML construction -------------------------------------------------
-    def _effect_xml(self, spid, node_type, preset_id, filt, dur_ms):
+    def _effect_xml(self, spid, node_type, preset_id, filt, dur_ms, subtype=0):
         anim = ""
         if filt is not None:
             anim = (f'<p:animEffect transition="in" filter="{filt}">'
@@ -87,7 +101,7 @@ class Build:
                     f'</p:animEffect>')
         return (
             f'<p:par><p:cTn id="{self._nid()}" presetID="{preset_id}" '
-            f'presetClass="entr" presetSubtype="0" fill="hold" grpId="0" '
+            f'presetClass="entr" presetSubtype="{subtype}" fill="hold" grpId="0" '
             f'nodeType="{node_type}"><p:stCondLst><p:cond delay="0"/></p:stCondLst>'
             f'<p:childTnLst>{anim}'
             f'<p:set><p:cBhvr><p:cTn id="{self._nid()}" dur="1" fill="hold">'
@@ -98,10 +112,10 @@ class Build:
             f'</p:childTnLst></p:cTn></p:par>'
         )
 
-    def _step_xml(self, spids, preset_id, filt, dur_ms):
+    def _step_xml(self, spids, preset_id, filt, dur_ms, subtype=0):
         effects = "".join(
             self._effect_xml(spid, "clickEffect" if i == 0 else "withEffect",
-                             preset_id, filt, dur_ms)
+                             preset_id, filt, dur_ms, subtype)
             for i, spid in enumerate(spids)
         )
         return (
@@ -125,7 +139,10 @@ class Build:
             raise ValueError(f"unknown effect {effect!r}; use one of {list(_EFFECTS)}")
         preset_id, filt = _EFFECTS[effect]
         dur_ms = int(duration * 1000)
-        steps_xml = "".join(self._step_xml(s, preset_id, filt, dur_ms) for s in self.steps)
+        steps_xml = "".join(
+            self._step_xml(s, _EFFECTS["wipe"][0], _WIPE_FROM[self._wipes[i]][1], dur_ms, _WIPE_FROM[self._wipes[i]][0])
+            if i in self._wipes else self._step_xml(s, preset_id, filt, dur_ms)
+            for i, s in enumerate(self.steps))
         xml = (
             f'<p:timing xmlns:p="{P_NS}" xmlns:a="{A_NS}"><p:tnLst>'
             f'<p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot">'

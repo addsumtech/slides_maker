@@ -31,16 +31,22 @@ machine, and **disagreement is the useful output**.
 | `unreadable` | Every element you could NOT identify within about one second. | Every on-frame element must be decodable in ~1s. This is the only check that can see a mark nobody can read. |
 | `problems` | Anything visibly wrong: clipped text, overlap, an image that does not match the words, colours that fight, anything too small to read. | The defects that live between elements, which no per-element measurement reaches. |
 
-## The three deck questions — answer them once, after reading every page
+## The deck questions — answer them once, after reading every page
 
 A packet of four or more pages also carries `deck_questions`. They catch a deck that opens on a
-question and never answers it — it ends on a thank-you, or answers on slide 4 and then runs on.
+question and never answers it — it ends on a thank-you, or answers on slide 4 and then runs on — and
+the two failures that live between pages: a page the talk does not need, and one fact told two ways.
 
 | key | ask |
 |---|---|
 | `opening_question` | From the FIRST few pages only: what question or problem does the deck set up? One sentence, or `"none"`. |
 | `closing_answer` | From the LAST few pages: the words, **copied verbatim**, that answer it. `""` if no page near the end does. |
 | `closing_slide` | The slide those words are on (an integer), or `0`. |
+| `breaks` | Retell the deck, one sentence per page. Each page where you could not say why it follows the one before, or that the talk would not miss: `{"slide": n, "why": "…"}`. `[]` if the thread held. |
+| `conflicts` | The SAME fact given two ways on two pages (a number, date, name, unit, term): `{"a": 11, "a_quote": "…", "b": 12, "b_quote": "…"}`, both quotes **verbatim**. Two different things being compared are not a conflict. `[]` if none. |
+
+For `conflicts`, go back over your own `legible_text` lists: take each number and name that appears on
+more than one page and check that it is the same.
 
 Quote, don't judge: the comparison checks that your quote is among that page's `legible_text` and
 that the page sits in the deck's closing stretch. An honest `""` is a useful answer.
@@ -85,7 +91,8 @@ observation weighs the same whoever read the deck.
                 {"what": "de voettekst is afgesneden", "kind": "clipped"}]},
   …one object per slide, n = 1…N…
  ],
- "deck": {"opening_question": "…", "closing_answer": "…verbatim…", "closing_slide": 12}}
+ "deck": {"opening_question": "…", "closing_answer": "…verbatim…", "closing_slide": 12,
+          "breaks": [], "conflicts": []}}
 ```
 
 Leave `deck` out when the packet has no `deck_questions`.

@@ -305,6 +305,8 @@ with b.step():                          # final click: the takeaway
 
 slide_transition(s, "fade")             # optional: a calm slide-to-slide transition
 b.apply(effect="fade", duration=0.5)    # 'fade' (default) | 'appear' | 'wipe'
+# one step drawn from an edge, where the direction is the content (an arrow, a trend line, a column):
+#   with b.step(wipe="left"): ...         # 'left' | 'right' | 'top' | 'bottom'
 ```
 `Build.step()` records whatever deckkit shapes are drawn inside it (deckkit appends
 shapes to the slide, so the recorder captures them automatically). `apply()` writes

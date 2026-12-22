@@ -738,9 +738,10 @@ waiver once carried a whole deck through `all hand-off gates pass` with no indep
   **`no-reader`** (records that the deck shipped UNREAD, which is not the same as saying it was
   read) · `tiny-ask` · `user-waived`. It owns the two-schema key lookups (`design_of`,
   `planned_icon_family`) so no gate spells `design_plan`/`design` or `icon_family`/`icons[]` itself.
-  A 4+-page packet also carries three `deck_questions` (the opening's question, the verbatim closing
-  words that answer it, their slide); an opening the close never answers comes back as `READ_CLOSURE`,
-  always a **note** — it blocks nothing and the critic weighs it as a major.
+  A 4+-page packet also carries `deck_questions` (the opening's question, the verbatim closing
+  words that answer it, their slide; pages where the thread broke; one fact told two ways); an opening the close never answers comes back as `READ_CLOSURE`,
+  always a **note** — it blocks nothing and the critic weighs it as a major. `READ_THREAD` (a page the retelling
+  did not need) is a note too; `READ_CONFLICT` with both quotes found on their pages is an **ask**.
 - `counter_evidence.py` — the COUNTER-EVIDENCE ledger (`content.counter_evidence`): results in the
   material that WEAKEN the deck's claims, each shown on a slide or omitted with a reason. Scoped to an
   argument arc carrying evidence (never a teaching deck). **Advisory only**: `notes()` / `summary()`

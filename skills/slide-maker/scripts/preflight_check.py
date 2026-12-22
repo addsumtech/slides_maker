@@ -652,6 +652,7 @@ def check_design_tells(prs):
         return "PASS", "too few slides to judge habits"
     H = prs.slide_height / 914400.0
     eyebrow, tiles, restated, schem = [], [], [], set()
+    icon_rows = [i for i, s in enumerate(prs.slides, 1) if 1 < i < n and _icon_row(list(_leaves(s.shapes)))]
     running = defaultdict(set)
     buzz = Counter()
     for i, s in enumerate(prs.slides, 1):
@@ -702,6 +703,11 @@ def check_design_tells(prs):
         out.append("a row of three or more equal number tiles on slide(s) %s — the dashboard row is the commonest "
                    "machine page; draw the numbers as the thing they measure (a bar, a share of a shape, a place on "
                    "a scale), or keep the one that matters and say the rest" % sorted(tiles)[:6])
+    if len(icon_rows) >= 3 and len(icon_rows) >= 0.2 * (n - 2):
+        out.append("a row of three or more equal icon columns on slide(s) %s — one is a list; the same page %d times is "
+                   "the template showing. Keep the page whose items really are a set of equals, and give the others "
+                   "the shape of their own relation (a sequence, a part of a whole, a contrast, a cause)"
+                   % (icon_rows[:6], len(icon_rows)))
     if len(restated) >= 2:
         out.append("the headline repeats the big number under it on slide(s) %s — let the number speak and give the "
                    "headline what the number means" % sorted(restated)[:6])
@@ -718,6 +724,167 @@ def check_design_tells(prs):
     if out:
         return "ADVISORY", " · ".join(out)
     return "PASS", "no eyebrow-on-every-page, running label, tile row, restated number, buzzwords or stock palette"
+
+
+_A = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
+_M = "{http://schemas.openxmlformats.org/officeDocument/2006/math}"
+
+
+# d_k, x_{ij}, 10^-3 typed as source; a longer word with an underscore is an identifier
+_RAW_MATH = re.compile(r"(?<![\w/.])[A-Za-zΑ-ω]_(?:\{\w{1,8}\}|[A-Za-z0-9]{1,5})(?!\w)|(?<![\w^])\w{1,3}\^(?:\{[^}]{1,8}\}|[-−+]?\w{1,3})(?!\w)")
+
+
+def check_notation(prs):
+    """The same symbol set with a real sub/superscript in one place and flattened in another (dₖ and "dk").
+
+    Measured 2026-12-22: a deck's equation showed K^T and d_k, and the step under it read "QKT" and "÷ √dk".
+    Only a symbol the deck itself sets properly somewhere is looked for, so an ordinary word is never one."""
+    import deckkit as _dk
+    scripted, plain = {}, []
+    word = re.compile(r"([A-Za-zΑ-Ωα-ω]+)$")
+
+    def learn(base, script, where):
+        m = word.search(base)
+        script = "".join(script.split())
+        if m and script and len(script) <= 3 and script.isalnum():
+            scripted.setdefault(m.group(1)[-3:] + script, where)
+
+    for i, s in enumerate(prs.slides, 1):
+        for tag, part in (("sSub", "sub"), ("sSup", "sup")):
+            for e in s._element.iter(_M + tag):
+                txt = lambda k: "".join(t.text or "" for x in e.findall(_M + k) for t in x.iter(_M + "t"))
+                learn(txt("e"), txt(part), i)
+        for p in s._element.iter(_A + "p"):
+            flat, seen = "", ""                          # seen: this paragraph with its scripts blanked out
+            for r in p.iter(_A + "r"):
+                t = "".join(x.text or "" for x in r.iter(_A + "t"))
+                rpr = r.find(_A + "rPr")
+                segs = [(t, "sup")] if rpr is not None and int(rpr.get("baseline") or 0) else \
+                    _dk.script_segments(t)
+                for part, kind in segs:
+                    if kind:
+                        learn(flat, part, i)
+                        seen += "\x00"
+                    else:
+                        seen += part
+                    flat += part
+            plain.append((i, seen))
+    hits = {}
+    for sym, where in scripted.items():
+        rx = re.compile(r"(?<![A-Za-z0-9\x00])[A-Z]?" + re.escape(sym) + r"(?![A-Za-z0-9\x00])")
+        for i, t in plain:
+            m = rx.search(t)
+            if m:
+                hits.setdefault(m.group(0), (where, set()))[1].add(i)
+    raw = {}
+    for i, t in plain:
+        for m in _RAW_MATH.finditer(t):
+            if m.group(0).isupper() and len(m.group(0)) > 4:    # D_MODEL: a constant's name
+                continue
+            raw.setdefault(m.group(0), set()).add(i)
+    if raw:
+        k, v = next(iter(raw.items()))
+        return "ADVISORY", ("typed-out notation %r on slide(s) %s — write it as it reads (dₖ, xᵢ, 10⁻³) or in braces "
+                            "(d_{model}): text() and table() set the real script" % (k, sorted(set().union(*raw.values()))[:6]))
+    if not hits:
+        return "PASS", "every symbol keeps its sub/superscripts wherever it appears"
+    return "ADVISORY", " · ".join(
+        "%r on slide(s) %s is set with a real sub/superscript on slide %d" % (k, sorted(v[1])[:6], v[0])
+        for k, v in list(hits.items())[:4]) + (
+        " — flattened, it names a different quantity. Type it as it reads (dₖ, QKᵀ, CO₂): text() and table() "
+        "set the real script")
+
+
+_DATA_CELL = re.compile(r"[\d=±✓✗×]")
+
+
+def check_drawn_tables(prs):
+    """A data table assembled from loose text boxes: 3+ rows by 3+ columns of short cells on one grid, two or
+    more columns of them values, with a rule line drawn across it. The user cannot add a row, sort it or paste it into a sheet."""
+    pages = []
+    for i, s in enumerate(prs.slides, 1):
+        cells, rules, blocks = [], [], []
+        for sh, sx, sy in _leaves(s.shapes):
+            if getattr(sh, "has_table", False) or getattr(sh, "has_chart", False):
+                continue
+            l, t, w, h = ((v or 0) / 914400.0 for v in (sh.left, sh.top, sh.width, sh.height))
+            w, h = w * sx, h * sy
+            if h <= 0.05 and w >= 2.0:
+                rules.append((l, t, w))
+                continue
+            txt = "".join(x.text or "" for x in sh._element.iter(_A + "t", _M + "t")).strip()
+            if txt and len(txt) <= 28 and h <= 1.0:
+                sz = next((int(r.get("sz")) for r in sh._element.iter(_A + "rPr") if r.get("sz")), None)
+                cells.append((l, t, w, h, sz, txt))
+            elif not txt and 0.4 <= w <= 4 and 0.2 <= h <= 2:
+                blocks.append((l, t, w, h))
+        for ch in s._element.iter("{http://schemas.openxmlformats.org/markup-compatibility/2006}Choice"):
+            xf = next(ch.iter(_A + "xfrm"), None)            # equation_omml()'s box: python-pptx does not list it
+            if xf is not None and next(ch.iter(_M + "t"), None) is not None:
+                o, e = xf.find(_A + "off"), xf.find(_A + "ext")
+                cells.append(tuple(int(v) / 914400.0 for v in (o.get("x"), o.get("y"), e.get("cx"), e.get("cy"))) + (None, "="))
+        rows = []
+        for c in sorted(cells, key=lambda c: c[1] + c[3] / 2):
+            for r in rows[-3:]:                              # on one line: its band and theirs mostly coincide
+                a = r[0]
+                if min(a[1] + a[3], c[1] + c[3]) - max(a[1], c[1]) >= 0.7 * min(a[3], c[3]):
+                    r.append(c)
+                    break
+            else:
+                rows.append([c])
+        rows = [r for r in rows if len(r) >= 3]
+        best = 0
+        for base in rows:
+            xs = sorted(c[0] for c in base)
+            same = [r for r in rows if sum(any(abs(c[0] - x) <= 0.08 for c in r) for x in xs) >= max(3, len(xs) - 1)]
+            if len(same) < 3:
+                continue
+            on = lambda r, x: next((c for c in r if abs(c[0] - x) <= 0.08), None)
+            same = [[c for c in (on(r, x) for x in xs) if c] for r in same]
+            data = sum(sum(bool(c and _DATA_CELL.search(c[5])) for c in (on(r, x) for r in same[1:]))
+                       >= 0.6 * (len(same) - 1) for x in xs)
+            if data < 2:                                        # names and sentences in rows: a list, not a table
+                continue
+            szs = [max((c[4] for c in r if c[4]), default=None) for r in same[1:]]
+            szs = [z for z in szs if z]
+            if szs and max(szs) > 1.3 * min(szs):               # label / BIG VALUE / change: a strip of figures
+                continue
+            boxed = sum(any(b[0] - 0.05 <= c[0] and b[1] - 0.05 <= c[1] and b[0] + b[2] + 0.05 >= c[0] + c[2]
+                            and b[1] + b[3] + 0.05 >= c[1] + c[3] and b[2] <= 1.6 * c[2] for b in blocks)
+                        for r in same for c in r)
+            if boxed > 0.5 * sum(len(r) for r in same):         # each cell on its own tile: a grid of cards
+                continue
+            x0, x1 = min(xs), max(c[0] + c[2] for r in same for c in r)
+            y0, y1 = min(c[1] for r in same for c in r), max(c[1] + c[3] for r in same for c in r)
+            if any(w >= 0.7 * (x1 - x0) and l <= x0 + 0.3 and y0 - 0.2 <= t <= y1 + 0.3 for l, t, w in rules):
+                best = max(best, len(same))
+        if best:
+            pages.append(i)
+    if not pages:
+        return "PASS", "no table drawn from loose text boxes"
+    return "ADVISORY", ("slide(s) %s set a table as loose text boxes on drawn lines — build it with deckkit.table() "
+                        "(native: rows can be added, cells edited, pasted to a sheet). Its cells take notation as "
+                        "typed, \"O(n²·d)\", \"O(logₖ n)\", so formulas are no reason to draw one" % pages[:6])
+
+
+def _icon_row(leaves):
+    """True for a row of 3+ small same-size pictures on one line, evenly spread — the icon-column page."""
+    pics = []
+    for sh, sx, sy in leaves:
+        if not str(getattr(sh, "shape_type", "")).startswith("PICTURE"):
+            continue
+        l, t, w, h = ((v or 0) / 914400.0 for v in (sh.left, sh.top, sh.width, sh.height))
+        w, h = w * sx, h * sy
+        if 0.2 <= w <= 1.0 and 0.2 <= h <= 1.0:
+            pics.append((l + w / 2, t + h / 2, h))
+    for _x, y, h in pics:
+        row = sorted(p for p in pics if abs(p[1] - y) <= 0.06 and abs(p[2] - h) <= 0.06)
+        if len(row) < 3:
+            continue
+        gaps = [b[0] - a[0] for a, b in zip(row, row[1:])]
+        if min(gaps) >= 1.2 and max(gaps) - min(gaps) <= 0.15:
+            return True
+    return False
 
 
 def check_latin_fullwidth(prs):
@@ -947,6 +1114,8 @@ def main() -> int:
         ("Latin→full-width", check_latin_fullwidth(prs)),
         ("copy tells",       check_copy_tells(prs)),
         ("machine look",     check_design_tells(prs)),
+        ("notation",         check_notation(prs)),
+        ("drawn tables",     check_drawn_tables(prs)),
         ("box geometry",     check_box_geometry(prs)),
         ("derived pitch",    check_handrolled_pitch(a.build)),
         ("bar of means",     check_bar_of_means(a.build)),

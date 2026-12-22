@@ -21,7 +21,14 @@ def _build(name, prs, s):
 
 
 def _hash(prs, tag):
-    p = WORK / (tag + ".pptx"); prs.save(str(p))
+    # what the components DRAW: save's title and arrow passes only add roles to shapes already drawn, and have their
+    # own test (test_editable_detail.py)
+    p = WORK / (tag + ".pptx"); keep = dk._deck_titles, dk._deck_glue
+    dk._deck_titles = dk._deck_glue = lambda _prs: None
+    try:
+        prs.save(str(p))
+    finally:
+        dk._deck_titles, dk._deck_glue = keep
     z = zipfile.ZipFile(str(p))
     parts = sorted(n for n in z.namelist() if n.startswith("ppt/slides/slide") and n.endswith(".xml"))
     return hashlib.sha256(b"".join(z.read(n) for n in parts)).hexdigest()

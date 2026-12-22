@@ -210,7 +210,8 @@ Do not just skim for the first few obvious issues. Run these passes:
        judge it from the pixels alone) — and **closure**: does the closing stretch answer the question
        the opening set up (the card's `audience_question`), or does the deck trail off into a thank-you or
        run on past its answer? A `READ_CLOSURE` note in the blind read is a **major** unless the closing
-       pages you see answer it. Lens A also owns **title-vs-takeaway binding**: when the
+       pages you see answer it. A `READ_THREAD` note names a page the reader could not connect: retell the
+       deck through it yourself, and if it breaks for you too it is a **major** (move, bridge or cut). Lens A also owns **title-vs-takeaway binding**: when the
        card's takeaway table is provided, compare each rendered content-slide title against it
        mechanically; otherwise judge topic-label titles from the pixels (structural slides —
        cover/divider/agenda/closing — are exempt).

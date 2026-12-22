@@ -701,7 +701,7 @@ for W, H in ((13.333, 7.5), (10.0, 7.5), (7.5, 13.333), (7.5, 7.5)):
                   W, H, ordered, len(arrows(s))))
         # every point's words sit inside its own chalk box (a box is a 5-point path: its bbox is the box)
         boxes = [rect_of(sh) for sh in s.shapes if sh._element.xpath(".//a:custGeom") and len(sh._element.xpath(".//a:lnTo")) == 4]
-        heads = [rect_of(sh) for sh in texts(s) if txt_of(sh) in [h for h, _l in STEPS]]
+        heads = [rect_of(sh) for sh in texts(s) if txt_of(sh) in [h.replace("₂", "2") for h, _l in STEPS]]
         inside = [any(b[0] - 0.05 <= t[0] and t[0] + t[2] <= b[0] + b[2] + 0.05 and b[1] - 0.05 <= t[1] and
                       t[1] + t[3] <= b[1] + b[3] + 0.05 for b in boxes) for t in heads]
         check(len(heads) == 3 and all(inside), "chalkboard {}x{}: each head sits inside its chalk box ({})".format(W, H, inside))

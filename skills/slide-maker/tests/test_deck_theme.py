@@ -56,7 +56,9 @@ def slot(theme, name):
 # 1. a light deck: ground/ink/accent/faces land in the theme; the slides are byte-identical to an unhooked save
 paper = C(0xFA, 0xF6, 0xEE)
 p1 = td / "light.pptx"; build(paper).save(str(p1))
-raw0 = build(paper); p0 = td / "light-raw.pptx"; type(raw0).save(raw0, str(p0))     # the class's save: no theme pass
+raw0 = build(paper); p0 = td / "light-raw.pptx"
+dk._deck_titles(raw0); dk._deck_glue(raw0)               # save's own passes over the slides (test_editable_detail.py)
+type(raw0).save(raw0, str(p0))                           # the class's save: no theme pass
 t, m, sl = parts(p1)
 check(slot(t, "lt1") == "FAF6EE" and slot(t, "dk1") == "1C1A17", "light deck: lt1/dk1 = ground/ink, got %s/%s"
       % (slot(t, "lt1"), slot(t, "dk1")))

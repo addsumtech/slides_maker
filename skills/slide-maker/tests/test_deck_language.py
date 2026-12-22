@@ -78,7 +78,7 @@ check(langs(p)[1] == sl, "a second save changes nothing")
 en = deck(["The plan for the next quarter is to open two stores and hire the team we need for them"])
 a = td / "en.pptx"; en.save(str(a))
 en2 = deck(["The plan for the next quarter is to open two stores and hire the team we need for them"])
-dk._deck_theme(en2); b = td / "en-raw.pptx"; type(en2).save(en2, str(b))
+dk._deck_titles(en2); dk._deck_glue(en2); dk._deck_theme(en2); b = td / "en-raw.pptx"; type(en2).save(en2, str(b))
 za, zb = zipfile.ZipFile(str(a)), zipfile.ZipFile(str(b))
 check(all(za.read(n) == zb.read(n) for n in za.namelist() if not n.startswith("docProps")),
       "an English deck is left byte-identical")

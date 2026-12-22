@@ -940,6 +940,21 @@ def _rbox(t):
     return (bl, bt, bl + bw, bt + bh)
 
 
+def _line_core_covered(s, row_frac, rule_frac, height, need=0.35):
+    """True when some text line has `need` of its width covered through the whole middle of the letters
+    (the central third of the line, where the x-height sits) by shapes that are not thin rules. A shape
+    that only clips the leading above or below a line does not count."""
+    n = len(row_frac)
+    line_h = max(s.get("size") or 12, 1) / 72.0 * 1.2
+    lines = max(1, int(round(height / line_h)))
+    for k in range(lines):
+        a = int((k + 0.34) / lines * n)
+        b = max(a + 1, int(math.ceil((k + 0.66) / lines * n)))
+        if min(c - r for c, r in zip(row_frac[a:b], rule_frac[a:b])) >= need:
+            return True
+    return False
+
+
 def _rbox_frame(t):
     """The RENDERED bounding box of the text — alignment- and anchor-aware (so a centred /
     middle-anchored label isn't mistaken for cramped-against-the-edge)."""
@@ -3863,6 +3878,13 @@ def lint(path, mode="presented", json_out=None, renders_dir=None, static_ok=Fals
                 finds.append(f"OCCLUSION: '{s['txt'][:28]}' is {100*total_frac:.0f}% covered by "
                              f"shape(s) painted after it — the text renders hidden; move them "
                              f"earlier in the build or out of the way")
+            elif _line_core_covered(s, row_frac, rule_frac, rh_):
+                # Under 60% of the BLOCK and still unreadable. Measured (2026-12-22): a row of eight
+                # small tiles sat on the middle of a one-line label, 50% of its rect, and shipped —
+                # the total never reached 60% and the tiles are too thick to be a rule.
+                finds.append(f"OCCLUSION: a line of '{s['txt'][:28]}' runs under shape(s) painted after it "
+                             f"({100*total_frac:.0f}% of the text covered, through the middle of the letters) "
+                             f"— move them clear of the text, or draw them before it")
             else:
                 # A thin BAND of union coverage across the glyphs is a rule through the text,
                 # however many shapes drew it. Legal BELOW the baseline (an underline), illegal
@@ -4630,6 +4652,10 @@ def lint(path, mode="presented", json_out=None, renders_dir=None, static_ok=Fals
         _dt = _pf.check_design_tells(prs)
         if _dt[0] != "PASS":
             print("  [warn] MACHINE LOOK: " + _dt[1])
+        for _label, _chk in (("NOTATION", _pf.check_notation), ("DRAWN TABLE", _pf.check_drawn_tables)):
+            _r = _chk(prs)
+            if _r[0] != "PASS":
+                print("  [warn] %s: %s" % (_label, _r[1]))
     except Exception as _exc:                       # a wording advisory must never break the lint
         print("  [--] copy-tells check did not run (%s)" % type(_exc).__name__)
     if stats_out is not None:
