@@ -65,7 +65,8 @@ def jump_map(prs):
             if target is None:
                 continue
             at = index.get(("id", getattr(target, "slide_id", None)), index.get(id(target)))
-            if at:
+            # A jump to the current slide provides neither an entrance nor an exit.
+            if at and at != i:
                 out.setdefault(i, set()).add(at)
     return out
 
