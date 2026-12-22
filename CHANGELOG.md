@@ -12,6 +12,7 @@ section is a distilled summary — the full notes live on the
 - **Brand step from a website** (#10): the pin moves from `easybrandkit@0.4.0` to `easybrandkit@0.5.0`, a security release. It no
   longer starts a browser found through a relative `PATH` or `CHROME_PATH` entry, or in the folder it is run from. It does not use a
   system or `HTTPS_PROXY` proxy; where a site cannot be read, the step asks for the logo, hex codes and font names as before.
+  The step now also has the agent open the saved logo and show it to the user first: on some sites a social-media icon is saved as the logo.
 
 ## [6.5.0] — 2026-12-15
 
