@@ -203,6 +203,7 @@
   "800fe0847422863c": "Reworded in place, nothing lost (2026-11-24 prompt audit): 'you no longer have to declare a composition to be allowed one' became 'a composition does not have to be declared to be allowed' — same rule, stated as current fact. Still at SKILL.md:2415.",
   "64248226ff47a380": "Line re-wrapped, nothing lost (2026-11-24 prompt audit): the 2415 rewording shifted the wrap, so this line's bytes changed; its text (the LEFTOVER definition) is unchanged in SKILL.md:2415-2416.",
   "7e389ce3b9b9c172": "Reworded, not lost (2026-11-27 toolchain pass): the line now names equation_omml for 2-D math (editable OMML, PNG fallback) and keeps equation_png for matrices / what OMML cannot parse.",
-  "8a0ef29879192ac8": "Reworded, not lost (2026-11-27 toolchain pass): the charts-native rule is unchanged; its math clause now routes 2-D math to equation_omml and keeps equation_png for matrices."
+  "8a0ef29879192ac8": "Reworded, not lost (2026-11-27 toolchain pass): the charts-native rule is unchanged; its math clause now routes 2-D math to equation_omml and keeps equation_png for matrices.",
+  "ef5c45954c489b37": "Version number only, nothing lost (2026-12-22, #10): the website brand step now pins easybrandkit@0.5.0 instead of @0.4.0 after a review of the 0.5.0 package; every other word of the line is unchanged."
  }
 }
