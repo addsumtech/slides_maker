@@ -89,7 +89,8 @@ Adopt these as **tasteful defaults, not rules** — if the user states a brand c
 tone, or preference, that always wins. And **vary within them**: each entry is a *mood*,
 not a fixed palette — pick a distinct, concrete look each time (warm/cool, light/dark,
 serif/sans, restrained/vivid) rather than shipping one identical house style across decks.
-Don't reuse the previous deck's scheme out of habit.
+Don't reuse the previous deck's scheme out of habit. Where an entry says "one accent", it limits the STRONG colour: the
+kinds of thing in the content still take their own pale hues (`design-principles.md` "Colour: soft blocks").
 
 > **Name the bias, then beat it.** Before settling a look, name the default pull (the safe,
 > light/minimal/blue-ish reflex) and deliberately consider the **temperature span** — a *bold*
@@ -154,8 +155,8 @@ polish. Calm, low-chrome, content-forward.
   later slide that rests on the missing one (a measurement, a benchmark) is arguing from something
   it never showed. Say the outcome inline where it is used, or mark the step as not-yet-reported.
 - **Palette:** restrained — one cool primary (slate/navy or deep teal), grey body,
-  a single saturated accent reserved for "look here / the new result". Avoid busy
-  multi-colour.
+  a single saturated accent reserved for "look here / the new result". No colour
+  without a meaning.
 - **Density:** moderate is fine here — this audience tolerates a labelled plot and a
   short equation. Show the *actual* figures/tables from your work, annotated.
 - **Layout/chrome:** minimal footer, small section kicker, generous whitespace. No

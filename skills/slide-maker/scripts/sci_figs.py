@@ -1145,11 +1145,14 @@ def transformer_block(slide, x, y, w, h, kind="encoder", *, norm="post", n="N", 
     _lbl(dk, slide, x, (fy0 + fy1) / 2 - 0.2, fx0 - x - 0.08, 0.4, T["repeat"].format(n=n), size=16, bold=True,
          color=acc, align="right")
     # blocks over the lines
-    fills = {"mha": dk.tint(acc, 0.85), "masked": dk.tint(acc, 0.85), "cross": dk.tint(dk.TEAL, 0.85),
-             "ffn": dk.tint(dk.TEAL, 0.35), "addnorm": dk.tint(acc, 0.16), "norm": dk.tint(acc, 0.16),
-             "add": dk.tint(acc, 0.16)}
+    # one soft colour per kind of part, as in the paper's figure: every attention alike, the feed-forward, and the
+    # norms neutral because they are the routine part
+    att, norm_c = dk.tint(acc, 0.5), dk.tint(dk.MUTE, 0.14)
+    fills = {"mha": att, "masked": att, "cross": att, "ffn": dk.tint(dk.TEAL, 0.28),
+             "addnorm": norm_c, "norm": norm_c, "add": norm_c}
+    edge = {"ffn": dk.TEAL, "addnorm": dk.MUTE, "norm": dk.MUTE, "add": dk.MUTE}
     for role, r in blocks:
-        _block(dk, slide, r, T[role], fill=fills[role], line=acc if role not in ("ffn", "cross") else dk.TEAL,
+        _block(dk, slide, r, T[role], fill=fills[role], line=edge.get(role, acc),
                repeat=sum(1 for q, _ in blocks if T[q] == T[role]) > 1)
     for role, r in (rects[0], rects[-1]):
         _lbl(dk, slide, r[0], r[1], r[2], r[3], T[role], size=12, color=dk.MUTE)
@@ -1157,7 +1160,7 @@ def transformer_block(slide, x, y, w, h, kind="encoder", *, norm="post", n="N", 
         cr = next(r for role, r in blocks if role == "cross")
         _lbl(dk, slide, fx1 + 0.3, cr[1] - 0.42, side_r - 0.3, 0.4, T["enc_kv"], size=12, color=dk.MUTE, align="left")
         dk.connector(slide, (fx1 + 0.75, cr[1] + cr[3] / 2), (cr[0] + cr[2] + 0.02, cr[1] + cr[3] / 2),
-                     color=dk.TEAL, width=1.4)
+                     color=acc, width=1.4)
     return rects
 
 

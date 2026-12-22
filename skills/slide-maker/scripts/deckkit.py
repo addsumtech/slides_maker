@@ -313,13 +313,18 @@ def palette(n, accents=None):
                       f"add more entries to ACCENTS rather than reuse a category colour")
     fills = [pool[i % len(pool)] for i in range(n)]
     import warnings
-    for a, b in zip(fills, fills[1:]):
-        if _rgb_dist(a, b) < 60:                 # ~perceptually similar / identical
+    from brand_kit import lab
+    L = [lab(tuple(c if not isinstance(c, str) else RGBColor.from_string(c))) for c in fills]
+    pale = [q[0] > 85 for q in L]                # a pale set sits close in RGB however far apart its hues are
+    for i, (a, b) in enumerate(zip(fills, fills[1:])):
+        if (sum((p - q) ** 2 for p, q in zip(L[i], L[i + 1])) ** 0.5 < 10 if pale[i] and pale[i + 1]
+                else _rgb_dist(a, b) < 60):      # ~perceptually similar / identical
             warnings.warn("palette: two adjacent category fills are nearly identical — "
                           "reorder or extend ACCENTS so neighbouring blocks contrast")
-    for c in fills:
+    for i, c in enumerate(fills):
         cc = c if not isinstance(c, str) else RGBColor.from_string(c)
-        if max(cc[0], cc[1], cc[2]) - min(cc[0], cc[1], cc[2]) < 30:   # near-neutral / gray
+        if ((L[i][1] ** 2 + L[i][2] ** 2) ** 0.5 < 6 if pale[i]
+                else max(cc[0], cc[1], cc[2]) - min(cc[0], cc[1], cc[2]) < 30):   # near-neutral / gray
             warnings.warn("palette: a near-gray fill is used as a category colour — gray reads "
                           "as disabled/secondary, not a category; use a saturated hue (reserve "
                           "gray for genuinely de-emphasised items)")
@@ -1352,6 +1357,9 @@ def set_font(run, size, color, bold=False, italic=False, font=None, ea=None):
     eaf = ea or EAFONT                     # also tag CJK font when set (mixed CN/EN stays correct)
     if eaf:
         _apply_ea(run, _ea_for_text(eaf, getattr(run, "text", "")))   # a face that cannot draw the script yields
+        if getattr(run, "text", "") == "√":          # a Chinese face's root carries a loose bar and a gap: √‾ dₖ
+            run.font.name = EQ_MATHFONT if run.font.name == eaf else run.font.name
+            _apply_ea(run, run.font.name)
     if CSFONT:
         _apply_cs(run, _cs_for_text(CSFONT, getattr(run, "text", "")))
 
@@ -1571,16 +1579,27 @@ _SCRIPT_RUN = re.compile(r"([%s]+)|([%s]+)|(?<=\S)([_^])\{([^{}\n]{1,16})\}"
                          % ("".join(_SCRIPTS["sup"]), "".join(_SCRIPTS["sub"])))
 
 
+# an address, a path or a file name: its braces are a template's, not a script's
+_LITERAL_TOKEN = re.compile(r"://|\\|^[~.]*/|/.*/|\.[A-Za-z]{2,5}(?:$|[/?#,;:)])|(?<![_^])\{")
+_TOKEN = re.compile("[^\\s\u3000-\u9fff\uff00-\uffef]+")            # a word, ended by a space or by Chinese
+_PHONETIC = re.compile("[\u02b0-\u02ff]+")
+_MONO_FACE = re.compile(r"mono|consol|courier|menlo|monaco|code\b|typewriter", re.I)
+
+
 def script_segments(s):
     """Split a string into (text, kind) pieces, kind None | 'sup' | 'sub'.
 
     A string whose only scripts are ¹²³ (n², m³) stays as typed — every font draws those three — and so do
-    phonetic letters (tʰ). The rest (ᵀ ₖ ⁻³ x₁₀) comes from a fallback face at another weight and spacing,
-    or not at all, so it is set as real shifted letters — and then so is every ¹²³ beside it. A script
-    Unicode has no letters for is typed in braces: d_{model}, x^{(i)}."""
-    phonetic = lambda g: all("\u02b0" <= c <= "\u02ff" for c in g)
+    phonetic letters (tʰ), unless they are an exponent (eˣ, 2ʰ) or stand beside one. Braces in an address, a path
+    or a file name (/users_{id}, report_{date}.csv) are left alone. The rest (ᵀ ₖ ⁻³ x₁₀) comes from a fallback
+    face at another weight and spacing, or not at all, so it is set as real shifted letters — and then so is
+    every ¹²³ beside it. A script Unicode has no letters for is typed in braces: d_{model}, x^{(i)}."""
     out, at = [], 0
-    found = [m for m in _SCRIPT_RUN.finditer(s) if not phonetic(m.group(0))]
+    literal = [m.span() for m in _TOKEN.finditer(s) if _LITERAL_TOKEN.search(m.group(0))]
+    found = [m for m in _SCRIPT_RUN.finditer(s) if not (m.group(3) and any(a <= m.start() < b for a, b in literal))]
+    if not any(not _PHONETIC.fullmatch(m.group(0)) or m.group(0)[0] in "ˣʸ" or s[m.start() - 1:m.start()].isdigit()
+               for m in found if any(c not in "¹²³" for c in m.group(0))):
+        found = [m for m in found if not _PHONETIC.fullmatch(m.group(0))]
     if all(c in "¹²³" for m in found for c in m.group(0)):
         return [(s, None)]
     for m in found:
@@ -1598,7 +1617,9 @@ def script_segments(s):
 def _add_runs(p, txt, font=None):
     """Add `txt` to paragraph `p`, its super/subscripts as baseline-shifted runs; yields each run. A run in
     the code or math face is verbatim."""
-    segs = [(txt, None)] if _pangu_exempt_run(font) else script_segments(txt)
+    segs = [(txt, None)] if _pangu_exempt_run(font) or _MONO_FACE.search(font or "") else script_segments(txt)
+    if EAFONT:                                       # the root sign is its own run, so set_font can give it its face
+        segs = [(q, kind) for part, kind in segs for q in (re.split("(√)", part) if "√" in part else [part]) if q or not part]
     for part, kind in segs:
         r = p.add_run()
         r.text = part
@@ -2425,9 +2446,9 @@ def change_stat(slide, x, y, w, h, before, after, *, accent=MAGENTA, ink=DEEP, b
                  numeral_run_face(after, font, fallback=FONT))]],
               align=al, anchor=MSO_ANCHOR.MIDDLE, space_after=0)
     pct = max(0.0, 0.36 * (after_size - before_size) / max(1, before_size) * 100)  # centre small on big
-    runs = tb.text_frame.paragraphs[0].runs
-    if runs:
-        _set_baseline(runs[0], pct)
+    for r in tb.text_frame.paragraphs[0].runs:                 # the small part may be several runs (10⁻³)
+        if r.font.size == Pt(before_size) and before_size != after_size:
+            _set_baseline(r, pct + int(r._r.get_or_add_rPr().get("baseline") or 0) / 1000)
     return tb
 
 
@@ -7474,7 +7495,9 @@ def native_bubble(slide, x, y, w, h, points, *, palette=None, dark=False, font=N
 
 # ================================================================= tables & code
 def _hex(c):
-    return c if isinstance(c, str) else str(c)   # RGBColor.__str__ -> 'RRGGBB'
+    """'RRGGBB' for a colour in any form _as_rgb takes: this string goes into the file as it is, and PowerPoint
+    offers to repair a file holding "(21, 49, 33)" or "#153121"."""
+    return str(_as_rgb(c))
 
 def _as_rgb(c):
     """Accept a colour as an RGBColor, a hex string ('RRGGBB' or '#RRGGBB'), or an (r, g, b) tuple
@@ -7616,8 +7639,11 @@ def table(slide, x, y, w, rows, col_w=None, header=True, highlight=None,
                 if k:
                     p = cell.text_frame.add_paragraph()
                     p.alignment = cell.text_frame.paragraphs[0].alignment
-                for r in _add_runs(p, line, font) if line else ():
-                    set_font(r, size, col, bold=is_head or is_hi, font=cfont)
+                for q, part in enumerate(line.split("\v")):          # a soft break stays inside the paragraph
+                    if q:
+                        p.add_line_break()
+                    for r in _add_runs(p, part, font) if part else ():
+                        set_font(r, size, col, bold=is_head or is_hi, font=cfont)
     # booktabs rules: \toprule, \midrule (under header), \bottomrule — nothing else
     spec = {}
     for j in range(ncol):
@@ -7714,8 +7740,7 @@ def eq_par(tf, tokens, base, color, first=False, italic=False, font=None):
     p.alignment = PP_ALIGN.LEFT
     for txt, kind in tokens:
         r = p.add_run(); r.text = txt
-        size = base if kind == 'n' else base * 0.62
-        set_font(r, size, color, italic=italic, font=font)
+        set_font(r, base, color, italic=italic, font=font)     # the baseline shift already draws a script smaller
         if kind in ('sup', 'sub'):
             r._r.get_or_add_rPr().set('baseline', '30000' if kind == 'sup' else '-22000')
     return p
@@ -7878,8 +7903,8 @@ def equation_native(slide, x, y, w, h, latex, *, size=20, color=DEEP, font=None,
     p = tf.paragraphs[0]; p.alignment = align
     for txt, k in toks:
         r = p.add_run(); r.text = txt
-        sz = size * (0.62 if k in ('sub','sup','isub','isup') else 1.0)
-        set_font(r, sz, color, italic=(k in ('i','isub','isup')), font=fnt)
+        # a baseline-shifted run is already drawn at about two thirds; shrinking it here as well left it at 40%
+        set_font(r, size, color, italic=(k in ('i','isub','isup')), font=fnt)
         if k in ('sup','isup'): r._r.get_or_add_rPr().set('baseline', '30000')
         if k in ('sub','isub'): r._r.get_or_add_rPr().set('baseline', '-22000')
     return tb
@@ -8343,11 +8368,13 @@ def _deck_titles(prs):
 
     MEASURED (2026-12-22): four finished decks, 0 title placeholders and every slide on "Blank" — so
     PowerPoint's outline view, slide list and section zoom showed no titles, and a new slide inherited
-    nothing. Only the shape's ROLE changes: its position, size, faces, colour and spacing are all written
-    on the shape already, and autofit is pinned off, so the picture does not move.
+    nothing. Only the shape's ROLE changes: position, size, faces, colour and spacing are written on the shape
+    already, and what a raw box leaves unsaid (anchor, alignment, autofit) is written here, so nothing moves.
 
-    A page keeps its text box when the title is not clear: none in the top band and no single dominant
-    line, a title split over several boxes, or a title inside a group."""
+    The title is the ONE largest wording on the page — 1.2x any other line up there with it, a little larger than the
+    lines below — in the top band, or standing alone.
+    A page where that is not clear keeps its text box — a wrong title misleads the outline and every reader of it
+    (review 2026-12-22: "24 GB", a ghost word and "Part II" had each been taken for one)."""
     from pptx.opc.constants import RELATIONSHIP_TYPE as RT
     from pptx.util import Emu
     layout = next((l for l in prs.slide_layouts if l.name == "Title Only"), None)
@@ -8366,24 +8393,22 @@ def _deck_titles(prs):
                 continue
             t = sh.text_frame.text.strip()
             sizes = [r.font.size for p in sh.text_frame.paragraphs for r in p.runs if r.font.size]
-            if t and sizes and int(sh.top) + int(sh.height) > 0:
-                cands.append((max(sizes), sh, sum(c.isalpha() for c in t)))
+            letters = sum(1 + (c > "\u2e7f") for c in t if c.isalpha())      # two Han characters are a word
+            stat = t[:1].isdigit() and len(t.split()) <= 2 and letters <= 8     # "24 GB", "6,000 stores"
+            if sizes and letters >= 4 and not stat and not sh.rotation and int(sh.top) + int(sh.height) > 0:
+                cands.append((max(sizes), sh))
         if not cands:
             continue
-        big = max(c[0] for c in cands)
-        top = [c for c in cands if c[1].top < 0.28 * H and c[0] >= Pt(18) and c[2] >= 2]
-        pick = max(top, key=lambda c: c[0]) if top else None
-        if pick is None or (pick[0] < 0.6 * big and slide is prs.slides[0]):    # a cover sets its title low
-            lead = [c for c in cands if c[0] == big and c[2] >= 4]
-            rest = [c[0] for c in cands if c[0] != big]
-            if len(lead) == 1 and big >= Pt(24) and big >= 1.25 * max(rest, default=0):
-                pick = lead[0]
-        if pick is None:
+        sz, sh = max(cands, key=lambda c: c[0])
+        others = [c for c in cands if c[1] is not sh]
+        in_band = lambda c: c[1].top < 0.28 * H and c[0] >= Pt(18)
+        cover = slide is prs.slides[0]
+        if any(sz < (1.2 if in_band(c) or not in_band((sz, sh)) else 1.05) * c[0] for c in others) or not (
+                in_band((sz, sh)) or (sz >= Pt(24) and (cover or not any(map(in_band, others))))):
             continue
-        sz, sh, _n = pick
-        if any(c[1] is not sh and c[0] == sz and c[2] >= 2
-               and abs(int(c[1].top) - int(sh.top)) <= int(sh.height) + Emu(int(sz * 1.5)) for c in cands):
-            continue                                        # one title set over several boxes
+        if not cover and any(in_band(c) and sz >= 2 * c[0] and len(c[1].text_frame.text) > len(sh.text_frame.text)
+                             for c in others):
+            continue                                        # a ghost word set behind the real headline
         nv = sh._element.find(qn("p:nvSpPr"))
         c = nv.find(qn("p:cNvSpPr"))
         c.attrib.pop("txBox", None)
@@ -8391,6 +8416,11 @@ def _deck_titles(prs):
             c.insert(0, parse_xml('<a:spLocks %s noGrp="1"/>' % nsdecls("a")))
         nv.find(qn("p:nvPr")).insert(0, parse_xml('<p:ph %s type="title"/>' % nsdecls("p")))
         body = sh._element.find(qn("p:txBody") + "/" + qn("a:bodyPr"))
+        if body.get("anchor") is None:
+            body.set("anchor", "t")
+        for p in sh._element.iter(qn("a:p")):
+            if p.find(qn("a:pPr")) is None or p.find(qn("a:pPr")).get("algn") is None:
+                p.get_or_add_pPr().set("algn", "l")
         if not any(body.find(qn(a)) is not None for a in ("a:noAutofit", "a:normAutofit", "a:spAutoFit")):
             body.insert(1 if body.find(qn("a:prstTxWarp")) is not None else 0,
                         parse_xml("<a:noAutofit %s/>" % nsdecls("a")))
@@ -8406,8 +8436,9 @@ _SITES = {"rect": {"t": 0, "l": 1, "b": 2, "r": 3}, "roundRect": {"t": 0, "l": 1
 
 def _deck_glue(prs):
     """At save, attach each straight connector's end to the shape whose side midpoint it already touches, so
-    dragging a box in PowerPoint brings its arrows along. The drawn line is not moved: an end that touches no
-    midpoint (within 0.01in) stays free."""
+    dragging a box in PowerPoint brings its arrows along. The drawn line is not moved: an end that touches no midpoint
+    (within 0.01in) stays free. Left alone: a line that meets another line's end (one leg of a loop or a bent path, which
+    would skew when its box is dragged), an elbow, and anything rotated or flipped, which the application would redraw."""
     tol = 0.01 * 914400
     for slide in prs.slides:
         sites = []
@@ -8415,17 +8446,25 @@ def _deck_glue(prs):
             el = sh._element
             g = el.find(qn("p:spPr") + "/" + qn("a:prstGeom")) if el.tag == qn("p:sp") else None
             idx = _SITES.get(g.get("prst")) if g is not None else None
-            if idx is None or sh.rotation or el.find(qn("p:nvSpPr") + "/" + qn("p:cNvSpPr")).get("txBox") == "1":
+            xf = el.find(qn("p:spPr") + "/" + qn("a:xfrm"))
+            if idx is None or sh.rotation or xf is None or xf.get("flipH") or xf.get("flipV") \
+                    or el.find(qn("p:nvSpPr") + "/" + qn("p:cNvSpPr")).get("txBox") == "1":
                 continue
             l, t, w, h = int(sh.left), int(sh.top), int(sh.width), int(sh.height)
             if min(w, h) < 0.12 * 914400:                   # a rule or a dot, not a block
                 continue
             for side, x, y in (("t", l + w / 2, t), ("b", l + w / 2, t + h), ("l", l, t + h / 2), ("r", l + w, t + h / 2)):
-                sites.append((x, y, sh.shape_id, idx[side]))
+                sites.append((x, y, sh.shape_id, idx[side], w * h))
         if not sites:
             continue
+        joints = [(c.shape_id, x, y) for c in slide.shapes if c._element.tag == qn("p:cxnSp")
+                  for x, y in ((c.begin_x, c.begin_y), (c.end_x, c.end_y))]
         for c in slide.shapes:
             if c._element.tag != qn("p:cxnSp"):
+                continue
+            g = c._element.find(qn("p:spPr") + "/" + qn("a:prstGeom"))
+            if g is None or g.get("prst") not in ("line", "straightConnector1") or c._element.find(
+                    qn("p:spPr") + "/" + qn("a:xfrm")).get("rot") not in (None, "0"):
                 continue
             pr = c._element.find(qn("p:nvCxnSpPr") + "/" + qn("p:cNvCxnSpPr"))
             if pr is None or pr.find(qn("a:stCxn")) is not None or pr.find(qn("a:endCxn")) is not None:
@@ -8433,12 +8472,16 @@ def _deck_glue(prs):
             ends = []
             for tag, x, y in (("a:stCxn", c.begin_x, c.begin_y), ("a:endCxn", c.end_x, c.end_y)):
                 near = [s for s in sites if abs(s[0] - x) <= tol and abs(s[1] - y) <= tol]
-                ends.append((tag, near[-1] if near else None))
+                ends.append((tag, max(near, key=lambda q: q[4]) if near else None))   # the box, not its accent bar
             if ends[0][1] and ends[1][1] and ends[0][1][2] == ends[1][1][2]:
                 continue
+            if any(hit is None and any(i != c.shape_id and abs(x - jx) <= tol and abs(y - jy) <= tol for i, jx, jy in joints)
+                   for (_t, hit), x, y in zip(ends, (c.begin_x, c.end_x), (c.begin_y, c.end_y))):
+                continue
             for tag, hit in ends:
-                if hit:
-                    pr.append(parse_xml('<%s %s id="%d" idx="%d"/>' % (tag, nsdecls("a"), hit[2], hit[3])))
+                if hit is None:
+                    continue
+                pr.append(parse_xml('<%s %s id="%d" idx="%d"/>' % (tag, nsdecls("a"), hit[2], hit[3])))
 
 
 # Words that mark a Latin-script language — only ones the other three rarely use as words.

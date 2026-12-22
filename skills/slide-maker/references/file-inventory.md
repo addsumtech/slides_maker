@@ -575,7 +575,7 @@ waiver once carried a whole deck through `all hand-off gates pass` with no indep
   checks the rendered pages carry each planned flip (`ground_faults`; at most 3 flips, and a dark deck's flip is a
   lifted mid tone, luminance ≤0.60, not white).
   And the `hero:` line (`slide <n>` — its largest type must reach 2.5x the median of every slide's largest type,
-  measured on the built file by `hero_faults` — or `none — <conservative | template-locked | tiny-deck | image-led>`).
+  measured on the built file by `hero_faults`; its page is painted apart, dark or a pale field — or `none — <conservative | template-locked | tiny-deck | image-led>`).
   It also owns the density gate's rule (`density_waiver_allowed`): a `density` waiver counts only when
   `interview.density` is text-heavy AND the user chose it — balanced (图文均衡, the default) gets no free-text
   waiver; a deck of 4+ slides under 6 words a slide gets a note (`density_sparse_note`).
@@ -867,7 +867,7 @@ waiver once carried a whole deck through `all hand-off gates pass` with no indep
   `chroma_cutout(img, key=)` — keys a generated subject off its flat background (the image-series
   cut-out slots), despilling the edge band; it refuses a background that is not flat, a subject
   touching the frame edge, or a key that leaves no usable subject.
-- `palette_audit.py` — resolve a palette into FILL-only vs TEXT-safe tokens ONCE, before the build,
+- `palette_audit.py` — `--scheme <lead>[,<kind>…]` prints a soft-block scheme (neutral ground, one lead, a pale fill per kind of thing, ink, dark-page tones); it also resolves a palette into FILL-only vs TEXT-safe tokens ONCE, before the build,
   with the darkened twin per ground (`--inks`/`--grounds`, or `--from-style <deck>/style.py`). The
   two-token rule already exists in SKILL.md and is still easy to break because the check is
   per-PAIR and a build touches dozens; `render_deck.py --gate-check` therefore requires the

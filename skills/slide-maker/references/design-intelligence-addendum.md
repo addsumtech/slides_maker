@@ -390,9 +390,9 @@ same declare-once discipline onto whatever concepts your content actually names.
 Rules:
 - **No accent colour without semantic meaning.** If a hue appears, it must *mean* something the audience
   can name.
-- **Problem slides are allowed to feel different from results slides.** Semantic colour is *supposed* to
-  shift the temperature across the argument's beats — a warning slide reading amber-warm while a results
-  slide reads green-cool is the contract working, not an inconsistency.
+- **Problem slides are allowed to feel different from results slides — through their marks.** The bad number is
+  amber, the good one green; the page ground stays the deck's. A ground recoloured per beat reads as a page from
+  another deck (user, 2026-12-22: the brown criticism page in a violet deck).
 - **If the whole deck uses one accent hue for everything, the plan is not ready.** One hue for everything
   means colour is decoration, not meaning.
 

@@ -72,7 +72,7 @@ REGISTERS = {
         "REGISTER — evidence (academic). Assertion–evidence: every headline is the slide's claim as one "
         "full sentence; the body is the evidence that proves it — the real figure, equation or table, at a "
         "size the back row reads, labels on the data instead of a legend. Page numbers stay (questions cite "
-        "them). Restraint is in the ornament: no camera moves, no type posters, one ground is fine — but the "
+        "them). Restraint is in the ornament: no camera moves, one ground is fine — but the "
         "result the talk exists for gets ONE hero page in its own colour (measured 2026-12-08: an all-light "
         "journal-club deck with no such page lost a blind pair both ways as \"tidy but flat\"); the daring goes "
         "into how good the figures are. The cover and closer still carry the deck's identity at full size — one "

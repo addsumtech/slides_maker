@@ -536,6 +536,8 @@ def _boxes(slide, sw, sh, slide_no=None, record=True):
                 fill_unk = True
         except Exception:
             fill_rgb = None
+        _ln = s._element.find(".//" + qn("a:ln") + "/" + qn("a:solidFill") + "/" + qn("a:srgbClr"))
+        line_rgb = _ln.get("val") if _ln is not None else None   # outline colour, if it is a plain one
         is_grad = False                                  # gradient fill = the toolkit's ONLY alpha path
         try:
             is_grad = s.fill.type == MSO_FILL.GRADIENT
@@ -568,7 +570,7 @@ def _boxes(slide, sw, sh, slide_no=None, record=True):
                     "card": _card,
                     "r": l + w if _pr is None else _pr, "b": t + h if _pb is None else _pb,
                     "rot": _rot, "fl": _fl, "ft": _ft, "fw": _fw, "fh": _fh, "poly": poly,
-                    "runs": run_colors, "run_hl": run_hl, "run_fmt": run_fmt, "fill": fill_rgb, "alpha": fill_alpha, "unk": fill_unk, "pic": is_pic, "grad": is_grad,
+                    "runs": run_colors, "run_hl": run_hl, "run_fmt": run_fmt, "fill": fill_rgb, "line": line_rgb, "alpha": fill_alpha, "unk": fill_unk, "pic": is_pic, "grad": is_grad,
                     "icon": icon_ink,
                     "st": str(s.shape_type).split()[0], "txt": txt, "full": full, "size": size or 12.0,
                     "paras": paras, "pspace": pspace, "lsp": lsp, "solid": s.shape_type in SOLID, "align": align, "anchor": anchor,
@@ -940,17 +942,18 @@ def _rbox(t):
     return (bl, bt, bl + bw, bt + bh)
 
 
-def _line_core_covered(s, row_frac, rule_frac, height, need=0.35):
+def _line_core_covered(s, solid_frac, height, need=0.35):
     """True when some text line has `need` of its width covered through the whole middle of the letters
-    (the central third of the line, where the x-height sits) by shapes that are not thin rules. A shape
-    that only clips the leading above or below a line does not count."""
-    n = len(row_frac)
+    (the central third of the line, where the x-height sits). `solid_frac` is the share of each row under
+    opaque blocks: thin rules, see-through markers and declared overlaps are not in it, and a giant word
+    (60pt and up) partly behind a card is a layering move the caller leaves out."""
+    n = len(solid_frac)
     line_h = max(s.get("size") or 12, 1) / 72.0 * 1.2
     lines = max(1, int(round(height / line_h)))
     for k in range(lines):
         a = int((k + 0.34) / lines * n)
         b = max(a + 1, int(math.ceil((k + 0.66) / lines * n)))
-        if min(c - r for c, r in zip(row_frac[a:b], rule_frac[a:b])) >= need:
+        if min(solid_frac[a:b]) >= need:
             return True
     return False
 
@@ -3840,6 +3843,7 @@ def lint(path, mode="presented", json_out=None, renders_dir=None, static_ok=Fals
             GW, GH = 192, 32
             cov = [bytearray(GW) for _ in range(GH)]
             rules = [bytearray(GW) for _ in range(GH)]
+            solid = [bytearray(GW) for _ in range(GH)]   # cells under an opaque block nobody declared
             rw_ = max(_rr - _rl, 1e-6)
             rh_ = max(_rb - _rt, 1e-6)
             for k in range(ti + 1, len(bx)):             # shapes AFTER ti are painted above it
@@ -3870,6 +3874,8 @@ def lint(path, mode="presented", json_out=None, renders_dir=None, static_ok=Fals
                         row[cc] = 1
                         if thin_shape:
                             rrow[cc] = 1
+                        elif o.get("alpha", 1.0) >= 0.6 and not (o.get("declared") or s.get("declared")):
+                            solid[rr][cc] = 1
             row_frac = [sum(r) / float(GW) for r in cov]
             rule_frac = [sum(r) / float(GW) for r in rules]
             total_frac = sum(row_frac) / float(GH)
@@ -3878,7 +3884,7 @@ def lint(path, mode="presented", json_out=None, renders_dir=None, static_ok=Fals
                 finds.append(f"OCCLUSION: '{s['txt'][:28]}' is {100*total_frac:.0f}% covered by "
                              f"shape(s) painted after it — the text renders hidden; move them "
                              f"earlier in the build or out of the way")
-            elif _line_core_covered(s, row_frac, rule_frac, rh_):
+            elif (s.get("size") or 0) < 60 and _line_core_covered(s, [sum(r) / float(GW) for r in solid], rh_):
                 # Under 60% of the BLOCK and still unreadable. Measured (2026-12-22): a row of eight
                 # small tiles sat on the middle of a one-line label, 50% of its rect, and shipped —
                 # the total never reached 60% and the tiles are too thick to be a rule.
@@ -4514,6 +4520,8 @@ def lint(path, mode="presented", json_out=None, renders_dir=None, static_ok=Fals
             if not back or back == "UNKNOWN":
                 continue
             ratio = _contrast(s["fill"], back)
+            if s.get("line") and _contrast(s["line"], back) >= 3.0:
+                continue                                 # a pale swatch in a clear outline is seen by the outline
             if ratio < 3.0 and (s["fill"], back) not in seen_pairs:
                 seen_pairs.add((s["fill"], back))
                 warns.append(f"NON-TEXT CONTRAST: icon/chip #{s['fill']} on #{back} — {ratio:.2f}:1 "
@@ -4652,7 +4660,8 @@ def lint(path, mode="presented", json_out=None, renders_dir=None, static_ok=Fals
         _dt = _pf.check_design_tells(prs)
         if _dt[0] != "PASS":
             print("  [warn] MACHINE LOOK: " + _dt[1])
-        for _label, _chk in (("NOTATION", _pf.check_notation), ("DRAWN TABLE", _pf.check_drawn_tables)):
+        for _label, _chk in (("NOTATION", _pf.check_notation), ("DRAWN TABLE", _pf.check_drawn_tables),
+                             ("ICON COLUMNS", _pf.check_icon_columns)):
             _r = _chk(prs)
             if _r[0] != "PASS":
                 print("  [warn] %s: %s" % (_label, _r[1]))

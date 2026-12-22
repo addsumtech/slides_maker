@@ -504,7 +504,9 @@ def check_mono_wrap(prs):
 # references/multilingual.md and no run read it, so the finding has to come from a tool every
 # run already executes. ADVISORY: the honesty behind a self-reference is right, only its place
 # is wrong, and a caps line can be a proper name — the reader decides, the fix line says how.
-_SELF_REF = re.compile(r"本\s?deck|(?:非)?本(?:文档|演示文稿?)(?:计算|推算|估算|观察|判断|未)|非本文|\bthis deck'?s? (?:own )?(?:calculation|computation|"
+_SELF_REF = re.compile(r"本\s?deck|(?:非)?本(?:文档|演示文稿?)(?:计算|推算|估算|观察|判断|未)|非本文|"
+                       r"本次(?:分享|汇报|演示)?未(?:核|查|验证)|未[^，。；\s]{0,4}原文|未(?:经|逐条|逐一)?核对|二手(?:归纳|整理)|"
+                       r"\bnot (?:verified|checked) against (?:the )?(?:paper|source|original)|\bthis deck'?s? (?:own )?(?:calculation|computation|"
                        r"estimate|observation)|\bnot (?:computed|calculated) (?:by|in) this (?:deck|document)",
                        re.I)
 _NOT_X_BUT_Y = re.compile(r"不是[^，。；！？\n]{1,16}[，,]\s*(?:而)?是|\b(?:it'?s|this is|is) not (?:just |only )?"
@@ -551,8 +553,8 @@ def check_copy_tells(prs):
     out = []
     if self_ref:
         out.append("self-reference on %d slide(s) %s (e.g. %r) — keep the source line short, mark a "
-                   "derived figure with one symbol defined on the sources page, move method and caveats "
-                   "to the notes" % (len({i for i, _ in self_ref}), sorted({i for i, _ in self_ref})[:8],
+                   "derived figure with one symbol defined on the sources page, move method, checking and caveats "
+                   "to the notes (a judgement of your own stays marked as yours: 'our reading')" % (len({i for i, _ in self_ref}), sorted({i for i, _ in self_ref})[:8],
                                      self_ref[0][1]))
     if len(slogans) >= 2:
         out.append("%d not-X-but-Y slogans (slides %s, e.g. %r) — keep one for the hook or the close, "
@@ -643,6 +645,61 @@ def _stock_palette(grounds, accents):
     return None
 
 
+def _off_family_grounds(prs):
+    """[(slide, hex)] whose DARK ground belongs to another hue family than the deck's other dark grounds.
+
+    Measured 2026-12-22 over 14 finished decks: four painted their dark pages from two or three hue families (moss,
+    navy and brown in one deck; a brown page in a violet one) and the user called it 突兀. Pale fields, the deck's own
+    ground, neutral greys and picture pages take no part."""
+    from collections import Counter, defaultdict
+    import math
+    from brand_kit import lab, rgb_of
+    area = float(prs.slide_width) * prs.slide_height
+    grounds = {}
+    for i, s in enumerate(prs.slides, 1):
+        c = s._element.find(".//" + _P + "bg//" + _A + "srgbClr")
+        hexv = c.get("val") if c is not None else None
+        pic = 0.0
+        for sh in s.shapes:
+            share = (sh.width or 0) * (sh.height or 0) / area
+            if sh.shape_type == 13:
+                pic = max(pic, share)
+            elif share >= 0.9:
+                try:
+                    hexv = str(sh.fill.fore_color.rgb)
+                except Exception:                     # no fill, a gradient or a theme colour: not a known ground
+                    pass
+        if hexv and pic < 0.4:
+            grounds[i] = hexv.upper()
+    if len(grounds) < 3:
+        return []
+    L0 = lab(rgb_of(Counter(grounds.values()).most_common(1)[0][0]))
+    hue = {}
+    for i, h in grounds.items():
+        L = lab(rgb_of(h))
+        if L[0] < 60 and sum((a - b) ** 2 for a, b in zip(L, L0)) ** 0.5 >= 10 and math.hypot(L[1], L[2]) >= 4:
+            hue[i] = math.degrees(math.atan2(L[2], L[1])) % 360
+    apart = lambda a, b: abs((a - b + 180) % 360 - 180)
+    if len(hue) < 2:
+        return []
+    home = max(hue, key=lambda i: (sum(apart(hue[i], h) <= 60 for h in hue.values()), -i))
+    return [(i, grounds[i]) for i in sorted(hue) if apart(hue[i], hue[home]) > 60]
+
+
+def check_icon_columns(prs):
+    """Three or more pages that are each a row of equal icon columns — advisory: some decks have three true sets
+    of equals. A row joined by arrows is a sequence, which is the shape it should have."""
+    n = len(prs.slides)
+    rows = [i for i, s in enumerate(prs.slides, 1) if 1 < i < n and _icon_row(list(_leaves(s.shapes)))
+            and sum(1 for _ in s._element.iter(_P + "cxnSp")) < 2]
+    if len(rows) >= 3 and len(rows) >= 0.2 * (n - 2):
+        return "ADVISORY", ("a row of three or more equal icon columns on slide(s) %s — one is a list; the same page %d "
+                            "times is the template showing. Keep the page whose items really are a set of equals, and "
+                            "give the others the shape of their own relation (a sequence, a part of a whole, a "
+                            "contrast, a cause)" % (rows[:6], len(rows)))
+    return "PASS", "no repeated page of icon columns"
+
+
 def check_design_tells(prs):
     """Eyebrows over every title, a running corner label, rows of number tiles, headlines that restate the
     number under them, "示意" on most figures, buzzwords, and the stock AI palettes."""
@@ -652,7 +709,6 @@ def check_design_tells(prs):
         return "PASS", "too few slides to judge habits"
     H = prs.slide_height / 914400.0
     eyebrow, tiles, restated, schem = [], [], [], set()
-    icon_rows = [i for i, s in enumerate(prs.slides, 1) if 1 < i < n and _icon_row(list(_leaves(s.shapes)))]
     running = defaultdict(set)
     buzz = Counter()
     for i, s in enumerate(prs.slides, 1):
@@ -703,11 +759,6 @@ def check_design_tells(prs):
         out.append("a row of three or more equal number tiles on slide(s) %s — the dashboard row is the commonest "
                    "machine page; draw the numbers as the thing they measure (a bar, a share of a shape, a place on "
                    "a scale), or keep the one that matters and say the rest" % sorted(tiles)[:6])
-    if len(icon_rows) >= 3 and len(icon_rows) >= 0.2 * (n - 2):
-        out.append("a row of three or more equal icon columns on slide(s) %s — one is a list; the same page %d times is "
-                   "the template showing. Keep the page whose items really are a set of equals, and give the others "
-                   "the shape of their own relation (a sequence, a part of a whole, a contrast, a cause)"
-                   % (icon_rows[:6], len(icon_rows)))
     if len(restated) >= 2:
         out.append("the headline repeats the big number under it on slide(s) %s — let the number speak and give the "
                    "headline what the number means" % sorted(restated)[:6])
@@ -717,6 +768,12 @@ def check_design_tells(prs):
     hits = [w for w, _c in buzz.most_common()]
     if len(hits) >= 2:
         out.append("buzzwords %s — say what it does, with the noun and the number" % hits[:5])
+    odd = _off_family_grounds(prs)
+    if odd:
+        out.append("the dark ground of slide(s) %s is from another hue family than the deck's other dark pages — it "
+                   "reads as a page from a different deck. Give every dark page the one deep tone (the deck's ink) "
+                   "and let the words mark the change of voice"
+                   % ", ".join("%d (%s)" % o for o in odd[:6]))
     pal = _stock_palette(*_deck_colours(prs))
     if pal:
         out.append("palette is a stock pairing (%s) — take colour from the subject (a material, a place, a "
@@ -727,11 +784,14 @@ def check_design_tells(prs):
 
 
 _A = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
+_P = "{http://schemas.openxmlformats.org/presentationml/2006/main}"
 _M = "{http://schemas.openxmlformats.org/officeDocument/2006/math}"
 
 
 # d_k, x_{ij}, 10^-3 typed as source; a longer word with an underscore is an identifier
-_RAW_MATH = re.compile(r"(?<![\w/.])[A-Za-zΑ-ω]_(?:\{\w{1,8}\}|[A-Za-z0-9]{1,5})(?!\w)|(?<![\w^])\w{1,3}\^(?:\{[^}]{1,8}\}|[-−+]?\w{1,3})(?!\w)")
+# (ASCII word characters: a Han character beside the symbol is not part of it — 除以d_k再归一)
+_RAW_MATH = re.compile(r"(?<![\wΑ-ω/.@])[A-Za-zΑ-ω]_(?:\{\w{1,8}\}|[A-Za-z0-9]{1,5})(?!\w)|"
+                       r"(?<![\wΑ-ω^])[\wΑ-ω]{1,3}\^(?:\{[^}]{1,8}\}|[-−+]?\w{1,3})(?!\w)", re.A)
 
 
 def check_notation(prs):
@@ -771,11 +831,22 @@ def check_notation(prs):
             plain.append((i, seen))
     hits = {}
     for sym, where in scripted.items():
-        rx = re.compile(r"(?<![A-Za-z0-9\x00])[A-Z]?" + re.escape(sym) + r"(?![A-Za-z0-9\x00])")
+        rx = re.compile(r"(?<![A-Za-z0-9\x00])[A-Z]?" + re.escape(sym) + r"(?![A-Za-z0-9\x00]|-weighted|\s?加权"
+                        + (r"|\s+20\d\d" if sym in ("H1", "H2") else "") + ")")      # T1-weighted, H2 2026
         for i, t in plain:
             m = rx.search(t)
             if m:
                 hits.setdefault(m.group(0), (where, set()))[1].add(i)
+    # a numbered set of variables typed flat: x1, x2, x3 as labels. v1/v2 are versions, p1/p2 pages
+    family = {}
+    for i, t in plain:
+        for m in re.finditer(r"(?<![\w.\x00-])([a-uw-z])(\d)(?![\w.\x00])", t, re.A):
+            if m.group(1) != "p":
+                family.setdefault(m.group(1), {}).setdefault(int(m.group(2)), i)
+    out = ["%r on slide(s) %s is set with a real sub/superscript on slide %d and flattened here, so it names a different "
+           "quantity" % (k, sorted(v[1])[:6], v[0]) for k, v in list(hits.items())[:4]]
+    out += ["the numbered set %s1, %s2, %s3 … on slide(s) %s is typed flat" % (b, b, b, sorted(set(seen.values()))[:6])
+            for b, seen in family.items() if {1, 2, 3} <= set(seen)]
     raw = {}
     for i, t in plain:
         for m in _RAW_MATH.finditer(t):
@@ -783,16 +854,12 @@ def check_notation(prs):
                 continue
             raw.setdefault(m.group(0), set()).add(i)
     if raw:
-        k, v = next(iter(raw.items()))
-        return "ADVISORY", ("typed-out notation %r on slide(s) %s — write it as it reads (dₖ, xᵢ, 10⁻³) or in braces "
-                            "(d_{model}): text() and table() set the real script" % (k, sorted(set().union(*raw.values()))[:6]))
-    if not hits:
+        out.append("typed-out notation %s on slide(s) %s" % (", ".join(map(repr, list(raw)[:3])),
+                                                              sorted(set().union(*raw.values()))[:6]))
+    if not out:
         return "PASS", "every symbol keeps its sub/superscripts wherever it appears"
-    return "ADVISORY", " · ".join(
-        "%r on slide(s) %s is set with a real sub/superscript on slide %d" % (k, sorted(v[1])[:6], v[0])
-        for k, v in list(hits.items())[:4]) + (
-        " — flattened, it names a different quantity. Type it as it reads (dₖ, QKᵀ, CO₂): text() and table() "
-        "set the real script")
+    return "ADVISORY", " · ".join(out) + (" — type it as it reads (dₖ, QKᵀ, x₁, 10⁻³) or in braces (d_{model}): text() and "
+                                           "table() set the real script")
 
 
 _DATA_CELL = re.compile(r"[\d=±✓✗×]")
@@ -1116,6 +1183,7 @@ def main() -> int:
         ("machine look",     check_design_tells(prs)),
         ("notation",         check_notation(prs)),
         ("drawn tables",     check_drawn_tables(prs)),
+        ("icon columns",     check_icon_columns(prs)),
         ("box geometry",     check_box_geometry(prs)),
         ("derived pitch",    check_handrolled_pitch(a.build)),
         ("bar of means",     check_bar_of_means(a.build)),

@@ -10,13 +10,24 @@ section is a distilled summary — the full notes live on the
 ## [Unreleased]
 
 - **Notation stays right**: `text()` and `table()` set QKᵀ, dₖ, CO₂, 10⁻³ (and `d_{model}`) as real super/subscripts. The lint names a
-  symbol that is flattened elsewhere in the deck, typed-out `d_k`, and text that runs under shapes drawn after it.
-- **Editable by default**: a from-scratch deck saves each clear page title as a real title placeholder (outline view works), and arrows
-  that meet a box at a side's midpoint are attached to it. A data table drawn from loose text boxes is named in the lint.
+  symbol that is flattened elsewhere in the deck, typed-out `d_k`, and text that runs under opaque shapes drawn after it. Addresses, file
+  names and code keep their braces. The √ beside Chinese text takes a face whose root sign sits against its symbol.
+- **Editable by default**: a from-scratch deck saves a page's title as a real title placeholder (outline view works) when one line is
+  clearly the largest wording on the page, and a straight arrow's end that meets a box at a side's midpoint is attached to that box.
+  A data table drawn from loose text boxes is named in the lint.
 - **Between the pages**: the blind reader also reports where the thread broke and one fact told two ways; a conflict quoted from both
   pages must be fixed or answered.
 - **Interior pages**: the art director's brief asks what the eye must land on before choosing a form. Three or more pages of equal icon
-  columns are named as MACHINE LOOK.
+  columns are named in the lint (advisory; a row joined by arrows is a sequence and is left alone).
+- **Soft blocks, one lead**: with no brand, template or visual language, each kind of thing in the content gets its own pale hue and the
+  deck's subject the one strong colour, on a neutral ground. A page that opens one thing up tells its parts apart. `palette_audit.py --scheme <lead>,<kind>,…` prints the tones at their contrast
+  floors. Dark pages stay, in one deep tone (the deck's ink); one from another hue family is named as MACHINE LOOK. The hero and flip
+  checks also accept a pale field.
+- Sub/superscripts in `equation_native()` and `eq_par()` are no longer shrunk twice; a numbered set typed flat (x1, x2, x3) is named.
+- **PowerPoint asked to repair a deck**: `table()` given its rule colour as an (r, g, b) tuple or "#RRGGBB" wrote that text into the file.
+  It is converted now, and the lint fails any deck holding a colour that is not RRGGBB.
+- Notes about our own checking left on a slide ("本次未核对", "not verified against the paper") are named in COPY TELLS.
+- The talk-time note says how long notes that fill the slot are.
 - `anim.Build.step(wipe="left")` draws an arrow, path or trend line in its own direction.
 - **Brand step from a website** (#10): the pin moves from `easybrandkit@0.4.0` to `easybrandkit@0.5.0`, a security release. It no
   longer starts a browser found through a relative `PATH` or `CHROME_PATH` entry, or in the folder it is run from. It does not use a

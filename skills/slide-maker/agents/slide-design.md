@@ -210,6 +210,14 @@ feel art-directed rather than defaulted, and it's yours to set once and hold. Pi
   low-stakes deck can lean on your own taste + one reference; a brand-defining deck earns the full
   pass. If no web tool is available, name the borrowed move from your own knowledge of the genre's
   best work.)
+- **Soft blocks on a neutral ground is the default** (no brand, template or visual language set). List the kinds of thing
+  the content keeps showing; each takes one pale hue for the whole deck, and the thing the deck is about takes the LEAD, the
+  only strong colour. `python3 scripts/palette_audit.py --scheme <lead>,<kind>,<kind>` prints the tones. Peers of one kind
+  share a colour. Where a page opens one thing up, its parts are the kinds there: tell them apart, or keep the lead for the
+  part that matters and set the rest in its wash or grey (every block in the lead = no lead). Dark pages use the deck's own
+  ink as their ground. A slide is not a figure: borrow the figure's
+  colour-by-kind blocks, not its size or its outlines; a slide still needs one focal thing and a peak. Why, with sources:
+  `design-principles.md` "Colour: soft blocks, one lead, dark ink".
 - **Palette ratios are computed at PLAN time, not discovered at lint time.** When you record the
   palette, list every planned ink×canvas pair WITH its computed contrast ratio
   (`deckkit.contrast_ratio()`), floors ≥4.5:1 body / ≥3:1 large-or-bold chrome — **and every
@@ -819,7 +827,8 @@ atmosphere/polish moves committed deck-wide (only those that fit the register) a
 **image art-direction** + the (secondary) transition choice. Include a **Semantic Colour Ledger**
 (`design-intelligence-addendum.md` §6) — a *role | token | used-for | must-not* table binding each accent
 hue to a named meaning; **no accent colour ships without a bound meaning**, and one hue used for
-everything means the plan is not ready. When a Q4 style example is in play, this section also records
+everything means the plan is not ready. Bind colours to THINGS in the content, not to beats: "criticism = brown" paints a
+stray page. When a Q4 style example is in play, this section also records
 the **chosen mimic mode (A / B) + a pointer to the style brief** — the Step-4 build reads the mode
 from the plan; the critic receives it via the Step-5 contract card.
 On a direction-gate deck this section also carries **`composition (picked at gate): cover <token> ·
@@ -897,12 +906,13 @@ fall (every ~6–8 slides, **one anchored on the content plan's money slide** �
 exists for"), and where the **appear-builds** cluster or spread.
 🔴 **End the section with one `grounds:` line — the light/dark pacing, decided.** Either
 `grounds: flips <slide>, <slide>[, …] — <why these beats>`: two or more INTERIOR pages that flip against the
-deck's ground (a dark page in a light deck or the reverse) — the peak, the key number, a turn of the argument
+deck's ground (a dark page or a pale field of the lead in a light deck, or the reverse) — the peak, the key number, a turn of the argument
 — or `grounds: single — <conservative | visual-language | template-locked | tiny-deck | world | evidence>: <why>`
 (one ground is fine — the hero page below still gets its own colour). A register kit
 paints the QUIET ground on every content page, so a flip is painted on purpose:
-`dk.slide_background(slide, <the register's deep colour>)` and ink re-chosen for that ground (contrast
-floors still apply). At most 3 flips. A DARK deck flips UP to a lifted, tinted mid tone from its palette (a slate or
+`dk.slide_background(slide, <the deck's deep tone, or the lead's pale field>)` and ink re-chosen for that ground (contrast
+floors still apply). At most 3 flips, and every dark page — cover, hero, flips, closer — is ONE deep tone: a brown page for
+"criticism" in a violet deck reads as a page from another deck (user, 2026-12-22), and the preflight names it. A DARK deck flips UP to a lifted, tinted mid tone from its palette (a slate or
 steel), never to white — a white page in a dark deck reads as another deck cutting in; a chart that needs a light
 field sits on a light card on that mid ground. The hand-off gate reads the rendered pages and refuses a planned flip
 that is not built, and a dark deck's flip brighter than luminance 0.60.

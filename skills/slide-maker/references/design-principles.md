@@ -250,7 +250,7 @@ don't force any of them:
   text one gutter clear, and the same pattern across sibling slides.
 - **One-accent discipline** — for a focal-item-per-slide deck, colour ONLY the one element that
   matters and drop the rest to a neutral grey (`accent_one`); never exceed ~2 saturated hues unless
-  the content is genuinely categorical. Restraint reads as confidence.
+  the content is genuinely categorical; pale fills that each name a kind of thing do not count. Restraint reads as confidence.
 
 ## Tables and equations
 - **A table exists to make one comparison obvious.** Decide what it should compare
@@ -773,9 +773,31 @@ ask of each element "is there suitable, balanced space around it, or is it crowd
   natively (re-created legends drift out of sync and add clutter).
 - Align elements to a shared grid; don't let things float at random offsets.
 
+## Colour: soft blocks, one lead, dark ink
+The default when no brand, template or visual language sets the colour. What to take from good figures, and what not to:
+- **Colour names a kind of thing.** Figure 1 of the Transformer paper gives each component type its own pale fill (attention
+  orange, feed-forward blue, normalisation yellow, embedding pink) on white with black type, so a repeated part is recognised
+  before it is read. ViT and E2E-VarNet draw their blocks the same way. Two to five kinds is usual. A page that opens one
+  thing up (the steps inside attention) has kinds of its own: tell the parts apart, or keep the lead for the one that matters
+  and set the rest in its wash or grey.
+- **The most important element is the most saturated, the background is neutral, type stays black** (Nature's guide for
+  commissioned illustration, which gives stone and grey ramps for grounds and a wide set of hues, six steps each, for telling
+  categories apart; it names "too many colours" and "random use of colour" as mistakes).
+- **Equal strength across the kinds** (one lightness and chroma, only the hue turns), so none outranks another by accident;
+  the lead alone is stronger. Do not rest a distinction on red against green, and put the name in or beside the block.
+- **A mark with no label in it needs ≥3:1** — a line, a dot, a thin bar, a legend key — so it takes the kind's mid tone or an
+  outline in it. The pale fill is for blocks that carry their own words.
+- **A slide is not a figure.** It is seen from the back of a room, one at a time, in an order. So: fewer and larger blocks, no
+  outline on every box, one element that wins, and pages at different volume — a dark page or a huge number at the peak.
+
+`palette_audit.py --scheme <lead>[,<kind>…]` turns hues into these roles. Three ways it goes wrong, all seen: whole pages tinted
+one hue ("全是浅蓝色"), every block equally loud (a toy box), a hue given to a chapter instead of a thing (the brown page).
+A fourth, from the first full deck built this way: four pages about attention with every block in attention's colour, so
+the strongest colour in the deck pointed at nothing.
+
 ## Colour: vary within the brand
-Don't paint every block the same accent — a diagram where every box is the one blue
-reads as monotone and unconsidered. Rotate through the theme's accents
+Don't paint every kind of block the same accent — a diagram where every box is the one blue
+reads as monotone and unconsidered (true peers may share one colour). Rotate through the theme's accents
 (`deckkit.ACCENTS` = blue · teal · gold · steel · violet · green; the first few are
 the template's own secondary accents, so they stay on-brand) so colour signals
 *structure*, and reserve one colour (magenta) for emphasis/warnings. Pull the base

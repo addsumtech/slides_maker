@@ -90,8 +90,8 @@ Match the deck so the schematic reads as *part of* it, not a pasted-in textbook 
 
 - **Transparent background** (`savefig(..., transparent=True)`) so it sits on any slide fill.
 - **Deck palette** — pass your `style`'s `ACCENTS`/ink colours in; one accent carries the *focus*
-  (the force you're explaining, the ray that matters), everything else a neutral ink/grey. Same
-  one-accent discipline as the charts.
+  (the force you're explaining, the ray that matters), everything else a neutral ink/grey, or a
+  pale fill per kind of part when the figure shows several kinds. The focus stays the strongest colour.
 - **Ink colour to the surface** — dark line-work + dark labels on a light deck; light (`#E8ECF0`)
   on a dark deck (pass a `dark` flag, like `designed_charts.py`).
 - **Fonts** — set `font` to the deck's face; on a **CJK / non-Latin** deck pass `deckkit.EAFONT`

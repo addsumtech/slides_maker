@@ -66,6 +66,9 @@ HERO_RATIO = 2.5
 # 0.98–1.00 of their area off the deck's ground colour, content pages 0.06–0.40; the two decks whose hero sat on
 # the quiet ground (0.08, 0.17) both lost their blind pairs as "no focal page".
 HERO_FIELD = 0.55
+# How far a colour must sit from the deck's ground (CIE Lab distance) to read as painted. The first bar was an RGB
+# distance of 60, which most pale fields on a pale ground miss though the eye sees them (D9D0F7 on F6F6F8 is 48).
+PAINTED = 10.0
 _HERO_RE = re.compile(r"^\s*[-*]?\s*(?:\*\*)?(hero|高潮页)(?:\*\*)?\s*[:：]\s*(.+)$", re.I | re.M)
 MIN_CHECKS = 15
 # The headline chassis — WHERE the title sits, decided per page. Measured 2026-11-18 on the gallery decks: ~11-13 of
@@ -332,6 +335,23 @@ def _deck_ground(files):
     return tuple(v * 16 + 8 for v in c.most_common(1)[0][0])
 
 
+def _lab(px):
+    from brand_kit import lab
+    return lab(px)
+
+
+def _painted_share(img, ground):
+    """Share of a page that is visibly off the deck's ground colour (Lab distance >= PAINTED)."""
+    from pil_compat import pixels
+    g, seen, off, n = _lab(ground), {}, 0, 0
+    for px in pixels(img.convert("RGB").resize((96, 54))):
+        if px not in seen:
+            seen[px] = sum((a - b) ** 2 for a, b in zip(_lab(px), g)) ** 0.5 >= PAINTED
+        off += seen[px]
+        n += 1
+    return off / n
+
+
 def hero_colour_faults(hero, render_dir: str) -> list[str]:
     """[] when the planned hero page is painted apart from the deck's ground (HERO_FIELD of it off the ground
     colour); a named fault otherwise. Nothing to measure without renders or without a planned hero slide."""
@@ -339,19 +359,17 @@ def hero_colour_faults(hero, render_dir: str) -> list[str]:
         return []
     import glob
     from PIL import Image
-    from pil_compat import pixels
     files = sorted(glob.glob(os.path.join(render_dir or "", "slide[0-9]*.png")))
     n = hero["slide"]
     if not files or not 1 <= n <= len(files):
         return []
     g = _deck_ground(files)
-    px = list(pixels(Image.open(files[n - 1]).convert("RGB").resize((96, 54))))
-    share = sum(1 for p in px if sum((a - b) ** 2 for a, b in zip(p, g)) ** 0.5 > 60) / len(px)
+    share = _painted_share(Image.open(files[n - 1]), g)
     if share >= HERO_FIELD:
         return []
     return ["the hero page (slide %d) sits on the deck's own ground — %.0f%% of it is off the ground colour, it "
             "needs %.0f%%. Paint the page it exists for apart: a deep ground (`dk.slide_background(slide, "
-            "<deep colour>)`, ink re-chosen) or a colour field over most of the page, in the deck's accent or the "
+            "<the deck's deep tone>)`, ink re-chosen) or a colour field over most of the page, in the deck's lead colour or the "
             "colour its measure encodes" % (n, share * 100, HERO_FIELD * 100)]
 
 
@@ -463,10 +481,12 @@ def ground_faults(grounds, render_dir: str) -> list[str]:
             out.append("planned flip on slide %d is not built — its page reads on the deck's own dark ground "
                        "(luminance %.2f vs %.2f). Lift it to a tinted mid tone (luminance %.2f-%.2f) or change "
                        "the plan" % (n, lum[n - 1], med, med + DARK_FLIP[0], DARK_FLIP[1]))
-        elif not dark and abs(lum[n - 1] - med) <= FLIP_DELTA:
+        elif not dark and abs(lum[n - 1] - med) <= FLIP_DELTA \
+                and _painted_share(Image.open(files[n - 1]), _deck_ground(files)) < HERO_FIELD:
             out.append("planned flip on slide %d is not built — its page reads on the deck's own ground "
                        "(luminance %.2f vs the deck's %.2f). Paint the flipped ground "
-                       "(`dk.slide_background(slide, <deep colour>)`, ink re-chosen for it) or change the plan"
+                       "(`dk.slide_background(slide, <the deck's deep tone, or its lead's pale field>)`, ink re-chosen for it) or "
+                       "change the plan"
                        % (n, lum[n - 1], med))
     return out
 

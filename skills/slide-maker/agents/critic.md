@@ -686,7 +686,8 @@ Do not just skim for the first few obvious issues. Run these passes:
      deliberately-contrasted hue (fix: `deckkit.palette(n, ACCENTS)`). Conversely, on a
      **data/report or one-focal-item slide**, flag **>2 saturated hues competing** with no
      one-accent discipline — the single thing that matters should be the only saturated element,
-     the rest a neutral ramp (fix: `accent_one` / single-highlight charts).
+     the rest a neutral ramp (fix: `accent_one` / single-highlight charts). Pale fills that each name a kind
+     of thing are not "competing hues"; hues over equal peers with no meaning are.
    - **Semantic colour contract (when the deck binds hue→meaning):** if a deck colour-codes concepts
      (navy=structure, green=good, red=risk, amber=brand, or a per-section accent), flag any slide that
      **breaks the contract** — the same concept in a different hue, or one hue carrying two meanings

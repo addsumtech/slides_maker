@@ -62,12 +62,45 @@ check("braces cover a script Unicode lacks", runs(t(s, 1, 1, 5, 1, "d_{model} = 
       [("d", None), ("model", "-25000"), (" = 512", None)])
 for plain in ("120 m² in 2019", "[tʰa]", "file_name {x}", "面积 30 m³", "東京の人口", "مرحبا بالعالم", " "):
     check("left as typed: %r" % plain, runs(t(s, 1, 1, 5, 1, plain)) == [(plain, None)], runs(t(s, 1, 1, 5, 1, plain)))
+for literal in ("https://api.x.com/v1/users_{id}/items", "api.x.com/v1/users_{id}", "report_{date}.csv", "~/runs/seed_{n}/log",
+                "C:\\data_{id}", "{region}_{date}", "GET /v1/users_{id}"):
+    check("an address or a file name is verbatim: %r" % literal, runs(t(s, 1, 1, 8, 1, literal)) == [(literal, None)],
+          runs(t(s, 1, 1, 8, 1, literal)))
+for face in ("Menlo", "Courier New", "JetBrains Mono"):
+    check("code is verbatim in " + face, runs(dk.text(s, 1, 1, 5, 1, [[("a_{i} = xᵢ", 12, dk.DEEP, False, False, face)]]))
+          == [("a_{i} = xᵢ", None)])
+for txt, sub in (("模型维度d_{model}/头数h/每头", "model"), ("维度d_{model}是512", "model")):
+    check("braces beside Chinese are a script: %r" % txt, (sub, "-25000") in runs(t(s, 1, 1, 8, 1, txt)), runs(t(s, 1, 1, 8, 1, txt)))
+for txt in ("见报告report_{date}.csv文件", "调用/v1/users_{id}接口"):
+    check("a file name beside Chinese is verbatim: %r" % txt, runs(t(s, 1, 1, 8, 1, txt)) == [(txt, None)], runs(t(s, 1, 1, 8, 1, txt)))
+check("a longer base takes a braced script", runs(t(s, 1, 1, 5, 1, "O(log_{k} n), head_{i}")) ==
+      [("O(log", None), ("k", "-25000"), (" n), head", None), ("i", "-25000")])
+check("eˣ + 10ˣ + 2ʰ are exponents", [k for _x, k in runs(t(s, 1, 1, 5, 1, "eˣ + 10ˣ + 2ʰ"))].count("30000") == 3)
+check("aˣ + kʳ convert together", [k for _x, k in runs(t(s, 1, 1, 5, 1, "aˣ + kʳ"))].count("30000") == 2)
+cs = dk.change_stat(s, 1, 1, 5, 1, "10⁻³", "10⁻⁵")
+rs = [(r.text, int(r._r.rPr.get("baseline") or 0), r.font.size.pt) for p in cs.text_frame.paragraphs for r in p.runs]
+check("change_stat raises its whole small part", all(b > 0 for _x, b, z in rs if z == 16) and rs[1][1] > rs[0][1]
+      and [b for _x, b, z in rs if z == 26] == [0, 30000], rs)
+faces = lambda tb: [(r.text, r.font.name, (r._r.rPr.find(qn("a:ea")).get("typeface") if r._r.rPr.find(qn("a:ea")) is not None else None))
+                    for p in tb.text_frame.paragraphs for r in p.runs]
+keep = dk.FONT, dk.EAFONT
+dk.FONT, dk.EAFONT = "Helvetica Neue", "PingFang SC"                  # a Chinese face's √ carries a loose bar and a gap
+check("√ in a Chinese line takes the Latin face", faces(t(s, 1, 1, 5, 1, "除以√dₖ后"))[1] == ("√", "Helvetica Neue", "Helvetica Neue"),
+      faces(t(s, 1, 1, 5, 1, "除以√dₖ后")))
+dk.FONT = "PingFang SC"
+check("... and the math face when the deck has no Latin face", faces(t(s, 1, 1, 5, 1, "除以√dₖ后"))[1] == ("√", dk.EQ_MATHFONT, dk.EQ_MATHFONT))
+check("... and the words around it keep theirs", {f[1] for f in faces(t(s, 1, 1, 5, 1, "除以√dₖ后")) if f[0] != "√"} == {"PingFang SC"})
+check("an empty line still has its run", runs(t(s, 1, 1, 5, 1, "")) == [("", None)])
+dk.FONT, dk.EAFONT = keep
 mono = dk.text(s, 1, 1, 5, 1, [[("a_{i} = xᵢ", 12, dk.DEEP, False, False, dk.MONO)]])
 check("code is verbatim", runs(mono) == [("a_{i} = xᵢ", None)])
 dk.table(s, 1, 2, 7, [["Layer", "Cost"], ["Conv", "O(logₖ n)"], ["", "O(n²·d)"]])
 cell = next(x for x in s.shapes if x.has_table).table
 check("a table cell takes notation", [(r.text, r._r.rPr.get("baseline")) for r in cell.cell(1, 1).text_frame.paragraphs[0].runs]
       == [("O(log", None), ("k", "-25000"), (" n)", None)])
+dk.table(s, 1, 4, 7, [["a\vb", "c"], ["1", "2"]])
+brk = [x for x in s.shapes if x.has_table][-1].table.cell(0, 0).text_frame.paragraphs[0]
+check("a soft break in a cell stays a break", len(brk._p.findall(qn("a:br"))) == 1 and [r.text for r in brk.runs] == ["a", "b"])
 check("an empty cell stays empty", not cell.cell(2, 0).text_frame.paragraphs[0].runs)
 
 
@@ -85,6 +118,26 @@ for name, ls in (("consistent scripts", ("√dₖ", "QKᵀ and dₖ")), ("no scr
                  ("identifiers", ("run my_func", "D_MODEL = 512", "user_id")), ("a longer word", ("dₖ", "the dkim record")),
                  ("Chinese", ("约 673 公里", "三国 220 年"))):
     check("quiet on " + name, notation(*ls)[0] == "PASS", notation(*ls))
+
+for ln in ("除以d_k再归一", "误差约10^-3级", "输入x1、x2、x3依次进入", "方差σ^2变大"):
+    check("named beside Chinese: %r" % ln, notation(ln)[0] == "ADVISORY", notation(ln))
+for ln in ("变量user_id保存", "第3页、第2页", "版本v1、v2、v3", "公式a1b2"):
+    check("quiet beside Chinese: %r" % ln, notation(ln)[0] == "PASS", notation(ln))
+check("one false hit does not hide a real one", "'dk'" in notation("√dₖ and x1 x2 x3", "√dk, d_k")[1])
+for name, ls in (("a handle", ("@x_ai",)), ("a half-year", ("H₂ storage", "H2 2026")), ("T1-weighted", ("T₁ maps", "T1-weighted, T1 加权"))):
+    check("quiet on " + name, notation(*ls)[0] == "PASS", notation(*ls))
+
+
+
+def copy_tells(ln):
+    prs = dk.blank_deck(); t(dk.add_slide(prs), 1, 1, 8, 1, ln)
+    return "self-reference" in pf.check_copy_tells(prs)[1].split("no on-slide")[0]
+
+
+for ln in ("对照模型本次未核对", "局限（二手归纳，未逐条回原文核对）", "本次分享未核对原文的消融部分", "figures not verified against the paper"):
+    check("a note about our own checking is named: %r" % ln, copy_tells(ln))
+for ln in ("该假设尚未验证", "本次试验未达到主要终点", "本次未达标的门店", "长依赖未专测", "疗效未经大样本验证", "原文第 3 节", "not verified in humans"):
+    check("a finding about the subject is not: %r" % ln, not copy_tells(ln))
 
 # ── titles ───────────────────────────────────────────────────────────────────────────────────────
 prs = dk.blank_deck()
@@ -105,6 +158,39 @@ check("a declared title is kept", got[4][1] == "Said once" and sum(
 check("nothing moved", [(x.left, x.top, x.width, x.height) for x in d.slides[0].shapes] == box0)
 check("two saves, one title", sum(1 for e in d.slides[0]._element.iter(qn("p:ph"))) == 1)
 
+
+
+def titled(*boxes, rot=None):
+    """The title a page of (y, size, text) boxes ends up with."""
+    prs = dk.blank_deck(); dk.add_slide(prs); s = dk.add_slide(prs)
+    for i, (y, size, txt) in enumerate(boxes):
+        b = t(s, 1, y, 7, .5, txt, size)
+        if i == rot:
+            b.rotation = 270
+    x = saved(prs)[1].slides[1].shapes.title
+    return x.text_frame.text if x is not None else None
+
+
+H = "Revenue grew in every region"
+for name, boxes, rot, want in (
+        ("a KPI is not the title", [(.3, 54, "24 GB"), (1.2, 26, H)], None, H),
+        ("a ghost word leaves it undecided", [(.2, 80, "METHOD"), (.6, 28, H)], None, None),
+        ("a rotated side label is not the title", [(.5, 30, "SIDE"), (.6, 26, H)], 0, H),
+        ("a part marker over a statement: undecided", [(.4, 20, "Part II"), (2.2, 54, "Why it breaks")], None, None),
+        ("a chapter line over a statement: undecided", [(.4, 24, "Chapter two"), (2.2, 36, "The quiet years")], None, None),
+        ("one column head among equals is not", [(.8, 20, "Before launch"), (2.5, 20, "After launch")], None, None),
+        ("a title over smaller cards is", [(.4, 26, H), (1.6, 18, "First card head"), (3, 14, "body text")], None, H),
+        ("a title over a hero number is", [(.4, 24, H), (2, 110, "28.4")], None, H),
+        ("a sentence that opens with a number is", [(.4, 24, "8个头各在一个子空间里做注意力"), (2, 14, "头1")], None, "8个头各在一个子空间里做注意力"),
+        ("a two-character Chinese title is", [(.4, 28, "结论"), (1.6, 14, "三点")], None, "结论")):
+    check(name, titled(*boxes, rot=rot) == want, titled(*boxes, rot=rot))
+prs = dk.blank_deck(); s = dk.add_slide(prs)
+raw = s.shapes.add_textbox(*(dk.Inches(v) for v in (1, .4, 7, 1.2))); raw.text_frame.text = H
+raw.text_frame.paragraphs[0].runs[0].font.size = dk.Pt(28)
+body = saved(prs)[1].slides[0].shapes.title._element.find(qn("p:txBody"))
+check("a raw heading keeps its top anchor and left edge", body.find(qn("a:bodyPr")).get("anchor") == "t"
+      and body.find(qn("a:p")).find(qn("a:pPr")).get("algn") == "l")
+
 # ── arrows ───────────────────────────────────────────────────────────────────────────────────────
 prs = dk.blank_deck(); s = dk.add_slide(prs)
 a, b, c = (1, 1, 2, 1), (5, 1, 2, 1), (5, 4, 2, .8)
@@ -119,6 +205,53 @@ cx = [x._element for x in d.slides[0].shapes if x._element.tag == qn("p:cxnSp")]
 ends = [[(e.tag.split("}")[1], int(e.get("id")), int(e.get("idx"))) for e in x.iter(qn("a:stCxn"), qn("a:endCxn"))] for x in cx]
 check("an arrow is attached to both boxes", ends[0] == [("stCxn", ids[0], 3), ("endCxn", ids[1], 1)], ends)
 check("free ends stay free", ends[1] == [] and ends[2] == [], ends)
+
+
+
+
+def glued(build):
+    """How many connector ends are attached after a save."""
+    prs = dk.blank_deck(); s = dk.add_slide(prs)
+    build(s)
+    d = saved(prs)[1].slides[0]
+    return [(e.tag.split("}")[1], int(e.get("id"))) for e in d._element.iter(qn("a:stCxn"), qn("a:endCxn"))], d
+
+
+def raw_cx(s, kind, p0, p1):
+    return s.shapes.add_connector(kind, *(dk.Inches(v) for v in (*p0, *p1)))
+
+
+def two(s):
+    return dk.box(s, *a, fill=FILL), dk.box(s, *b, fill=FILL)
+
+
+def elbow(s):
+    two(s); raw_cx(s, 2, (3, 1.5), (5, 1.5))
+
+
+def tilted(s):
+    two(s); raw_cx(s, 1, (3, 1.5), (5, 1.5)).rotation = 20
+
+
+def flipped(s):
+    p, _q = two(s); p._element.spPr.find(qn("a:xfrm")).set("flipH", "1"); raw_cx(s, 1, (3, 1.5), (5, 1.5))
+
+
+def bent(s):
+    two(s); raw_cx(s, 1, (2, 2), (2, 3)); raw_cx(s, 1, (2, 3), (6, 3)); raw_cx(s, 1, (6, 3), (6, 2))
+
+
+def barred(s):
+    two(s); dk.box(s, 5, 1, .15, 1, fill=dk.DEEP); raw_cx(s, 1, (3, 1.5), (5, 1.5))
+
+
+for name, f_ in (("an elbow", elbow), ("a rotated connector", tilted), ("a path bent from three lines", bent)):
+    check(name + " is left alone", glued(f_)[0] == [], glued(f_)[0])
+got_, d_ = glued(flipped)
+check("nothing is attached to a flipped box", d_.shapes[0].shape_id not in [i for _t, i in got_], got_)
+check("a line into open space keeps its box end", len(glued(lambda s: (two(s), raw_cx(s, 1, (3, 1.5), (4, 3))))[0]) == 1)
+got_, d_ = glued(barred)
+check("the arrow takes the box, not its accent bar", [i for _t, i in got_] == [d_.shapes[0].shape_id, d_.shapes[1].shape_id], got_)
 
 
 # ── drawn tables ─────────────────────────────────────────────────────────────────────────────────
@@ -161,24 +294,164 @@ check("tiles over the middle of a line are named", covered(2.08, .14))
 check("tiles behind the text are fine", not covered(2.08, .14, before=True))
 check("tiles just under the line are fine", not covered(2.27, .14))
 
+
+
+def under(size, txt, w, over, **kw):
+    prs = dk.blank_deck(); s = dk.add_slide(prs)
+    t(s, 1, 2, w, size / 60, txt, size)
+    over(s)
+    f, _d = saved(prs); out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        lint_deck.lint(str(f))
+    return "OCCLUSION" in out.getvalue()
+
+
+def pane(alpha=None, declare=False):
+    def go(s):
+        x = dk.box(s, 1, 2.05, .9, .3, fill=dk.DEEP)
+        if alpha:
+            c_ = x._element.spPr.find(qn("a:solidFill"))[0]
+            c_.append(c_.makeelement(qn("a:alpha"), {"val": str(alpha)}))
+        if declare:
+            dk.overlap_intent(x, "the plate is meant to cut the word")
+    return go
+
+
+check("an opaque pane over a line is named", under(16, "becomes the weights", 3, pane()))
+check("a see-through marker over it is not", not under(16, "becomes the weights", 3, pane(alpha=30000)))
+check("a declared overlap is not", not under(16, "becomes the weights", 3, pane(declare=True)))
+check("a card over part of a giant year is not", not under(200, "2026", 6, lambda s: dk.box(s, 3.2, 2, 3, 3.4, fill=FILL)))
+
 # ── a repeated icon row ──────────────────────────────────────────────────────────────────────────
 from PIL import Image                                                 # noqa: E402
 ico = str(pathlib.Path(tempfile.mkdtemp()) / "i.png")
 Image.new("RGBA", (64, 64), (200, 30, 30, 255)).save(ico)
 
 
-def icon_pages(k):
+def icon_pages(k, joined=False):
     prs = dk.blank_deck()
     for i in range(10):
         s = dk.add_slide(prs); t(s, 1, .4, 8, .6, "Claim %d about the thing" % i, 26)
         for j in range(3 if 1 <= i <= k else 0):
             s.shapes.add_picture(ico, *(dk.Inches(v) for v in (1 + 2.8 * j, 2, .6, .6)))
             t(s, 1 + 2.8 * j, 2.8, 2.4, .5, "point")
-    return "icon columns" in pf.check_design_tells(prs)[1]
+        if joined and 1 <= i <= k:
+            for j in range(2):
+                dk.connector(s, (1.7 + 2.8 * j, 2.3), (3.7 + 2.8 * j, 2.3))
+    return pf.check_icon_columns(prs)[0] == "ADVISORY", pf.check_design_tells(prs)[0]
 
 
-check("three pages of icon columns are named", icon_pages(3))
-check("two are not", not icon_pages(2))
+check("three pages of icon columns are named", icon_pages(3) == (True, "PASS"), icon_pages(3))
+check("... a sequence joined by arrows is not", icon_pages(3, True)[0] is False)
+check("two are not", not icon_pages(2)[0])
+
+# ── soft blocks: a neutral ground, one lead, a pale fill per kind ────────────────────────────────
+import warnings                                                       # noqa: E402
+
+import design_plan_record as dpr                                     # noqa: E402
+import palette_audit as pa                                           # noqa: E402
+import check_talk_time as ctt                                        # noqa: E402
+
+W = "FFFFFF"
+floors, warm_ink = [], []
+for a in ("5538C8", "2F7F79", "C8643C", "FFD400", "E60000", "00A0FF", "808080", "101010"):
+    q = pa.scheme([a, a]); u, k = q["lead"], q["kinds"][0]
+    floors.append(pa.ratio(q["ink"], W) >= 12 and min(pa.ratio(q["ink"], x) for x in (u["fill"], u["field"], k["fill"])) >= 7
+                  and min(pa.ratio(u["mark"], W), pa.ratio(k["mark"], W)) >= 3
+                  and min(pa.ratio(u["text"], u["wash"]), pa.ratio(k["text"], k["fill"]), pa.ratio(q["muted"], q["panel"])) >= 4.5
+                  and min(pa.ratio(k["on_dark"], q["ink"]), pa.ratio(u["fill"], q["ink"])) >= 4.5)
+    r_, _, b_ = (int(q["ink"][n:n + 2], 16) for n in (0, 2, 4))
+    warm_ink.append(r_ > b_)
+check("every role of a scheme clears its floor, for any lead", all(floors))
+check("no lead gives a brown dark page", not any(warm_ink))
+many = pa.scheme(["E8862E", "3B82C4", "8B7FD0", "5BAF6A", "D9606A"])
+fills = [k["fill"] for k in many["kinds"]]
+check("the kinds are equally pale", max(map(pa._lum, fills)) - min(map(pa._lum, fills)) < .08)
+check("... and the lead is stronger than any of them", pa._hue(many["lead"]["fill"])[1] > 1.7 * max(pa._hue(f)[1] for f in fills))
+check("the ground does not take the lead's hue", many["ground"] == pa.scheme(["5538C8"])["ground"] == W)
+
+
+def warned(cols):
+    with warnings.catch_warnings(record=True) as w:
+        warnings.simplefilter("always")
+        dk.palette(len(cols), cols)
+    return [str(x.message)[:40] for x in w]
+
+
+check("palette() accepts a pale set of different hues", warned([many["lead"]["fill"]] + fills) == [])
+check("... still names two pale fills of one hue", len(warned(["CFE5F7", "D3E6F6", "F9DADB"])) == 1)
+check("... and a pale grey used as a category", len(warned(["CFE5F7", "E4E5E7", "F9DADB"])) == 1)
+check("... and two strong near-duplicates", len(warned(["1F5FA8", "2A66B0"])) == 1)
+
+
+def swatch(line):
+    prs = dk.blank_deck(); s = dk.add_slide(prs); dk.set_ground(None)
+    dk.slide_background(s, W)
+    dk.box(s, 1, 2, .22, .22, fill=dk.RGBColor.from_string("CFE5F7"), line=line and dk.RGBColor.from_string(line))
+    d = pathlib.Path(tempfile.mkdtemp()) / "s.pptx"; prs.save(str(d))
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        lint_deck.lint(str(d))
+    return "NON-TEXT CONTRAST" in out.getvalue()
+
+
+check("a pale swatch with no outline is named", swatch(None))
+check("... in a clear outline it is not", not swatch("5A97D3"))
+check("... a faint outline does not help", swatch("BBD8F0"))
+
+scheme = pa.scheme(["5538C8"])
+
+
+def pages(fills):
+    d = pathlib.Path(tempfile.mkdtemp())
+    for i, (bg, card) in enumerate(fills, 1):
+        im = Image.new("RGB", (960, 540), "#" + bg)
+        if card:
+            im.paste("#" + card, (80, 150, 500, 450))
+        im.save(d / ("slide%02d.png" % i))
+    return str(d)
+
+
+G, F, TI = scheme["ground"], scheme["lead"]["field"], scheme["lead"]["wash"]
+r = pages([(G, TI)] * 3 + [(F, None)] + [(G, TI)] * 2)
+check("a hero on a pale field passes", dpr.hero_colour_faults({"slide": 4}, r) == [])
+check("a hero with one pale card does not", dpr.hero_colour_faults({"slide": 2}, r) != [])
+check("a pale flip counts as built", dpr.ground_faults({"flips": [4]}, r) == [])
+check("a flip that was not painted is still named", len(dpr.ground_faults({"flips": [3, 4]}, r)) == 1)
+
+
+def grounds(cols, rects=False):
+    prs = dk.blank_deck()
+    for c in cols:
+        s = dk.add_slide(prs)
+        dk.box(s, 0, 0, 10, 5.625, fill=dk.RGBColor.from_string(c)) if rects else dk.slide_background(s, c)
+    return pf._off_family_grounds(prs)
+
+
+base = ["F6F6F8"] * 6
+check("a brown page in a violet deck is named", grounds(base + ["17112B", "341C7A", "2B2620"]) == [(9, "2B2620")])
+check("... painted as a full-page box too", grounds(base + ["17112B", "341C7A", "2B2620"], True) == [(9, "2B2620")])
+check("one hue at two strengths is a family", grounds(base + ["17112B", "341C7A", "DBDCFE"]) == [])
+check("pale fields of different hues are not the brown page", grounds(base + ["FEE4D2", "DDEBFA", "17112B"]) == [])
+check("neutral dark pages take no part", grounds(base + ["17112B", "222222"]) == [])
+check("a cream deck with navy pages is fine", grounds(["F6F3EC"] * 6 + ["0F1A28", "0F1A28"]) == [])
+
+
+def labels(words):
+    prs = dk.blank_deck(); s = dk.add_slide(prs)
+    for i, w in enumerate(words):
+        t(s, .3 + .7 * i, 1, .6, .4, w)
+    return pf.check_notation(prs)[0]
+
+
+check("x1 x2 x3 typed flat is named", labels(["x1", "x2", "x3"]) == "ADVISORY")
+check("set as subscripts it is not", labels(["x₁", "x₂", "x₃"]) == "PASS")
+check("versions, pages and quarters are left alone", labels(["v1", "v2", "v3", "p1", "p2", "p3", "Q1", "Q2", "Q3"]) == "PASS")
+
+s = dk.add_slide(dk.blank_deck()); tb = dk.equation_native(s, 1, 1, 4, .5, r"\lambda_i", size=20)
+check("a script is not shrunk a second time", {r.font.size.pt for r in tb.text_frame.paragraphs[0].runs} == {20.0})
+check("the notes target is stated in the deck's language", "characters" in ctt.notes_target(20, 15, True)
+      and "words" in ctt.notes_target(20, 15, False))
 
 # ── a directional wipe ───────────────────────────────────────────────────────────────────────────
 s = dk.add_slide(dk.blank_deck()); bd = anim.Build(s)

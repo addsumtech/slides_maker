@@ -67,6 +67,8 @@ def xml_findings(pptx_path):
                 if not isinstance(el.tag, str):
                     continue
                 tag = _local(el.tag)
+                if tag == "srgbClr" and not re.fullmatch(r"[0-9A-Fa-f]{6}", el.get("val") or ""):
+                    add("colour {!r} is not RRGGBB".format(el.get("val")))
                 for att, val in el.attrib.items():
                     if not re.fullmatch(r"-?\d+", val or ""):
                         continue

@@ -199,6 +199,15 @@ def notes_by_slide(pptx):
     return out
 
 
+def notes_target(minutes, slides, cjk):
+    """What notes that fill the slot come to: 'about 3000-3900 characters, ~210 a slide'. 85% of the slot, so the
+    talk leaves room for a pause; a slot that includes discussion should be recorded without it."""
+    lo, hi = (CJK_CPM if cjk else LATIN_WPM)
+    a, b = lo * minutes * 0.85, hi * minutes * 0.85
+    return "about %d-%d %s in all, ~%d a slide" % (round(a, -2), round(b, -2), "characters" if cjk else "words",
+                                                   round((a + b) / 2 / max(1, slides), -1))
+
+
 def check(pptx, minutes, *, waive=None):
     """(findings, facts). findings = [(severity, code, message)] — 'block' | 'note'."""
     if not minutes:
@@ -262,9 +271,11 @@ def check(pptx, minutes, *, waive=None):
                          % band))
     if hi < minutes * THIN_SHARE:
         findings.append(("note", "UNDER THE SLOT",
-                         "%s — under %d%% of the slot even at the slow end. Either there is more to "
-                         "say than the notes carry, or the slot can be given back."
-                         % (band, int(THIN_SHARE * 100))))
+                         "%s — under %d%% of the slot even at the slow end. Notes that fill it run %s: say how "
+                         "to read the figure, why the step matters, what the result does not show — or tell the "
+                         "user the talk is shorter than its slot."
+                         % (band, int(THIN_SHARE * 100),
+                            notes_target(minutes, len(per), sum(p["cjk"] for p in per) > sum(p["words"] for p in per)))))
 
     # one slide that eats the talk: the classic is a methods slide with a page of notes under it
     slide_cap = max(1.5, minutes * 0.25)

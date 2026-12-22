@@ -511,6 +511,18 @@ def _slide_no(v) -> int:
     return v if isinstance(v, int) and not isinstance(v, bool) else 0
 
 
+def _same_figure(a: str, b: str) -> bool:
+    """One figure written two ways — "1,000 units" / "1000 units", "673 km" / "673", "28.40" / "28.4" — is not a conflict.
+    The words must match, or one side is the bare number and the other only adds a unit; a sign or a "not" is a difference."""
+    a, b = (re.sub(r"(?<=\d),(?=\d{3})", "", t).lower().strip() for t in (a, b))
+    num = lambda t: [float(x) for x in re.findall(r"\d+(?:\.\d+)?", t)]
+    rest = lambda t: re.sub(r"\d+(?:\.\d+)?|\s", "", t)
+    if not num(a) or num(a) != num(b):
+        return False
+    short, long = sorted((a, b), key=lambda t: len(rest(t)))
+    return rest(a) == rest(b) or (not rest(short) and re.fullmatch(r"[\d.]+\s*[^\W\d_]{1,4}", long) is not None)
+
+
 def thread(deck, by_n, total) -> list[dict]:
     """The two failures that live BETWEEN pages: a page the thread does not need, and one fact told two ways.
 
@@ -534,7 +546,7 @@ def thread(deck, by_n, total) -> list[dict]:
         a, b = _slide_no(c.get("a")), _slide_no(c.get("b"))
         qa, qb = str(c.get("a_quote") or "").strip(), str(c.get("b_quote") or "").strip()
         flat = lambda t: re.sub(r"\s", "", t).lower()
-        if not (qa and qb) or a == b or flat(qa) == flat(qb):
+        if not (qa and qb) or a == b or flat(qa) == flat(qb) or _same_figure(qa, qb):
             continue
         key = tuple(sorted(((a, flat(qa)), (b, flat(qb)))))
         if key in seen:
@@ -1306,6 +1318,7 @@ def _selftest() -> int:
     for label, kw, want in (
             ("nothing reported", {}, []),
             ("a quoted conflict", {"conflicts": [metro]}, [(3, "READ_CONFLICT", "ask")]),
+            ("one figure written two ways", {"conflicts": [{"a": 2, "a_quote": "673 公里", "b": 3, "b_quote": "673"}]}, []),
             ("the same conflict twice", {"conflicts": [metro, {"a": 3, "a_quote": "600+ 公里", "b": 2,
                                                               "b_quote": "约673公里"}]}, [(3, "READ_CONFLICT", "ask")]),
             ("a quote not on the page", {"conflicts": [dict(metro, a_quote="约 700 公里")]}, [(3, "READ_CONFLICT", "note")]),

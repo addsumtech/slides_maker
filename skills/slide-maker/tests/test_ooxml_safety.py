@@ -93,6 +93,20 @@ def arc(s):
 p, _ = deck(arc)
 check(ox.xml_findings(str(p)) == [], "a counter-clockwise arc (negative swAng, a signed type) is valid: {}".format(
     ox.xml_findings(str(p))))
+# 4c. a colour that is not RRGGBB makes PowerPoint offer to repair the file (2026-12-22: a table's rules written as
+#     "(21, 49, 33)" from an (r, g, b) tuple — every render and every gate had passed)
+def bad_colour(s):
+    b = dk.box(s, 1, 1, 2, 2, fill="FFFFFF")
+    b._element.spPr.find(qn("a:solidFill"))[0].set("val", "(21, 49, 33)")
+p, _ = deck(bad_colour)
+check(any("(21, 49, 33)" in m for _n, m in ox.xml_findings(str(p))), "a colour written as a tuple is a finding")
+for how, c in (("a tuple", (21, 49, 33)), ("'#RRGGBB'", "#153121"), ("'RRGGBB'", "153121")):
+    def tab(s):
+        dk.table(s, 1, 1, 6, [["a", "b"], ["1", "2"]], head_c=c, body_c=c, rule_c=c)
+    p, prs = deck(tab)
+    vals = {e.get("val") for e in prs.slides[0]._element.iter(qn("a:srgbClr"))}
+    check(ox.xml_findings(str(p)) == [] and "153121" in vals and all(len(v) == 6 for v in vals),
+          "table() takes its colours as {}: {}".format(how, sorted(vals)))
 # 5. lint_deck runs it: the negative angle counts as a hard finding
 p, _ = deck(lambda s: shadow(dk.box(s, 1, 1, 2, 2, fill="FFFFFF"), -5400000))
 buf = io.StringIO()
