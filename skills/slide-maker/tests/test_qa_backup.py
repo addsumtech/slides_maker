@@ -186,6 +186,23 @@ ck([f for f in finds if f[0] == "block"] == [] and any(c == "NO WAY BACK" for _s
    "a backup you can reach and cannot LEAVE is a NOTE, not a block — the room watches you arrow "
    "backwards, which is bad and is not a broken deck", finds)
 
+# A self-link cannot take the speaker to or from a backup slide.
+loop_prs, loop_slides = blank(3)
+loop_qa = [{"question": "What changed?", "slide": 3}]
+dk.link(dk.box(loop_slides[2], 1, 2, 1, 0.4), loop_slides[2])
+finds, facts = cqb.check(saved(loop_prs, "self-only.pptx"), loop_qa)
+ck(facts["unreachable"] == [3] and any(s == "block" for s, _, _ in finds),
+   "a backup linking only to itself has no incoming jump from another slide", finds)
+
+dk.link(dk.box(loop_slides[0], 1, 2, 1, 0.4), loop_slides[2])
+finds, facts = cqb.check(saved(loop_prs, "self-return.pptx"), loop_qa)
+ck(facts["no_way_back"] == [3] and [(s, c) for s, c, _ in finds] == [("note", "NO WAY BACK")],
+   "a reachable backup with only a self-link still needs a way back", finds)
+
+dk.back_link(loop_slides[2], loop_slides[0])
+finds, _ = cqb.check(saved(loop_prs, "self-and-return.pptx"), loop_qa)
+ck(finds == [], "a self-link alongside a real round trip is harmless", finds)
+
 print("\n— what it refuses to answer, and what a waiver does")
 for arg in (None, []):
     try:
