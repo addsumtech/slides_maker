@@ -52,6 +52,18 @@ def rotate(points, cx, cy, rot):
             for (x, y) in points]
 
 
+# bodyPr vert: how far the lines turn from horizontal (clockwise). eaVert/vert: down the box, columns right to left;
+# vert270: up the box. The stacked word-art and Mongolian forms are read as eaVert (their column order differs).
+TEXT_TURN = {"vert": 90.0, "eaVert": 90.0, "wordArtVert": 90.0, "wordArtVertRtl": 90.0, "mongolianVert": 90.0,
+             "vert270": 270.0}
+
+
+def text_turn(vert):
+    """The turn of text set with this `bodyPr vert` value (None = horizontal). Vertical text is laid out exactly as
+    horizontal text in a frame as long as the box is tall, turned by this much about the box's centre."""
+    return TEXT_TURN.get(vert, 0.0)
+
+
 def rect_poly(l, t, w, h):
     """The four corners of an axis-aligned rect: TL, TR, BR, BL."""
     return [(l, t), (l + w, t), (l + w, t + h), (l, t + h)]

@@ -1495,6 +1495,13 @@ jobs:
           grep -qE "\\] ok$" /tmp/rotgeom.log || {
             echo "::error::test_rotated_geometry did not run to completion"; exit 1; }
 
+      - name: Vertical text is measured down its column (build-time ruler)
+        run: |
+          set -o pipefail
+          python tests/test_vertical_text_ink.py | tee /tmp/vertink.log
+          grep -qE "\\] ok$" /tmp/vertink.log || {
+            echo "::error::test_vertical_text_ink did not run to completion"; exit 1; }
+
       - name: picture() masks, rotates and aims its crop (and the render clips)
         run: |
           set -o pipefail

@@ -12620,17 +12620,23 @@ def _ink_rect(sh, bb):
     length in inches — NOT the bare rect: `r[0]` is the ink rectangle, and indexing `r[2]` for a
     width silently reads the metadata tuple instead. Returns None if there's no measurable text.
     The ink box can be SHORTER/NARROWER than the frame (the common case) or, when text overflows,
-    TALLER than it."""
+    TALLER than it.
+    VERTICAL text (`bodyPr vert`) is measured as horizontal text in the turned frame, then turned into place."""
     try:
         tf = sh.text_frame
     except Exception:
         return None
+    turn = rotgeom.text_turn(tf._txBody.bodyPr.get("vert"))
     def _m(attr, d):
         try:
             v = getattr(tf, attr); return v/914400.0 if v is not None else d
         except Exception:
             return d
     ml, mr, mt, mb = _m("margin_left",0.1), _m("margin_right",0.1), _m("margin_top",0.05), _m("margin_bottom",0.05)
+    if turn:
+        page = bb
+        bb = (bb[0] + (bb[2] - bb[3]) / 2.0, bb[1] + (bb[3] - bb[2]) / 2.0, bb[3], bb[2])
+        ml, mt, mr, mb = (mt, mr, mb, ml) if turn == 90.0 else (mb, ml, mt, mr)
     inner_w = max(0.1, bb[2]-ml-mr); inner_h = max(0.05, bb[3]-mt-mb)
     wrap = tf.word_wrap if tf.word_wrap is not None else True
     lines_total, ink_w, max_sz = 0, 0.0, 0.0
@@ -12736,6 +12742,10 @@ def _ink_rect(sh, bb):
     slack = (0.9 * line_h) if subbed else 0.0
     if mixed_hint:
         _MIXED_HINTS[id(sh)] = mixed_hint
+    if turn:
+        ix, iy, ink_w, ink_h = rotgeom.bbox(rotgeom.rotate(rotgeom.rect_poly(ix, iy, ink_w, ink_h),
+                                                           page[0] + page[2] / 2.0, page[1] + page[3] / 2.0, turn))
+        inner_w, inner_h = inner_h, inner_w               # page axes, like the ink
     return (ix, iy, ink_w, ink_h), (inner_w, inner_h), (max_sz, lines_total, wrap, slack)
 
 def _has_fill(sh):

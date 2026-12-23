@@ -1886,16 +1886,10 @@ def _card_body(sh, regions, fill, line, fw, fh):
         return True
 
 
-# bodyPr vert: how far the lines turn from horizontal (clockwise). eaVert/vert: down the box, columns right to left;
-# vert270: up the box. The stacked word-art and Mongolian forms are read as eaVert (their column order differs).
-_VERT_TURN = {"vert": 90.0, "eaVert": 90.0, "wordArtVert": 90.0, "wordArtVertRtl": 90.0, "mongolianVert": 90.0,
-              "vert270": 270.0}
-
-
 def _vert_turn(sh):
     try:
         bp = sh._element.find(".//" + qn("a:bodyPr"))
-        return _VERT_TURN.get(bp.get("vert") if bp is not None else None, 0.0)
+        return rotgeom.text_turn(bp.get("vert") if bp is not None else None)
     except Exception:
         return 0.0
 
