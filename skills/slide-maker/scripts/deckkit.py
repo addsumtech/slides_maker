@@ -12741,9 +12741,14 @@ def _ink_rect(sh, bb):
             mixed_hint = (max(_sizes), min(_sizes), nat_true, inner_w)
         nat = _natural_width_in(runs, sz, fn)
         # the gaps BETWEEN the letters are ink-to-ink length (the one after the last letter is not); the wrap sees them
-        # as a line that much narrower
-        spread = max(0.1, (nat + track - last) / nat) if track and nat else 1.0
-        nat *= spread
+        # as a line that much narrower. The share is taken of the length _measure_lines wraps by, a full-width character
+        # one em: where the machine lacks the East-Asian face, `nat` reads one as the stand-in's 0.6 em blank box
+        spread = 1.0
+        if track and nat:
+            wide = [ch for t, _b in runs for ch in t if _is_wide(ord(ch)) or _is_hangul(ord(ch))]
+            em = nat + len(wide) * sz / 72.0 - (_natural_width_in([("".join(wide), False)], sz, fn) if wide else 0.0)
+            spread = max(0.1, (em + track - last) / em)
+            nat = max(0.0, nat + track - last)
         if wrap:
             nl = _measure_lines(runs, sz, inner_w / spread, font=fn)
             ink_w = max(ink_w, inner_w if nl > 1 else nat)

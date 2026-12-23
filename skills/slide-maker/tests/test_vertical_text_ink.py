@@ -114,6 +114,22 @@ def main():
         check("%s: a line that fits untracked and not tracked is measured as two" % (vert or "horizontal"),
               (tracked(vert, words, 0, small)[2][1], tracked(vert, words, 3, small)[2][1]) == (1, 2), (tracked(vert, words, 0, small)[2], tracked(vert, words, 3, small)[2]))
 
+    # ... and on a machine without the East-Asian face: Pillow then reads the words in a stand-in whose blank box is about
+    # 0.6 em wide, and a tracked column that fits read as two (ink's cover, CI on Linux, 2026-12-23)
+    real, held = dk._font_faces, dict(dk._PIL_FONT_CACHE)
+    stand_in = real("DejaVu Sans", False)
+    try:
+        dk._font_faces = lambda name, bold=False: stand_in
+        dk._PIL_FONT_CACHE.clear()
+        long_enough = (len(ZH) * 24 + (len(ZH) - 1) * 3) / 72.0 + .02
+        for vert, box in ((None, (1.0, 1.0, long_enough + .14, 1.6)), ("eaVert", (3.0, 1.0, 1.6, long_enough + .06))):
+            got = tracked(vert, ZH, 3, box)[2][1]
+            check("%s: a tracked line that fits is one line, whatever face the machine lacks" % (vert or "horizontal"), got == 1, got)
+    finally:
+        dk._font_faces = real
+        dk._PIL_FONT_CACHE.clear()
+        dk._PIL_FONT_CACHE.update(held)
+
     for y0, y1, want in ((2.45, 3.4, False), (1.2, 2.2, True)):
         prs, s = _slide()
         _put(s, 3.0, 1.0, .6, 1.7, ZH, 24, vert="eaVert")
