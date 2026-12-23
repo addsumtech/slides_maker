@@ -97,6 +97,23 @@ def main():
     check("the inner size a caller compares the ink with is in page axes (width, height)",
           abs(r[1][0] - (.6 - .14)) < 1e-3 and abs(r[1][1] - (2.4 - .06)) < 1e-3, r[1])
 
+    # letter spacing (rPr spc) is part of the length: a column tracked by 12% read 0.31in short, and ink's own column rule
+    # "ran past its text" (the full suite, 2026-12-23); a tracked horizontal line had always been read short
+    def tracked(vert, words, pts, box, **kw):
+        _p, s = _slide()
+        return _ink(dk._set_spc(_put(s, *box, words, 24, vert=vert, **kw), pts))
+    for vert, box, ax in ((None, (1.0, 1.0, 6.0, .6), 2), ("eaVert", (3.0, 1.0, .6, 6.0), 3), ("vert270", (3.0, 1.0, .6, 6.0), 3)):
+        for words in (ZH, "Red Cliff 1082"):
+            plain = tracked(vert, words, 0, box)[0][ax]
+            for pts in (3, -1):
+                got, want = tracked(vert, words, pts, box)[0][ax], plain + (len(words) - 1) * pts / 72.0
+                check("%s, %r tracked by %+dpt: the gaps between the letters count" % (vert or "horizontal", words, pts), abs(got - want) < 2e-3, (got, want))
+        x, y, w, h = box
+        fits = plain + .30
+        small = (x, y, fits, 1.6) if vert is None else (x, y, 1.6, fits)
+        check("%s: a line that fits untracked and not tracked is measured as two" % (vert or "horizontal"),
+              (tracked(vert, words, 0, small)[2][1], tracked(vert, words, 3, small)[2][1]) == (1, 2), (tracked(vert, words, 0, small)[2], tracked(vert, words, 3, small)[2]))
+
     for y0, y1, want in ((2.45, 3.4, False), (1.2, 2.2, True)):
         prs, s = _slide()
         _put(s, 3.0, 1.0, .6, 1.7, ZH, 24, vert="eaVert")

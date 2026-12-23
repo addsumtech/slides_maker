@@ -26,6 +26,7 @@ section is a distilled summary — the full notes live on the
 - Sub/superscripts in `equation_native()` and `eq_par()` are no longer shrunk twice; a numbered set typed flat (x1, x2, x3) is named.
 - `slide_transition()` writes its length the way PowerPoint saves it (a 2010 extension beside a plain fallback); the bare form failed a
   schema check. A second transition on one slide is refused, and the lint's file-structure check reads the wrapped form.
+- The build-time ruler counts letter spacing: a tracked line or vertical column was measured short of the ink it draws.
 - **PowerPoint asked to repair a deck**: `table()` given its rule colour as an (r, g, b) tuple or "#RRGGBB" wrote that text into the file.
   It is converted now, and the lint fails any deck holding a colour that is not RRGGBB.
 - **Visual languages: figure pages.** Every language draws a chart, a table, a process or a titled page for your own drawing in its own

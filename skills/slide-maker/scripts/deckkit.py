@@ -12648,10 +12648,13 @@ def _ink_rect(sh, bb):
     for p in tf.paragraphs:
         runs, sz, fn = [], 0.0, None
         per_run = []                                    # (text, bold, size, font) — see below
+        track = last = 0.0                              # letter spacing (rPr spc), inches over the whole paragraph
         for r in p.runs:
             t = r.text or ""
             if not t: continue
             runs.append((t, bool(r.font.bold)))
+            last = int(getattr(r._r.rPr, "attrib", {}).get("spc", 0)) / 7200.0
+            track += len(t) * last
             _rsz = None
             try:
                 if r.font.size is not None:
@@ -12705,8 +12708,12 @@ def _ink_rect(sh, bb):
         if len(set(_sizes)) > 1 and nat_true <= inner_w:
             mixed_hint = (max(_sizes), min(_sizes), nat_true, inner_w)
         nat = _natural_width_in(runs, sz, fn)
+        # the gaps BETWEEN the letters are ink-to-ink length (the one after the last letter is not); the wrap sees them
+        # as a line that much narrower
+        spread = max(0.1, (nat + track - last) / nat) if track and nat else 1.0
+        nat *= spread
         if wrap:
-            nl = _measure_lines(runs, sz, inner_w, font=fn)
+            nl = _measure_lines(runs, sz, inner_w / spread, font=fn)
             ink_w = max(ink_w, inner_w if nl > 1 else nat)
         else:
             nl = 1
