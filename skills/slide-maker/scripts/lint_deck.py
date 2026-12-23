@@ -446,7 +446,7 @@ def _boxes(slide, sw, sh, slide_no=None, record=True):
             _fl, _ft, _fw, _fh = _cx - _fh / 2.0, _cy - _fw / 2.0, _fh, _fw
             _rot = rotgeom.norm(_rot + _vt)
         paras, size, align, anchor, mathfont = [], 0.0, None, None, None
-        pspace = []                                      # (space_before, space_after) pt, one per kept paragraph
+        pspace, blank = [], []                           # (space_before, space_after) pt, one per kept paragraph; blank lines met since
         lsp = None                                       # largest explicit line-spacing MULTIPLE in the box
         _face, _bold = None, False
         if s.has_text_frame:
@@ -467,7 +467,13 @@ def _boxes(slide, sw, sh, slide_no=None, record=True):
                             _faces.get((r.font.name, bool(r.font.bold)), 0) + len(r.text)
                     if mathfont is None and r.font.name in MATH_FONTS:
                         mathfont = r.font.name           # an equation_native run in a math font
+                if not pr and paras:                     # a line left blank takes its room once more words follow it
+                    _end = p._p.find(qn("a:endParaRPr"))
+                    blank.append([("", int((None if _end is None else _end.get("sz")) or size * 100) / 100.0)])
                 if pr:
+                    paras += blank
+                    pspace += [(0.0, 0.0)] * len(blank)
+                    blank = []
                     paras.append(pr)
                     _ls = p.line_spacing
                     if isinstance(_ls, float):           # a multiple (1.15); a Length (exact pt) is left alone
@@ -1152,8 +1158,10 @@ def _glyph_bands(im, s, sw, sh):
     # Paragraph SPACING moves every later line down: equal bands over the ink rect then fall into the gaps, and a
     # healthy spaced list read "line 2 of 5 renders as a flat field" (a docs-only run's agenda, 2026-10-04). With
     # spacing recorded, place each line where it is: paragraph by paragraph, the same pitch the ink rect uses.
+    # A BLANK line is empty on purpose: it takes its room and is not asked for glyphs.
     ps = s.get("pspace") or []
-    if not s.get("rot") and ps and len(ps) == len(s.get("paras") or []) and any(b_ or a_ for b_, a_ in ps):
+    empty = [not "".join(t for t, _sz in pr).strip() for pr in s.get("paras") or []]
+    if not s.get("rot") and ps and len(ps) == len(empty) and (any(empty) or any(b_ or a_ for b_, a_ in ps)):
         f = _frame(s)
         pitch = _pitch(f)
         rows, y = [], 0.0
@@ -1161,7 +1169,8 @@ def _glyph_bands(im, s, sw, sh):
             if i:
                 y += ps[i][0] / 72.0
             for _ in range(max(1, _est_lines([pr], f["w"], f.get("font"), f.get("bold", False)))):
-                rows.append((y, y + pitch))
+                if not empty[i]:
+                    rows.append((y, y + pitch))
                 y += pitch
             if i < len(s["paras"]) - 1:
                 y += ps[i][1] / 72.0

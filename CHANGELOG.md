@@ -27,6 +27,7 @@ section is a distilled summary — the full notes live on the
 - `slide_transition()` writes its length the way PowerPoint saves it (a 2010 extension beside a plain fallback); the bare form failed a
   schema check. A second transition on one slide is refused, and the lint's file-structure check reads the wrapped form.
 - The build-time ruler counts letter spacing: a tracked line or vertical column was measured short of the ink it draws.
+- A blank line inside a text box is no longer reported as TEXT NOT VISIBLE, and a covered line below one is still caught.
 - **PowerPoint asked to repair a deck**: `table()` given its rule colour as an (r, g, b) tuple or "#RRGGBB" wrote that text into the file.
   It is converted now, and the lint fails any deck holding a colour that is not RRGGBB.
 - **Visual languages: figure pages.** Every language draws a chart, a table, a process or a titled page for your own drawing in its own

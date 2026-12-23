@@ -56,6 +56,20 @@ for tone in (45, 165):
     s = dk.add_slide(prs)
     dk.picture(s, str(p_), 0, 0, 13.333, 7.5, alt="a photograph")
     dk.text(s, 0.6, 5.6, 9, 1.0, [[("成都平原上的天府之国", 48, dk.WHITE, True, False)]])
+# s7: a blank line between two lines is empty on purpose, whether it holds an empty run or no run at all; s8: with the
+# line UNDER the blank one covered, the check still speaks (a receipt's column read "line 2 of 5", 2026-12-23)
+def spaced(s):
+    a = dk.text(s, 1, 1, 6, 3, [[(t, 18, dk.DEEP, True, False)] for t in ("THE WORK ITSELF", "", "rockets,", "spacecraft,")], space_after=0)
+    b = dk.text(s, 1, 4, 6, 3, [[(t, 18, dk.DEEP, True, False)] for t in ("SITES AND STAFF", "", "buildings,", "tracking")], space_after=0)
+    p_ = b.text_frame.paragraphs[1]._p
+    for r_ in p_.findall(dk.qn("a:r")):
+        p_.remove(r_)
+s = dk.add_slide(prs)
+spaced(s)
+s = dk.add_slide(prs)
+spaced(s)
+for y in (1.63, 4.63):
+    dk.box(s, 0.9, y, 6.2, 0.30, fill="FFFFFF")
 deck = td / "deck.pptx"
 prs.save(str(deck))
 subprocess.run([sys.executable, str(ROOT / "scripts" / "render_deck.py"), str(deck), str(td / "render")], capture_output=True, text=True)
@@ -70,6 +84,8 @@ check(on(2, "TEXT NOT VISIBLE"), "a box over line 2 of a spaced list is still ca
 check(not on(3, "TEXT-ON-IMAGE CONTRAST") and not on(3, "TEXT ON IMAGE"), "a highlighted run is judged on its highlight, not the photo: {}".format(on(3, "IMAGE")))
 check(not on(5, "IMAGE"), "a white title on a dark photo is not a contrast problem: {}".format(on(5, "IMAGE")))
 check(on(6, "IMAGE"), "a white title on a pale photo still is")
+check(not on(7, "TEXT NOT VISIBLE"), "a blank line is not a hidden line: {}".format(on(7, "TEXT NOT VISIBLE")))
+check(len(on(8, "TEXT NOT VISIBLE")) == 2, "a covered line under a blank one is still caught, in both boxes: {}".format(on(8, "TEXT NOT VISIBLE")))
 check(len(on(4, "TEXT COLLISION")) == 1, "a crossing pair of rotated labels is reported once: {}".format(on(4, "TEXT COLLISION")))
 
 print("\n".join("FAIL " + f for f in fails) if fails else "", end="")
