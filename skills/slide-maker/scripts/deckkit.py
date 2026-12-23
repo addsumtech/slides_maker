@@ -8438,6 +8438,7 @@ def open_template(path):
     save = prs.save
 
     def _save(file):
+        _deck_marks(prs)
         _deck_lang(prs)
         _deck_rtl(prs)
         return save(file)
@@ -8497,6 +8498,7 @@ def blank_deck(w_in=10.0, h_in=5.625):
         _deck_titles(prs)
         _deck_glue(prs)
         _deck_theme(prs)
+        _deck_marks(prs)
         _deck_lang(prs)
         _deck_rtl(prs)
         return save(file)
@@ -8715,6 +8717,34 @@ def _deck_lang(prs):
                 if e.get("lang") == "en-US":
                     e.set("lang", lang)
     return lang
+
+
+_LATIN_RUN = re.compile("[\u0000-\u052f\u1e00-\u205e\u20ac\u2122\u2212\u221e\u2248\u2260\u2264\u2265]*")   # letters, digits, and the marks Latin faces draw
+
+
+def _deck_marks(prs):
+    """At save, words with a mark in them (° “ ” … — ± ×) and no East-Asian text beside them name their own face in the
+    East-Asian slot, so PowerPoint sets them as they were measured.
+
+    PowerPoint may take such marks from that slot's face, where each is a full em wide (° is 0.40 em in Arial, 1.0 in
+    Hiragino Sans GB): seven rows of "15 to 25 °F (−9 to −4 °C)" broke in two and pushed a table over the foot line of
+    its page, while LibreOffice and the kit's own measure had them on one line (2026-12-23). Left as they were: runs
+    with East-Asian text, or in one paragraph with it when the deck is East Asian; a symbol a Latin face may lack
+    (★ ①); and runs with no such mark, so that Chinese typed into them later still finds its face."""
+    texts = " ".join(t.text or "" for sl in prs.slides for t in sl.shapes._spTree.iter(qn("a:t")))
+    words = re.findall(r"[^\W\d_]+", "".join(" " if _has_cjk(c) else c for c in texts))
+    east = (LANG or "")[:2] in ("zh", "ja", "ko") or sum(map(_has_cjk, texts)) / 2 >= len(words)
+    for sl in prs.slides:
+        for p in sl.shapes._spTree.iter(qn("a:p")):
+            runs = p.findall(qn("a:r")) + p.findall(qn("a:fld"))
+            whole = "".join(r.findtext(qn("a:t")) or "" for r in runs)
+            if east and (_has_cjk(whole) or not re.search(r"[^\W_]", whole)):
+                continue
+            for r in runs:
+                t, pr = r.findtext(qn("a:t")) or "", r.find(qn("a:rPr"))
+                ea, lat = (pr.find(qn("a:ea")), pr.find(qn("a:latin"))) if pr is not None else (None, None)
+                if ea is not None and lat is not None and not t.isascii() and _LATIN_RUN.fullmatch(t):
+                    ea.set("typeface", lat.get("typeface"))
 
 
 _STOCK_SLD = (9144000, 6858000)       # python-pptx's built-in master: 4:3, 10 x 7.5 in
@@ -9868,11 +9898,11 @@ REPEAT_TAG = "deckkit-repeat"
 
 def a11y_title(slide, text, *, ea=None):
     """Give `slide` a title for screen readers and the outline — a TITLE placeholder FIRST in reading order, placed
-    wholly ABOVE the canvas so nothing is drawn. For a statement page, or a page whose visible title is set below a
-    kicker or low on the page (lint_deck's NO SLIDE TITLE / READING ORDER read only a TITLE placeholder, or the first
-    large text in the top 28%). Returns the shape. Refuses empty text, and a slide that already has a title placeholder
-    (put the text in that one). `ea`: the East-Asian face for CJK text (a visual language passes its own); default
-    EAFONT as set_font applies it, else the script's face for this platform.
+    wholly ABOVE the canvas and set in no ink, so nothing is drawn, on the slide or beside it. For a statement page,
+    or a page whose visible title is set below a kicker or low on the page (lint_deck's NO SLIDE TITLE / READING ORDER
+    read only a TITLE placeholder, or the first large text in the top 28%). Returns the shape. Refuses empty text, and
+    a slide that already has a title placeholder (put the text in that one). `ea`: the East-Asian face for CJK text (a
+    visual language passes its own); default EAFONT as set_font applies it, else the script's face for this platform.
 
     The docs called an off-canvas title "the sanctioned trick for statement slides" and nothing made one: a docs-only
     agent's plain text box above the canvas tripped OFF_CANVAS and DUPLICATE_TEXT and blocked the build (2026-10-04).
@@ -9920,6 +9950,8 @@ def a11y_title(slide, text, *, ea=None):
                     scr = script_of(t) or "han"
                     plat = "mac" if _sys_rg.platform == "darwin" else ("win" if _sys_rg.platform.startswith("win") else "linux")
                     _apply_ea(r, EA_LINUX[scr] if plat == "linux" else EA_FACES[scr]["sans"][plat])
+                r.font.fill.background()                 # no ink, no spelling marks: the editing window shows what lies
+                r._r.rPr.set("noProof", "1")             # beside the slide, and the title read there as stray text
             return sh
     raise RuntimeError("a11y_title(): the title shape was not found after inserting it")
 

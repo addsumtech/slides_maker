@@ -174,6 +174,36 @@ dk.bullet(s, 0.8, 1.0, 6.0, [("Lead", " the rest of the line")])
 m2, t2 = list(s.shapes)
 check(abs(m2.left - 914400 * 0.8) < 10 and t2.left > m2.left, "a left-to-right bullet keeps its marker on the left")
 
+
+# 11. words with a mark in them (° “ ” —) and no East-Asian text beside them name their own face in the East-Asian slot too: PowerPoint may set
+# ° “ ” — in that slot's face, where they are a full em wide; seven rows of temperatures broke in two and pushed a table
+# over the foot of its page (2026-12-23)
+def ea_of(path, words):
+    x = zipfile.ZipFile(str(path)).read("ppt/slides/slide1.xml").decode("utf-8")
+    m = [r for r in re.findall(r"<a:r>.*?</a:r>", x, re.S) if words in r]
+    assert m, words
+    return re.search(r'<a:ea typeface="([^"]+)"', m[0]).group(1), re.search(r'<a:latin typeface="([^"]+)"', m[0]).group(1)
+
+
+TEMP, QUOTE = "15 to 25 °F (−9 to −4 °C)", "He called it “the best” — of all of them, and we agree with him on that"
+ZH, EA_ = "营收同比增长百分之四十，新客户贡献过半，下一步要做两项决定并确认预算", "Hiragino Sans GB"
+en = deck([TEMP, QUOTE, "Our Tokyo office, 東京オフィス", "Three stars ★ in the guide"], ea=EA_)
+dk.table(en.slides[0], 0.8, 5.0, 8, [["Day", "Cold"], ["Monday", "5 to 20 °F"]], col_w=[2, 3])
+p = td / "marks.pptx"; en.save(str(p))
+for w in (TEMP, QUOTE, "5 to 20 °F"):
+    e_, l_ = ea_of(p, w)
+    check(e_ == l_, "Latin run {!r} keeps its own face in the East-Asian slot: {} / {}".format(w[:20], e_, l_))
+check(ea_of(p, "東京")[0] == EA_, "a run with East-Asian text keeps the East-Asian face")
+check(ea_of(p, "★")[0] == EA_, "a symbol the Latin face may lack keeps the East-Asian face")
+check(ea_of(p, "Monday")[0] == EA_, "a run without such a mark is left as it was: Chinese typed into it later finds its face")
+zh = deck([ZH, ZH, TEMP, "Q3 2025", "——"], ea=EA_)
+dk.text(zh.slides[0], 0.8, 5.6, 11, 0.8, [[("他说的", 18, INK, False, False), ("“GDP” 25 °C", 18, INK, True, False), ("很重要", 18, INK, False, False)]])
+p = td / "marks-zh.pptx"; zh.save(str(p))
+e_, l_ = ea_of(p, TEMP)
+check(e_ == l_, "in a Chinese deck, a paragraph of Latin words and figures is set as it was measured: {} / {}".format(e_, l_))
+check(ea_of(p, "GDP")[0] == EA_, "marks inside a Chinese sentence keep the Chinese face")
+check(ea_of(p, "——")[0] == EA_ and ea_of(p, "Q3 2025")[0] == EA_, "a Chinese dash on its own, and plain figures, are left as they were")
+
 print("\n".join("FAIL " + f for f in fails) if fails else "", end="")
 print("[test_deck_language] {}".format("FAILED: {} problem(s)".format(len(fails)) if fails else "ok"))
 sys.exit(1 if fails else 0)

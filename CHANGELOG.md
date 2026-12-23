@@ -15,6 +15,11 @@ section is a distilled summary — the full notes live on the
 - **Editable by default**: a from-scratch deck saves a page's title as a real title placeholder (outline view works) when one line is
   clearly the largest wording on the page, and a straight arrow's end that meets a box at a side's midpoint is attached to that box.
   A data table drawn from loose text boxes is named in the lint.
+- **Nothing beside the slide**: the off-slide title that `a11y_title()` writes for screen readers and the outline is set in no ink. It
+  showed above the slide in PowerPoint's editing window, where it read as text that had slipped off the page.
+- **Marks keep their width**: words with ° “ ” … — in them and no Chinese, Japanese or Korean beside them name their own face in the
+  East-Asian slot at save. PowerPoint could take these marks from the Chinese face there, a full em wide, so a line that fitted broke
+  in two (a table grew over the foot line of its page).
 - **Between the pages**: the blind reader also reports where the thread broke and one fact told two ways; a conflict quoted from both
   pages must be fixed or answered.
 - **Interior pages**: the art director's brief asks what the eye must land on before choosing a form. Three or more pages of equal icon

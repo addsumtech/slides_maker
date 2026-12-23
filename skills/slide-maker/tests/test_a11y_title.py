@@ -22,6 +22,7 @@ import deckkit as dk
 import lint_deck as ld
 import visual_languages as vl
 from pptx.enum.shapes import PP_PLACEHOLDER
+from pptx.oxml.ns import qn
 
 td = Path(tempfile.mkdtemp())
 
@@ -51,6 +52,18 @@ H = prs.slide_height
 check(sh.top + sh.height <= 0 or sh.left >= prs.slide_width or sh.left + sh.width <= 0 or sh.top >= H,
       "a11y_title sits wholly off the canvas (nothing is drawn): {} {} {} {}".format(sh.left, sh.top, sh.width, sh.height))
 check(sh.text_frame.text == "Bring it broken, take it home working", "a11y_title carries the text")
+
+
+def unseen(shape):
+    """Every run of it is set in no ink and unmarked by the spelling checker: off the page is not out of sight, PowerPoint's
+    editing window shows what lies beside the slide (a reader took the titles that are dates for text that had slipped
+    off the page, 2026-12-23)."""
+    pr = [r._r.rPr for p_ in shape.text_frame.paragraphs for r in p_.runs]
+    return bool(pr) and all(q is not None and q.find(qn("a:noFill")) is not None and q.find(qn("a:solidFill")) is None
+                            and q.get("noProof") == "1" for q in pr)
+
+
+check(unseen(sh), "a11y_title leaves nothing to see beside the slide in the editing window")
 bad = [f for f in dk.lint_layout(prs, verbose=False) if f[2] in ("OFF_CANVAS", "DUPLICATE_TEXT") or f[1] == "CRITICAL"]
 check(not bad, "lint_layout does not flag the declared title (OFF_CANVAS / DUPLICATE_TEXT): {}".format(bad))
 p = td / "t.pptx"
@@ -88,6 +101,8 @@ for name, var in CONTRAST.items():
         L = lint_lines(p)
         held = [l_.strip()[:110] for l_ in L if re.search(r"\]\s+(NO SLIDE TITLE|READING ORDER|DUPLICATE SLIDE TITLES):", l_)]
         check(not held, "{} {}: every kit page has its title, first in order: {}".format(name, g, held[:3]))
+        seen = [i for i, sl in enumerate(prs.slides, 1) for x in sl.shapes if x.name.startswith(dk.A11Y_TITLE_TAG) and not unseen(x)]
+        check(not seen, "{} {}: a declared title shows beside slides {} in the editing window".format(name, g, seen))
         bad = [f for f in dk.lint_layout(prs, verbose=False) if f[2] in ("OFF_CANVAS", "DUPLICATE_TEXT")]
         check(not bad, "{} {}: the declared titles raise no OFF_CANVAS / DUPLICATE_TEXT: {}".format(name, g, bad[:2]))
 
