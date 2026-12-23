@@ -279,17 +279,10 @@ def slide_transition(slide, kind="fade", duration=0.5):
         # nothing anywhere said so. A wrong name must now be louder than a wrong result.
         raise ValueError("slide_transition(kind={!r}): unknown transition. One of: {}."
                          .format(kind, " · ".join(sorted(_TRANSITIONS))))
-    dur_ms = int(duration * 1000)
-    # PowerPoint transition element; p14 timing attr is widely supported
-    xml = (
-        f'<p:transition xmlns:p="{P_NS}" '
-        f'xmlns:p14="http://schemas.microsoft.com/office/powerpoint/2010/main" '
-        f'spd="med" p14:dur="{dur_ms}">{_TRANSITIONS[kind]}</p:transition>'
-    )
-    el = parse_xml(xml)
-    # insert before timing if present, else append
-    timing = slide._element.find(qn("p:timing"))
-    if timing is not None:
-        timing.addprevious(el)
-    else:
-        slide._element.append(el)
+    # The length in ms is a PowerPoint 2010 extension (p14:dur), not part of ECMA-376's CT_SlideTransition: it goes in a
+    # Choice beside a plain Fallback, the form PowerPoint itself saves. Written bare, a schema check fails the page.
+    xml = ('<mc:AlternateContent xmlns:mc="{mc}" xmlns:p="{p}"><mc:Choice xmlns:p14="{p14}" Requires="p14">'
+           '<p:transition spd="med" p14:dur="{ms}">{fx}</p:transition></mc:Choice>'
+           '<mc:Fallback><p:transition spd="med">{fx}</p:transition></mc:Fallback>'
+           '</mc:AlternateContent>').format(mc=_MC_NS, p=P_NS, p14=_P14_NS, ms=int(duration * 1000), fx=_TRANSITIONS[kind])
+    _place_transition(slide, parse_xml(xml))

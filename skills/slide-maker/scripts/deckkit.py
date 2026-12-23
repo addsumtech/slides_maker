@@ -13422,7 +13422,9 @@ def _ooxml_shape_faults(prs):
     ORDER = ["cSld", "clrMapOvr", "transition", "timing", "extLst"]
     ONCE = {"cSld", "clrMapOvr", "transition", "timing", "extLst"}
     for n, slide in enumerate(prs.slides, 1):
-        kids = [e.tag.split("}")[-1] for e in slide._element]
+        # a transition with an extension (its length, Morph) sits in an mc:AlternateContent: same place, same one-per-slide
+        kids = ["transition" if e.tag.endswith("}AlternateContent") and e.find(".//" + qn("p:transition")) is not None
+                else e.tag.split("}")[-1] for e in slide._element]
         seen = {}
         for k in kids:
             seen[k] = seen.get(k, 0) + 1

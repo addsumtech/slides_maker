@@ -139,8 +139,43 @@ def main():
         dk.box(s, 1, 1, 2, 1, fill=dk.DEEP)
     b.apply(effect="appear")
     check("transition + build together keep schema order",
-          kids(s) == ["cSld", "clrMapOvr", "transition", "timing"], kids(s))
+          kids(s) == ["cSld", "clrMapOvr", "AlternateContent", "timing"], kids(s))
     check("...and are silent", "OOXML_SHAPE" not in codes(prs))
+
+    # ---- the transition itself: an extension attribute stands behind the markup-compatibility wrapper ------------
+    # `<p:transition p14:dur="900">` written bare is not in ECMA-376's CT_SlideTransition (a schema check failed all 15
+    # pages of a real deck, 2026-12-23); PowerPoint saves the p14 form in a Choice, beside a plain Fallback.
+    MC, P14 = "http://schemas.openxmlformats.org/markup-compatibility/2006", "http://schemas.microsoft.com/office/powerpoint/2010/main"
+    for kind in ("fade", "cut", "wipe", "push"):
+        prs, s = one()
+        slide_transition(s, kind, 0.9)
+        bare = [e.tag for e in s._element.iter() if any(k.startswith("{%s}" % P14) for k in e.attrib)
+                and not any(a.tag == "{%s}Choice" % MC and a.get("Requires") == "p14" for a in e.iterancestors())]
+        check("%s: no p14 attribute outside a Choice that requires p14" % kind, not bare, bare)
+        both = s._element.findall(".//{%s}Fallback/" % MC) + s._element.findall(".//{%s}Choice/" % MC)
+        check("%s: the fallback and the choice carry the same effect" % kind,
+              len(both) == 2 and len({(e[0].tag, tuple(e[0].attrib.items())) for e in both}) == 1, both)
+        check("%s: the asked length is written" % kind,
+              [e.get("{%s}dur" % P14) for e in both if e.get("{%s}dur" % P14)] == ["900"])
+    prs, s = one()
+    slide_transition(s, "fade")
+    try:
+        slide_transition(s, "push")
+        check("a second transition on one slide is refused", False)
+    except ValueError:
+        check("a second transition on one slide is refused", True)
+    import copy
+    wrap = s._element.find("{%s}AlternateContent" % MC)
+    if wrap is not None:
+        wrap.addnext(copy.deepcopy(wrap))
+    check("two wrapped transitions are reported", "OOXML_SHAPE" in codes(prs), kids(s))
+    prs, s = one()
+    s._element.append(parse_xml("<p:timing %s/>" % nsdecls("p")))
+    slide_transition(s, "fade")
+    wrap = s._element.find("{%s}AlternateContent" % MC)
+    if wrap is not None:
+        s._element.append(wrap)
+    check("a wrapped transition AFTER timing is reported", "OOXML_SHAPE" in codes(prs), kids(s))
 
     prs = dk.blank_deck()
     for i in range(4):
