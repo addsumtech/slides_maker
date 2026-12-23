@@ -80,6 +80,8 @@ dk._state_restore(_SNAP); dk.set_theme(None)
 # for every later example (`points` did: the first baseline hashed 35 examples in ink's palette).
 BASE = json.loads((ROOT / "tests" / "fixtures" / "component_xml_baseline.json").read_text())
 CHANGED_ON_PURPOSE = {           # name -> the listed fix that changed it, and the exact hash it draws now
+    "a11y_title": ("2026-12-23: the off-slide title is set in no ink and is not spell-checked — PowerPoint's editing window "
+                   "showed it above the slide", "a45081b2c5d47b168765a3eae5d5c4b45d6541680739650b29e445237e36bf6b"),
     "agenda": ("2b: the example no longer adds three blank link-target pages (spec §5.6; on poster each one switched "
                "the page field before the agenda was drawn)", "df52779038053f2e1bf355cfde458f37c8ac3c589b6f97a58bc778eb7e2f5f75"),
     "sankey": ("Task 6: each ribbon declares overlap_intent (its end tucks under the node bar on purpose) — names only",
