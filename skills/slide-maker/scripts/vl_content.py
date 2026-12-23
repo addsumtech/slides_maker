@@ -28,12 +28,13 @@ from vl_native import _run_all, ctx, text_of
 
 HEAD = ("kicker", "title", "stat", "takeaway", "source")
 PAGES = {
-    "frame": HEAD + ("side",),
-    "chart": HEAD + ("side", "categories", "series", "kind", "lead", "value_fmt"),
-    "table": HEAD + ("side", "rows", "lead"),
-    "process": HEAD + ("side", "steps", "lead"),
+    "frame": HEAD + ("side", "headline"),
+    "chart": HEAD + ("side", "headline", "categories", "series", "kind", "lead", "value_fmt"),
+    "table": HEAD + ("side", "headline", "rows", "lead"),
+    "process": HEAD + ("side", "headline", "steps", "lead"),
 }
 SIDES = ("right", "left", "below")
+HEADLINES = ("header", "hero", "rail", "none")      # where the title sits: deckkit.headline's kinds, inside the language's page
 
 # the type of a content page, from each language's own faces: a sentence title, not a cover's display line
 for _n in vl.LANGS:
@@ -94,12 +95,72 @@ def line_w(text, size, face, bold=False):
 def head(k, slide, f, x, y, w, max_h):
     """Kicker and title from (x, y); returns the y the body may start at."""
     W, H, s, o = ctx(k)
-    r, d = v2.flow(k, slide, "content", (x, y, w, max_h),
-                   ([("kicker", v2.caps(text_of(f, "kicker")))] if text_of(f, "kicker") else [])
-                   + [("page_title", text_of(f, "title"))],
-                   start={"page_title": vl.TYPE[k.name]["page_title"][0] * s * (1.0, 0.84, 0.84 if o == "land" else 0.70)[vn.alt()]})
+    where, usual = f.get("headline") or "header", vl.TYPE[k.name]["page_title"][0] * s
+    items = [("kicker", v2.caps(text_of(f, "kicker")))] if text_of(f, "kicker") else []
+    size = usual * (1.0, 0.84, 0.84 if o == "land" else 0.70)[vn.alt()]
+    if where == "hero":                                       # the sentence is the picture: one line where a line is still huge
+        line = 90.0 * w / v2.ink_w(k, "page_title", text_of(f, "title"), 100)
+        size, max_h = usual * (2.7, 2.3, 1.9)[vn.alt()], 0.52 * H
+        size = line if 1.9 * usual <= line < size else size
+    if where in ("header", "hero"):
+        items.append(("page_title", text_of(f, "title")))
+    if not items:
+        return y
+    r, d = v2.flow(k, slide, "content", (x, y, w, max_h), items, start={"page_title": size})
+    if where == "hero" and d.sizes["page_title"] < 1.85 * usual:
+        raise vl.VLTextOverflow("{}: a hero headline is a few words, two lines at {:.0f}pt — shorten the title or leave it "
+                                "in the header".format(k.name, 1.9 * usual))
     d()
     return foot_of(r, y) + 0.30 * s
+
+
+def paper(k, slide):
+    """(x, y, w, h) of the paper a page is written on: inside the sheet, frame or bands the language drew, else the whole
+    slide. A picture may run to these edges; the figure's rect keeps the text margins."""
+    W, H = ctx(k)[:2]
+    x0, y0, x1, y1 = 0.0, 0.0, W, H
+    for sh in slide.shapes:
+        b = dk._bbox_in(sh)
+        if b is None or sh.is_placeholder or (sh.has_text_frame and sh.text_frame.text.strip()):
+            continue
+        x, y, w, h = b
+        if w >= 0.8 * W and h >= 0.7 * H:                     # a sheet or a drawn frame
+            x0, y0, x1, y1 = max(x0, x), max(y0, y), min(x1, x + w), min(y1, y + h)
+        elif w >= 0.8 * W and h < 0.12 * H:                   # a band or border along the top or the foot
+            y0, y1 = (max(y0, y + h), y1) if y + h < 0.15 * H else (y0, min(y1, y) if y > 0.85 * H else y1)
+        elif h >= 0.7 * H and w < 0.1 * W:                    # and along a side
+            x0, x1 = (max(x0, x + w), x1) if x + w < 0.15 * W else (x0, min(x1, x) if x > 0.85 * W else x1)
+    return x0, y0, x1 - x0, y1 - y0
+
+
+def rail(k, slide, f, rect):
+    """The title down the left of the page, the number and the finding at that column's foot; returns the room beside it."""
+    W, H, s, o = ctx(k)
+    x, y, w, h = rect
+    rw, n0, foot = (0.27 if o == "land" else 0.32) * w, len(slide.shapes), y + h
+    if take_items(f):
+        kw = {"anchor": "bottom", "start": dict(stat_start(k, text_of(f, "stat") or "0", rw, 46 * s), page_take=17 * s)}
+        r, d = v2.flow(k, slide, "content", (x, y + 0.5 * h, rw, 0.5 * h), take_items(f), **kw)
+        d()
+        foot = min(v[1] for v in r.values()) - 0.25 * s
+    title, size = text_of(f, "title"), 1.35 * vl.TYPE[k.name]["page_title"][0] * s
+    if dk._has_cjk(title):                                    # a narrow column breaks between phrases, not inside a word
+        parts = re.findall(r"[^\s，。；：、！？]+[，。；：、！？]*\s*", title)
+        for z in (size, 0.9 * size, 0.8 * size):
+            if all(v2.ink_w(k, "page_title", p.strip(), z) <= 0.97 * rw for p in parts):
+                lines = [""]
+                for p in parts:
+                    if lines[-1] and v2.ink_w(k, "page_title", (lines[-1] + p).strip(), z) > 0.97 * rw:
+                        lines.append("")
+                    lines[-1] += p
+                title, size = "\n".join(ln.strip() for ln in lines), z
+                break
+    r, d = v2.flow(k, slide, "content", (x, y, rw, foot - y), [("page_title", title)], start={"page_title": size})
+    d()
+    tb = v2.last_shape(slide, n0, text_of(f, "title").split()[0])      # its first word: the lines are balanced breaks
+    if tb is not None:                                        # a column of the page, not a line at its top
+        tb.height = dk.Inches(max(tb.height / 914400.0, foot - y))
+    return (x + rw + 0.45 * s, y, w - rw - 0.45 * s, h)
 
 
 def source_line(k, slide, f, x, bottom, w, *, text=None, ink=None):
@@ -636,6 +697,8 @@ def _words(name, page, f):
         raise ValueError("{}.{}(): title= is required — the sentence this page shows".format(name, page))
     if f.get("side") is not None and f["side"] not in SIDES:
         raise ValueError("{}.{}(): side= is one of {} — where the takeaway goes".format(name, page, SIDES))
+    if f.get("headline") is not None and f["headline"] not in HEADLINES:
+        raise ValueError("{}.{}(): headline= is one of {} — where the title sits".format(name, page, HEADLINES))
 
 
 def _index(name, page, f, n, what):
@@ -704,7 +767,11 @@ def compose(k, slide, page, fields):
         vn._ALT[0], _STEP[0] = a, z
         g = dict(f, **extra)
         try:
-            rect = own.get("frame", _frame)(k, slide, g, page)
+            railed = g.get("headline") == "rail"              # the rail column holds the finding too
+            rect = own.get("frame", _frame)(k, slide, dict(g, stat=None, takeaway=None) if railed else g, page)
+            if railed:
+                rect = rail(k, slide, g, rect)
+            k.paper = paper(k, slide)
             if rect[2] < 1.0 or rect[3] < 1.0:
                 raise vl.VLTextOverflow("{}.{}(): the words leave the figure {:.1f}x{:.1f}in — shorten the title or the "
                                         "takeaway".format(k.name, page, rect[2], rect[3]))

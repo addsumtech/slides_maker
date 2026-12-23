@@ -722,12 +722,22 @@ def parse_script(script_path: Path, errors: list[str]) -> tuple[dict[str, set[st
         elif isinstance(node, ast.ImportFrom) and node.module == "deckkit":
             for item in node.names:
                 direct_aliases[item.asname or item.name] = item.name
+    # A visual language's page calls are METHODS of its kit (k = vl.use(...); k.frame(...)), and each slide function
+    # takes the kit as a parameter: both names are read, or a page drawn with the kit alone looks unbuilt.
+    kits: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.arg):
+            kits.add(node.arg)
+        elif isinstance(node, ast.Assign) and isinstance(node.value, ast.Call):
+            func = node.value.func
+            if (func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", None)) == "use":
+                kits.update(target.id for target in node.targets if isinstance(target, ast.Name))
 
     def call_name(node: ast.expr) -> str | None:
         if isinstance(node, ast.Name):
             return direct_aliases.get(node.id, node.id)
         if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
-            if node.value.id in module_aliases:
+            if node.value.id in module_aliases or node.value.id in kits:
                 return node.attr
         return None
 

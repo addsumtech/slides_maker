@@ -13,6 +13,8 @@ What must hold, because each failure is silent on the page:
 Run:  python3 tests/test_scene.py
 """
 import _hermetic  # noqa: F401,E402 — never read the user's own taste.md / taste ledger
+import contextlib
+import io
 import pathlib
 import sys
 import tempfile
@@ -22,6 +24,7 @@ sys.path.insert(0, str(HERE.parent / "scripts"))
 
 import deckkit as dk                                                  # noqa: E402
 import scene                                                          # noqa: E402
+import lint_deck                                                      # noqa: E402
 import design_plan_record as DPR                                      # noqa: E402
 
 PASS, FAIL = [], []
@@ -50,6 +53,14 @@ def world():
     w.text("sign", 7.6, 6.2, 2.0, 0.4, [[("Elm Street", 12, dk.DEEP, True, False)]])
     w.line("wire", [(0, 3.9), (9, 3.6), (18, 3.9)], "3B3F44", 1.0)
     return w
+
+
+def _lint(prs, folder):
+    out, buf = str(folder / "lint.pptx"), io.StringIO()
+    prs.save(out)
+    with contextlib.redirect_stdout(buf):
+        lint_deck.lint(out, static_ok=True)
+    return buf.getvalue().splitlines()
 
 
 def names(slide):
@@ -96,6 +107,28 @@ def main():
           dk._clip_polyline([(1, 1), (4, -3), (7, 1)], 10, 5) ==
           [[(1.0, 1.0), (1.75, 0.0)], [(6.25, 0.0), (7.0, 1.0)]])
     check("the camera mapping returns slide inches", abs(T(7.6, 6.0)[1] - 4.5) < 1e-6, T(7.6, 6.0))
+    # a camera in a window (a visual language's paper, under its title): cut at the window's edges, same world, same names
+    win, box = dk.add_slide(dk.blank_deck()), (0.8, 2.0, 7.0, 3.0)
+    n0, T = len(win.shapes), world().shoot(win, cx=9, view_w=14, ground=(6, 4.6), window=box)
+    at = [dk._bbox_in(sh) for sh in list(win.shapes)[n0:]]
+    check("a windowed camera draws nothing outside its window", len(at) > 6 and all(
+        x >= box[0] - 0.02 and y >= box[1] - 0.02 and x + ww <= box[0] + box[2] + 0.02 and y + hh <= box[1] + box[3] + 0.02
+        for x, y, ww, hh in at), at)
+    check("...and maps the world into it", abs(T(9, 6)[0] - 4.3) < 1e-6 and abs(T(9, 6)[1] - 4.6) < 1e-6, T(9, 6))
+    # a roof set across two walls is one drawing, not a collision; a card laid half over the street is one
+    pd, tmp = dk.blank_deck(13.333, 7.5), pathlib.Path(tempfile.mkdtemp(prefix="scene-"))
+    one, w2 = dk.add_slide(pd), scene.World()
+    w2.rect("wall_a", 2, 3, 2, 3, fill="8C939A"); w2.rect("wall_b", 5, 3, 2, 3, fill="8C939A")
+    w2.rect("roof", 1.5, 2.6, 6, 0.8, fill="B3261E")
+    w2.shoot(one, cx=5, view_w=10, cy=4)
+    hits = lambda: [ln for ln in _lint(pd, tmp) if "OVERLAP" in ln]
+    check("the parts of one drawn world are not collisions with each other", hits() == [], hits()[:1])
+    roof = next(sh for sh in one.shapes if "roof" in sh.name)
+    dk.overlap_intent(roof, "the roof is set across both walls of the row")
+    check("declaring a world shape keeps its Morph key and its world tag", roof.name.startswith("!!roof+")
+          and DPR.WORLD_TAG in roof.name and dk._declared_overlap(roof), roof.name)
+    dk.box(one, 0.3, 4.0, 2.4, 1.5, fill="FFFFFF", line="333333")
+    check("...while a card laid half over the drawing still is", len(hits()) >= 1, hits())
     check("the close camera carries a Morph transition", "morph" in close._element.xml.lower())
     try:
         dk.lint_layout(prs, verbose=False, strict=True)

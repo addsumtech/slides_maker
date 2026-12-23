@@ -88,16 +88,19 @@ class World:
         self._add("line", key, (min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)),
                   dict(pts=list(pts), color=color, width=width_pt, dash=dash, bleed=True), 0.0)
 
-    def shoot(self, slide, cx, view_w, cy=None, ground=None, canvas=None):
+    def shoot(self, slide, cx, view_w, cy=None, ground=None, canvas=None, window=None):
         """Draw the world through a camera centred on world x `cx`, `view_w` world inches wide.
         Place it vertically with `cy` (world y at the slide's centre) or `ground=(world_y, slide_in)`
-        (that world y lands `slide_in` inches from the top). Returns T(x, y) -> slide inches."""
-        W, H = canvas or _canvas(slide)
+        (that world y lands `slide_in` inches from the top). `window=(x, y, w, h)` shows it in that part of
+        the slide only, cut at the window's edges (a visual language's `k.paper`, under the title); cx,
+        view_w and cy are then the window's. Returns T(x, y) -> slide inches."""
+        L, U, W, H = window or (0, 0) + tuple(canvas or _canvas(slide))
+        R, B = L + W, U + H
         if view_w <= 0:
             raise ValueError("view_w must be positive")
         s = W / view_w
         if ground is not None:
-            oy = ground[0] - ground[1] / s
+            oy = ground[0] - (ground[1] - U) / s
         elif cy is not None:
             oy = cy - (H / s) / 2
         else:
@@ -105,7 +108,7 @@ class World:
         ox = cx - view_w / 2
 
         def T(x, y):
-            return (x - ox) * s, (y - oy) * s
+            return L + (x - ox) * s, U + (y - oy) * s
 
         from collections import Counter
         sizes = Counter((round(w, 2), round(h, 2)) for kind, _k, (x, y, w, h), _a, _l in self.items if kind != "line")
@@ -116,7 +119,7 @@ class World:
             camera stands inside (a tower at street level), and the frame crops it like a photograph."""
             X, Y = T(x, y)
             ww, hh = w * s, h * s
-            cut = X < 0 or Y < 0 or X + ww > W or Y + hh > H
+            cut = X < L or Y < U or X + ww > R or Y + hh > B
             if not cut or a.get("bleed"):
                 return False
             unit = a.get("kind") == "text" or sizes[(round(w, 2), round(h, 2))] >= 3
@@ -127,7 +130,7 @@ class World:
         for kind, key, (x, y, w, h), a, lod in self.items:
             X, Y = T(x, y)
             ww, hh = w * s, h * s
-            if X + ww <= 0 or Y + hh <= 0 or X >= W or Y >= H:
+            if X + ww <= L or Y + hh <= U or X >= R or Y >= B:
                 continue                                    # outside the frame
             if lod and max(ww, hh) < lod:
                 continue                                    # too small to read at this zoom
@@ -144,22 +147,23 @@ class World:
                     kw["align"] = a["align"]
                 shp = dk.text(slide, X, Y, ww, hh, runs, **kw)
             elif kind == "rect":                            # clipped to the page: nothing hangs off it
-                cx0, cy0, cx1, cy1 = max(X, 0), max(Y, 0), min(X + ww, W), min(Y + hh, H)
+                cx0, cy0, cx1, cy1 = max(X, L), max(Y, U), min(X + ww, R), min(Y + hh, B)
                 shp = dk.box(slide, cx0, cy0, max(cx1 - cx0, 0.01), max(cy1 - cy0, 0.01), fill=a["fill"],
                              line=a["line"], line_w=a["lw"] * min(max(s, 1.0), 3.0))
             elif kind == "disc":
-                if X < 0 or Y < 0 or X + ww > W or Y + hh > H:
+                if X < L or Y < U or X + ww > R or Y + hh > B:
                     continue                                # a circle cannot be clipped; it stays whole or out
                 shp = dk.disc(slide, X, Y, ww, fill=a["fill"], line=a["line"],
                               line_w=a["lw"] * min(max(s, 1.0), 3.0))
             elif kind == "pic":
-                cx0, cy0, cx1, cy1 = max(X, 0), max(Y, 0), min(X + ww, W), min(Y + hh, H)
+                cx0, cy0, cx1, cy1 = max(X, L), max(Y, U), min(X + ww, R), min(Y + hh, B)
                 shp = slide.shapes.add_picture(a["path"], Inches(cx0), Inches(cy0), Inches(cx1 - cx0),
                                                Inches(cy1 - cy0))
                 shp.crop_left, shp.crop_top = (cx0 - X) / ww, (cy0 - Y) / hh
                 shp.crop_right, shp.crop_bottom = (X + ww - cx1) / ww, (Y + hh - cy1) / hh
             else:
-                runs = dk._clip_polyline([T(px, py) for px, py in a["pts"]], W, H)
+                runs = dk._clip_polyline([(px - L, py - U) for px, py in (T(*q) for q in a["pts"])], W, H)
+                runs = [[(px + L, py + U) for px, py in run] for run in runs or []]
                 if not runs:
                     continue
                 shp = _polyline(slide, runs, a["color"], a["width"] * min(max(s, 0.6), 2.0), a["dash"])

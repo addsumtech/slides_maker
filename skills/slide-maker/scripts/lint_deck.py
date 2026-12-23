@@ -49,6 +49,7 @@ import json
 import os
 import math
 import re
+import shlex
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np  # noqa: E402  (a declared requirement; the background-picture sampler below is vectorised)
@@ -596,6 +597,7 @@ def _boxes(slide, sw, sh, slide_no=None, record=True):
                     "motif": (str(getattr(s, "name", "") or "").split(":", 1)[0]
                               .startswith("deckkit-motif")
                               and "-legend" not in str(getattr(s, "name", "") or "")),
+                    "world": bool(re.match(r"!![^:]*:camera crop", str(getattr(s, "name", "") or ""))),
                     # `bleed_intent()` — this shape leaves the canvas ON PURPOSE, with a written
                     # reason. Read here for the same reason `declared` is: a declaration one gate
                     # honours and the other ignores teaches authors that declaring is pointless.
@@ -1393,9 +1395,10 @@ def _region_bg_lum(im, s, sw, sh, ink_lum):
     """ADVERSARIAL background-luminance estimate behind a text shape, sampled from the slide
     render. Region = the text's RENDERED extent (alignment/anchor-aware) padded ~0.08in and
     clamped to the declared box, so true backdrop dominates the sample. The text ink is a
-    minority of pixels: values within 0.14 of the ink's own luminance are dropped (the ink +
-    its antialiasing) — unless that empties the region, in which case the backdrop itself is
-    ink-coloured and the raw region is judged. The estimate is the mean of the quartile the ink
+    minority of pixels: values within 0.14 of the ink's own luminance are dropped, and so is every
+    pixel that touches one (the glyphs' antialiased edge, which is neither ink nor backdrop) — unless
+    that empties the region, in which case the backdrop itself is ink-coloured and the raw region is
+    judged. The render is sampled, never shrunk: shrinking blends white strokes into a dark photo. The estimate is the mean of the quartile the ink
     is MOST at risk against: the lightest quartile for light ink, the darkest for dark ink.
     A scrim/panel overlay is part of the render, so a properly scrimmed hero reads as its scrim.
     Returns None when the region is too small to judge."""
@@ -1411,11 +1414,17 @@ def _region_bg_lum(im, s, sw, sh, ink_lum):
     if x1 - x0 < 3 or y1 - y0 < 3:
         return None
     reg = im.crop((x0, y0, x1, y1))
-    if reg.width * reg.height > 6400:                    # cap the pixel walk (~80×80 per shape)
-        f = (6400.0 / (reg.width * reg.height)) ** 0.5
-        reg = reg.resize((max(3, int(reg.width * f)), max(3, int(reg.height * f))))
-    lums = sorted(_px_lum(p) for p in pixels(reg))
-    bg = [v for v in lums if abs(v - ink_lum) >= 0.14]
+    px, w, h = reg.load(), reg.width, reg.height
+    step = max(1, int((w * h / 6400.0) ** 0.5))          # cap the pixel walk (~80×80 per shape)
+    inky = lambda x, y: 0 <= x < w and 0 <= y < h and abs(_px_lum(px[x, y]) - ink_lum) < 0.14
+    lums, bg = [], []
+    for y in range(0, h, step):
+        for x in range(0, w, step):
+            lums.append(_px_lum(px[x, y]))
+            if not (inky(x, y) or inky(x - 2, y) or inky(x + 2, y) or inky(x, y - 2) or inky(x, y + 2)):
+                bg.append(lums[-1])
+    lums.sort()
+    bg.sort()
     if len(bg) < max(12, 0.2 * len(lums)):               # backdrop ≈ ink-coloured throughout
         bg = lums
     q = max(1, len(bg) // 4)
@@ -2352,6 +2361,10 @@ def _slide_stats(slide, bx, sw, sh):
     boxy_area = sum(s["w"] * s["h"] for s in bx
                     if s["solid"] and not s["bg"] and not s["pic"] and s["w"] * s["h"] >= 1.5)
     boxy = boxy_area >= 0.25 * sw * sh
+    # a visual language's STANDARD page: everything on it was drawn by the language's own page function (its tag)
+    vl_page = re.match(r"vl\.(.+)", str(slide._element.cSld.get("name") or ""))
+    stock = vl_page and all(_s.is_placeholder or re.search(r"[-+]vl\.%s\b" % re.escape(vl_page.group(1)), str(_s.name).split(":")[0])
+                            for _s in slide.shapes) and vl_page.group(1)
     notes_text = ""                                       # the spoken thread (speaker notes)
     try:
         if slide.has_notes_slide:                         # never touch .notes_slide when absent —
@@ -2361,7 +2374,7 @@ def _slide_stats(slide, bx, sw, sh):
     return {
         "title_pt": title_pt, "title_txt": title_txt, "title_top": title_top,
         "body_tier": body_tier, "big_run_words": big_run_words, "intent": intent,
-        "halves": halves, "boxy": boxy, "lean_x": lean_x, "edge_pairs": _edge_pairs(bx),
+        "halves": halves, "boxy": boxy, "stock": stock, "lean_x": lean_x, "edge_pairs": _edge_pairs(bx),
         "notes": notes_text,
         "notes_words": _text_load(notes_text),
         "src_lines": _source_lines(slide),
@@ -3447,6 +3460,16 @@ def _print_stats(rows, mode, sw, sh, lums=None, static_ok=False, icon_ev=None, b
                          f"has a shape (ratio → proportional bar · flip → diagram · division → split · "
                          f"process → roadmap), don't just restyle the boxes")
 
+    # STANDARD PAGES: a template is the deck's base, not its layouts (SKILL.md: about half the content pages at most are the
+    # language's own page functions). Agents that read less of the guide built every page from them (a 7-page trial, 2026-12-23).
+    inner = rows[1:-1]
+    std = [i + 2 for i, r in enumerate(inner) if r.get("stock")]
+    if mode != "surface" and len(inner) >= 3 and len(std) > 0.6 * len(inner):
+        warns.append(f"STANDARD PAGES: {len(std)} of {len(inner)} content slides (slides {', '.join(map(str, std))}) are "
+                     f"{inner[std[0] - 2]['stock']}'s own standard pages, so the deck reads as the template. Compose at least "
+                     f"half of them, each drawn as the thing it is about, on the same base: python3 {shlex.quote(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sigs.py'))} "
+                     f"--example vl_compose --in {inner[std[0] - 2]['stock']}")
+
     # ── TEMPLATE-BOUND: the composition-boldness counterweight (advisory; scoped to decks that
     # DECLARED daring). SKELETON VARIETY counts a slide's skeleton as "different" when its BODIES
     # differ, so a deck can score 11 distinct skeletons and still park every content page in the
@@ -4201,6 +4224,10 @@ def lint(path, mode="presented", json_out=None, renders_dir=None, static_ok=Fals
                     # colliding with ordinary CONTENT is still caught (and TEXT_OVER_MOTIF owns
                     # the text half of it).
                     if a.get("motif") and b.get("motif"):
+                        continue
+                    # BOTH PARTS OF ONE DRAWN WORLD (scene.World): a roof across two walls, a tree before a house. Its
+                    # parts overlap the way any drawing's do; one of them on a card or a picture is still caught.
+                    if a["world"] and b["world"] and not a["text"] and not b["text"]:
                         continue
                     finds.append(f"OVERLAP {round(ix,2)}x{round(iy,2)}in  {a['st']}'{a['txt']}' x {b['st']}'{b['txt']}'"
                                  f" — move/shrink one so they separate (≥0.12in gap) or nest one fully inside the other")

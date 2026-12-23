@@ -283,19 +283,26 @@ and form reach (a build of raw box/text records why in `design.form_reach.waived
    no visible 'fictional' label. `python3 scripts/sigs.py --example slot_picture` prints a call the
    smoke suite runs.
 
-2u. 🔴 **A visual language builds with its page functions.** When the picked direction is a visual
+2vl. 🔴 **A template (a visual language) is the deck's base, not its layouts: DRAW at least half of the content pages
+   yourself.** Every slide between the cover and the closing is a content page; a 7-slide deck has five, so three or more
+   are composed, the densest and the one the deck is remembered by first. When the picked direction is a visual
    language (`"vl"` in `directions.json`) — or the USER named one ("make it editorial"): then there was no
    competition to stage, so record `design.direction` as `{"branch": "user-named", "look": "visual language:
    <name>", "user_words": "<their words, verbatim>"}` and `design.direction_gate` as `"n/a - user supplied the
    look"` (no preview directions; the gate checks the two agree and that the look names the recorded
    `visual_language`) — read `references/visual-languages.md`, then in the build
-   script: `k = visual_languages.use("<name>", prs)` and one page function per slide —
-   `k.cover / section / image_text / quote / data / closing(k.new_slide(), …)`, each inside its own
-   `def slide_NN(prs, k):` (the gate maps every `design.slides[].function` to a `def` in the build script and
-   reads the calls inside it, so module-level calls read as "function absent") — with ordinary pages
-   ALSO started with `k.new_slide()` and built on `register_surface.card(slide, "<name>", …)` and
-   `k.run(text, size)` runs. `python3 "$SKILL/scripts/sigs.py" cover section quote` prints the kit's page functions
-   as `Kit.<name>` (a bare `cover` also exists in deckkit — a different call). Record it with the command
+   script: `k = visual_languages.use("<name>", prs)`, each slide inside its own `def slide_NN(prs, k):` (the gate
+   maps every `design.slides[].function` to a `def` in the build script and reads the calls inside it, so
+   module-level calls read as "function absent"). **A composed page**:
+   `k.new_slide()` (`ground="flip"` or `"field"` on two or three pages), `k.frame(s, title=…, headline="hero" | "rail" |
+   "none")` for its title and the room `x, y, w, h` it leaves, then YOUR drawing in it with
+   `k.blocks()`, `k.text()`, icons, or one `scene.World` that runs across several pages. Run
+   `python3 "$SKILL/scripts/sigs.py" --example vl_compose --in <name>` for two whole pages, and read
+   `references/visual-languages.md` → "Compose the content pages". The page functions
+   `k.cover / section / image_text / points / quote / data / closing(k.new_slide(), …)`, and `k.chart / table / process`,
+   are the standard pages for the rest; the lint names a deck built only from them (`STANDARD PAGES`): redraw pages until
+   it is gone. `python3 "$SKILL/scripts/sigs.py" k.cover k.points k.frame` prints the kit's own calls (a bare `cover` is deckkit's, a
+   different call; `points` takes 2 to 4 items). Record it with the command
    `python3 "$SKILL/scripts/visual_languages.py" --gates <name> --ground <ground> --deck "<deck folder>" --for "<what the deck is for>"`
    prints: six values, that ground's own palette hexes included (Codex evidence: the same six under
    `design`). Build with `use(name, prs, ground="auto")` — it prints the ground it chose (the contrast one

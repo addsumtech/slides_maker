@@ -174,8 +174,13 @@ def _shapes(pptx_path):
             # "a tile row on an even pitch — use scorecard()", which on the Codex path costs a
             # waiver with a written reason for geometry that is the design. The motif has its own
             # checks (MOTIF_BUDGET · TEXT_OVER_MOTIF · MOTIF_UNEXPLAINED); this is not one of them.
-            _nm = str(getattr(sh, "name", "") or "").split(":", 1)[0]
+            _full = str(getattr(sh, "name", "") or "")
+            _nm = _full.split(":", 1)[0]
             if _nm.startswith("deckkit-motif") and "-legend" not in _nm:
+                continue
+            # The same for what a visual language's own page draws (its tag carries `vl.<name>`) and for the parts of a
+            # drawn world (scene.World): three address labels or a row of houses are not a scorecard() left unused.
+            if _nm.startswith("deckkit-") and "vl." in _nm or _nm.startswith("!!") and ":camera crop" in _full:
                 continue
             txt = ""
             try:

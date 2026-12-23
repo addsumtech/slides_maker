@@ -58,7 +58,7 @@ def job(a):
             sp = re.search(r"<p:spPr.*?</p:spPr>", sh._element.xml, re.S)
             fills = re.findall(r'srgbClr val="([0-9A-F]{6})"', sp.group(0) if sp else "")
             why += ["{}: {}".format(name, c) for c in fills if c in LEGACY or (c == "FFFFFF" and c not in own)]
-    out, buf = str(WORK / "diag.pptx"), io.StringIO()
+    out, buf = str(WORK / "diag_{}_{}.pptx".format(L, g)), io.StringIO()      # forked workers (Linux) share WORK
     prs.save(out)
     with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
         lint_deck.lint(out, static_ok=True)

@@ -1798,6 +1798,24 @@ try:
         vcf.rules_past_content("starlit")))
     vcf._built = lambda *a, **kw: _fixture(_edge(3.9))
     check(bool(vcf.rules_past_content("starlit")), "rules_past_content still flags a full-height rule beside a column")
+
+    # the equal hairlines of one strip end at its longest cell: the ones between short cells are not dangling
+    # (calendar's week strip on CI's faces, 2026-12-23); a strip that runs on past every cell still is
+    def _strip(over):
+        def make(s):
+            for i, lines in enumerate((8, 2, 2, 2)):
+                tb = dk.text(s, 0.6 + 3.1 * i, 1.0, 2.6, 2.6, [[("A line of a cell", 16, dk.RGBColor(255, 255, 255), False,
+                                                                 False)] for _ in range(lines)])
+                if i == 0:
+                    ink = vcf._ink_box(tb)
+            for i in range(3):
+                dk.box(s, 3.45 + 3.1 * i, 1.0, 0.01, ink[1] + ink[3] + over - 1.0, fill="FFFFFF")
+        return make
+    vcf._built = lambda *a, **kw: _fixture(_strip(0.0))
+    check(not vcf.rules_past_content("starlit"), "rules_past_content reads one strip's equal hairlines together: {}".format(
+        vcf.rules_past_content("starlit")[:1]))
+    vcf._built = lambda *a, **kw: _fixture(_strip(1.0))
+    check(bool(vcf.rules_past_content("starlit")), "rules_past_content still flags a strip that runs on past every cell")
 finally:
     vcf._built = _real
 dk.set_theme(None)

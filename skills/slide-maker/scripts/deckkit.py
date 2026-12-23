@@ -376,6 +376,35 @@ def theme_series(n):
     return out
 
 
+_LAB = ((0.4122, 0.5363, 0.0515), (0.2119, 0.6807, 0.1074), (0.0883, 0.2817, 0.6300))     # linear sRGB -> LMS -> OKLab
+_LAB2 = ((0.2105, 0.7936, -0.0041), (1.9780, -2.4286, 0.4506), (0.0259, 0.7828, -0.8087))
+
+
+def _oklab(c):
+    lin = [v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in (x / 255 for x in c)]
+    lms = [sum(m * v for m, v in zip(row, lin)) ** (1 / 3) for row in _LAB]
+    return [sum(m * v for m, v in zip(row, lms)) for row in _LAB2]
+
+
+def _wash(c, ground, t):
+    """`c` taken `t` of the way to `ground`, still in its own hue. A plain mix lets a warm paper cancel a cool colour
+    (recipe's blue on kraft came out #929291, a grey), so the part of the ground that opposes the colour is left out;
+    the lightness is the mix's own, and on a neutral ground this is the plain mix."""
+    c, ground = _as_rgbc(c), _as_rgbc(ground)
+    mix = _blend(c, ground, t)
+    (_, a, b), (_, ga, gb), (L, ma, mb) = _oklab(c), _oklab(ground), _oklab(mix)
+    chroma = math.hypot(a, b)
+    against = -(a * ga + b * gb) / chroma if chroma > 0.02 else 0
+    if against <= 0:
+        return mix
+    ma, mb = ma + t * against * a / chroma, mb + t * against * b / chroma
+    lms = [(L + p * ma + q * mb) ** 3 for p, q in ((0.3963, 0.2158), (-0.1056, -0.0639), (-0.0894, -1.2915))]
+    lin = [sum(m * v for m, v in zip(row, lms)) for row in
+           ((4.0767, -3.3077, 0.2310), (-1.2684, 2.6098, -0.3413), (-0.0042, -0.7034, 1.7076))]
+    return RGBColor(*(int(round(255 * (v * 12.92 if v <= 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055)))
+                      for v in (min(1.0, max(0.0, x)) for x in lin)))
+
+
 def lead_series(n, lead=None):
     """``n`` series for a chart whose title is about series ``lead``, inside the active visual language: a list of
     (fill, edge). ``lead`` None: every one soft (blocks coloured by kind, none of them the point). The lead takes the language's first series colour at full strength; the others keep hues of their
@@ -386,18 +415,20 @@ def lead_series(n, lead=None):
     ground = _as_rgbc(THEME.get("ground") or WHITE)
     pal = [_as_rgbc(c) for c in theme_series(max(1, n))]
     rest = pal[1:] if lead is not None else pal
+    if not rest:                                           # the strong colour alone
+        return [(pal[0], pal[0])]
     steps = (0.62, 0.5, 0.38, 0.28)
     def _apart(ws):
-        soft = [_blend(c, ground, t) for c, t in zip(rest, ws)]
+        soft = [_wash(c, ground, t) for c, t in zip(rest, ws)]
         return min([_rgb_dist(a, b) for i, a in enumerate(soft) for b in soft[i + 1:] + [ground]
                     + ([pal[0]] if lead is not None else [])] or [99])
     # past five series the search would be thousands of sets for a chart nobody can read: cycle the steps instead
     sets = (list(itertools.product(steps, repeat=len(rest))) if len(rest) <= 4 else
             [tuple(steps[i % 4] for i in range(len(rest)))])
     best = max(sets, key=lambda ws: (min(28, _apart(ws)), sum(ws) - (max(ws) - min(ws))))
-    soft = [_blend(c, ground, t) for c, t in zip(rest, best)]
-    edges = [_on_surface(_blend(c, ground, 0.2), ground, 3.0) for c in rest]
-    out = list(zip(soft, edges)) if rest else []
+    soft = [_wash(c, ground, t) for c, t in zip(rest, best)]
+    edges = [_on_surface(_wash(c, ground, 0.2), ground, 3.0) for c in rest]
+    out = list(zip(soft, edges))
     if lead is None:
         return out
     out.insert(min(max(lead, 0), len(out)), (pal[0], pal[0]))
@@ -3796,6 +3827,10 @@ def _compose_tag(shape, tier=None, flag=None, reason=None, gen=None, vl=None):
     """
     cur = str(getattr(shape, "name", "") or "")
     head, _, why = cur.partition(":")
+    if cur.startswith("!!"):          # a scene.World shape: its key is its Morph identity, its reason the world tag — add to them
+        if flag and flag not in head:
+            shape.name = head + flag + ":" + why + ("; " + reason if reason else "")
+        return shape
     have_tier = have_bleed = have_overlap = None
     if head.startswith(MOTIF_TAG):
         have_tier = MOTIF_LOUD if "-loud" in head.split("+", 1)[0] else MOTIF_QUIET
@@ -12867,6 +12902,8 @@ def _motif_faults(prs):
             if _declared_overlap(tsh):
                 continue
             for msh, mb in motifs:
+                if vl_name(tsh) and vl_name(tsh) == vl_name(msh):
+                    continue                              # a visual language's own words on its own drawing: nothing to move
                 ix, iy = _inter_xy(tr, mb)
                 if ix > 0.04 and iy > 0.04:
                     txt = (tsh.text_frame.text or "").strip().replace("\n", " ")[:26]
@@ -12915,7 +12952,7 @@ def _motif_faults(prs):
                             sz = max(sz, r_.font.size.pt)
                 texts2.append((bb, sz))
             elif not _is_text(sh) and bb[2] * bb[3] < W2 * H2 * 0.55 \
-                    and ":camera crop" not in str(sh.name or ""):
+                    and ":camera crop" not in str(sh.name or "") and not vl_name(sh):   # nor a language's own furniture
                 # (a part of a scene.World drawing — the windows of a tower, the trees of a park — is
                 # read as part of the object it draws; the plan's `world:` line names the world.)
                 # TEXTURE is excluded, and the test for texture is CONTRAST, not a count. A
@@ -13030,6 +13067,8 @@ def _is_motif_ground(sh, bb, W, H):
     and both are well under the floor."""
     if bb[2] >= W * 0.92 and bb[3] >= H * 0.92:
         return True
+    if _declared_overlap(sh) and _area_of(bb) >= W * H * 0.8:
+        return True                                   # the sheet the page is written on (a calendar's paper)
     if _area_of(bb) < (W * H) * 0.03:                 # TRUE area: a tilted bar's axis box is not it
         return False                                  # rules, rings, nodes: devices, whatever fill
     try:

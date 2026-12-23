@@ -36,6 +36,7 @@ from pptx.enum.text import MSO_ANCHOR  # noqa: E402
 EA_FACES = dk.EA_FACES   # one table, in deckkit; the "win" faces: Microsoft's documented defaults — unverified here
 
 import copy as _copy
+from collections import namedtuple as _namedtuple
 import vl_specs as _vl_specs
 # Every language is ONE manifest, scripts/vl_specs/<name>.py, checked by scripts/vl_contract.py; the tables below are
 # built from them and keep their old names for every importer. Each language's GROUNDS: its own light paper, and ONE
@@ -138,6 +139,90 @@ def _platform(platform=None):
     return platform or ("mac" if sys.platform == "darwin" else "win")
 
 
+class Block(_namedtuple("Block", "fill edge ink")):
+    """One kind of thing in a drawing: its block, the block's edge, and the ink that reads on it (Kit.blocks)."""
+    __slots__ = ()
+
+    @property
+    def text(self):
+        """The kind's own colour, as strong as words on the page's ground need."""
+        return dk._on_surface(self.edge or self.fill, dk.THEME["ground"], 4.75)      # room for the grain a ground is painted with
+
+
+def _apart(c, g, dark):
+    """Whether a page of `c` plainly turns against pages of `g`, with room over what design_plan_record measures: a light
+    deck's page is another colour, a dark deck's is lifted by a quarter of the light scale."""
+    from brand_kit import lab
+    if dark:
+        lum = lambda v: (0.299 * v[0] + 0.587 * v[1] + 0.114 * v[2]) / 255
+        return lum(c) - lum(g) >= 0.24
+    return sum((a - b) ** 2 for a, b in zip(lab(tuple(c)), lab(tuple(g)))) ** 0.5 >= 14
+
+
+# palette colours a page is MADE of (its paper, bands and card stock): they turn with the ground; an object drawn on the
+# page — a record, a chip, a sign board — keeps its own colour
+_SURFACES = ("panel", "page", "leaf_a", "leaf_b", "leaf_line", "stub", "stub_line", "slip", "slip_back", "band", "soft", "grain_line")
+
+
+def _same_hues(own, theirs, ground):
+    """The deck's colours on another ground, in the deck's order: a kind that is pink on the light pages stays pink on the
+    dark one (a language lists its two grounds in their own orders: tally's second is red on one, lime on the other). Each
+    takes that ground's colour of its hue, or its own hue as strong as that ground's colours are; a hue the ground itself
+    has (journal's green on its green page) or one already taken takes the next colour that ground was given."""
+    import colorsys
+
+    def hue(c):
+        h, _l, sat = colorsys.rgb_to_hls(*(v / 255 for v in dk._as_rgbc(c)))
+        return h * 360 if sat > 0.12 else None
+
+    def off(a, b):
+        return 999 if hue(a) is None or hue(b) is None else min(abs(hue(a) - hue(b)), 360 - abs(hue(a) - hue(b)))
+    ratio, left, got = sorted(dk.contrast_ratio(c, ground) for c in theirs)[len(theirs) // 2], list(theirs), {}
+    for d, i, t in sorted((off(c, t), i, t) for i, c in enumerate(own) for t in theirs):          # the closest pairs first
+        if d <= 30 and i not in got and t in left:
+            got[i] = t
+            left.remove(t)
+    for i, c in enumerate(own):
+        if i not in got:
+            clash = any(off(c, o) < 20 for o in [*got.values(), ground])
+            got[i] = left.pop(0) if left and clash else str(dk._ink_reaching(c, ground, ratio))
+    return [got[i] for i in range(len(own))]
+
+
+def _field(P, roles):
+    """(palette, theme roles) of a page in the language's own colour field: a light deck's ground and the paper lying on it
+    take the lead's tint; a dark deck's are lifted to a mid tone of their own hue, as far as its light ink still reads."""
+    import colorsys
+    lead, g, dark = dk._as_rgbc(roles["series"][0]), dk._as_rgbc(P["ground"]), _lum(P["ground"]) < 0.18
+    grey = max(g) - min(g) < 28                                # a near-black ground becomes a slate, not a brown or a green
+
+    def turn(c, d):
+        c = dk._as_rgbc(c)
+        if not dark:
+            return dk._blend(c, lead, d)
+        h, l, sat = colorsys.rgb_to_hls(*(v / 255 for v in c))
+        return dk.RGBColor(*(int(round(255 * v)) for v in colorsys.hls_to_rgb(h, min(0.62, l + d), min(sat, full))))
+
+    def paper(d):          # what the words lie on: the ground, or a sheet on it (a calendar's page) where that is harder to read on
+        return min([turn(P[k_], d) for k_ in ("ground", "page", "slip", "panel") if k_ in P],
+                   key=lambda c: dk.contrast_ratio(P["ink"], c))
+    steps = [0.08 + 0.02 * i for i in range(30)]
+    for full in (0.12,) if grey else (0.42, 0.24):             # a quieter green can be lifted further under the same white words
+        fit = [d for d in steps if not dark or dk.contrast_ratio(P["ink"], paper(d)) >= 4.6] or steps[:1]
+        d = next((d for d in fit if _apart(turn(g, d), g, dark)), None)
+        if d:
+            break
+    d = d or fit[-1]
+    f = turn(g, d)
+
+    def on(c):
+        return str(dk._on_surface(dk._as_rgbc(c), paper(d)))
+    new = {k_: str(turn(v, d)) if k_ in _SURFACES else v for k_, v in P.items()}
+    new.update(ground=str(f), ink=on(P["ink"]), mute=on(P["mute"]), text_accents=[on(c) for c in P["text_accents"]])
+    r = dict(roles, card=str(turn(roles["card"], d)), rule=str(turn(roles["rule"], d)))
+    return new, dict(r, card_ink=str(dk._on_surface(dk._as_rgbc(r["card_ink"]), r["card"])))
+
+
 class Kit:
     def __init__(self, name, prs, fonts, plan, image_dir, platform, ground="light"):
         self.name, self.prs, self.fonts, self.plan, self.image_dir = name, prs, fonts, plan, image_dir
@@ -188,15 +273,77 @@ class Kit:
     def blocks(self, n, lead=None):
         """`n` block colours for a figure you draw yourself — one per KIND of thing — as (fill, edge, ink): soft blocks in
         the language's own hues, each with a 3:1 edge and the ink that reads on it. `lead` = the one kind the page is
-        about, in the language's strong colour."""
-        return [(f, e, dk._on_surface(self.color("ink"), f)) for f, e in dk.lead_series(n, lead)]
+        about, in the language's strong colour. `.text` is the kind's colour for words set on the page itself."""
+        inks = (self.color("ink"), self.color("ground"), dk._as_rgbc(dk.THEME["on_accent"]), dk.WHITE)
+        return [Block(f, e, next((c for c in inks if dk.contrast_ratio(c, f) >= 4.5), None) or dk._on_surface(inks[0], f))
+                for f, e in dk.lead_series(n, lead)]
 
-    def new_slide(self):
+    def ramp(self, n, *stops):
+        """n colours running through `stops`, for a scale the subject has (cool to hot, safe to risky): `hot, cool = k.blocks(2)`,
+        then k.ramp(40, cool.edge, k.color("ground"), hot.edge)."""
+        if n < 1 or len(stops) < 2:
+            raise ValueError("ramp(n, first, …, last): n colours through two or more")
+        c, out = [dk._as_rgbc(v) for v in stops], []
+        for i in range(n):
+            t = i / max(n - 1, 1) * (len(c) - 1)
+            j = min(int(t), len(c) - 2)
+            out.append(dk._blend(c[j], c[j + 1], t - j))
+        return out
+
+    def text(self, slide, x, y, w, h, words, size, color=None, bold=False, role="body", align="left", anchor="top"):
+        """Words you place yourself, in the language's faces (role "display" and "numeral" are its headline and figure
+        faces). A newline starts a new line. Returns the text box."""
+        return dk.text(slide, x, y, w, h, [self.runs(t, size, color, bold, role) for t in str(words).split("\n")],
+                       align=getattr(dk.PP_ALIGN, align.upper()), anchor=getattr(dk.MSO_ANCHOR, anchor.upper()), space_after=0)
+
+    def _home(self):
+        """Back to the deck's own ground, exactly as it was before the last page turned."""
+        t = self.__dict__.pop("_turned", None)
+        if t is not None:
+            state, own, _ACTIVE[self.name] = t
+            dk._state_restore(state)
+            self.__dict__.update(own)
+            _PAL_OVERRIDE.pop(self.name, None)
+
+    def _turn(self, ground):
+        grounds = REGISTRY[self.name]["grounds"]
+        if ground not in ("flip", "field") and ground not in grounds:
+            raise ValueError("{}.new_slide(): ground= is \"flip\", \"field\" or one of {}, got {!r}".format(
+                self.name, sorted(grounds), ground))
+        self._turned = (dk._state_snapshot(), dict(P=self.P, ground=self.ground, grain=self.grain), _ACTIVE.get(self.name, "light"))
+        own = grounds[self.ground]
+        if ground == "flip":     # the language's other ground where it turns the page; a dark deck is lifted, never cut to white
+            ground = next((g for g in grounds if g != self.ground and not own["dark"] and _apart(
+                dk._as_rgbc(VARIANTS[self.name][g]["palette"]["ground"]), dk._as_rgbc(self.P["ground"]), False)), "field")
+        if ground == "field":
+            self.P, roles = _field(self.P, own["roles"])
+            _PAL_OVERRIDE[self.name] = self.P
+            return _wear(self, roles)
+        there, r = VARIANTS[self.name][ground], grounds[ground]["roles"]
+        accents = _same_hues(self.P["text_accents"], there["palette"]["text_accents"], there["palette"]["ground"])
+        self.P, _ACTIVE[self.name] = dict(there["palette"], text_accents=accents), ground
+        self.ground, self.grain = ground, there["grain"]
+        _PAL_OVERRIDE[self.name] = self.P
+        series = _same_hues(own["roles"]["series"], r["series"], self.P["ground"])
+        _wear(self, dict(r, series=series, on_accent=max((r["on_accent"], self.P["ink"], self.P["ground"]),
+                                                         key=lambda c: (dk.contrast_ratio(c, series[0]) >= 4.5, c == r["on_accent"],
+                                                                        dk.contrast_ratio(c, series[0])))))
+
+    def new_slide(self, ground=None):
         """A slide in the language: paints the language's ground (its grain, where it has one) and names the
         slide `vl.<language>` (the OOXML slide name, nothing drawn) — so an ordinary page built on it (agenda,
-        chart) counts as IN the language for the delivery gate, which a plain dk.add_slide page does not."""
+        chart) counts as IN the language for the delivery gate, which a plain dk.add_slide page does not.
+
+        ground= turns THIS page only, and every colour the kit and the components use follows it: "flip" is the page that
+        breaks the rhythm (a dark page in a light deck; in a dark deck a page lifted to a tinted mid tone), "field" a page
+        in the lead's own soft colour, a ground's name (`VARIANTS[name]`) that ground. Draw the page before the next
+        new_slide(), which goes back to the deck's own ground."""
         leave_sheet()
+        self._home()
+        if ground is not None:
+            self._turn(ground)
         s = dk.add_slide(self.prs)
+        self.paper = (0.0, 0.0, self.prs.slide_width / 914400.0, self.prs.slide_height / 914400.0)
         s._element.cSld.set("name", "vl." + self.name)
         if self.grain:
             rs.grain_background(s, self.P["ground"], strength=self.grain)
@@ -220,6 +367,26 @@ def leave_sheet():
         dk.set_theme(_SURFACE["theme"])
         dk.set_ground(_SURFACE["ground"])
         _SURFACE.clear()
+
+
+def _wear(k, roles=None):
+    """deckkit's palette, ground and theme take the kit's palette: the deck's own (use()), or one page's (new_slide(ground=))."""
+    p = k.P
+    ta = p["text_accents"]
+    dk.set_palette(deep=_hex(p["ink"]), slate=_hex(p["mute"]), mute=_hex(p["mute"]), tint=_hex(p["panel"]),
+                   magenta=_hex(ta[0]), blue=_hex(ta[1 % len(ta)]), teal=_hex(ta[2 % len(ta)]),
+                   accents=[_hex(a) for a in ta],
+                   font=k.face("body"), display=k.face("display"),
+                   eafont=EA_FACES["han"][k.L["ea"]["body"]][k.platform],
+                   eadisplay=EA_FACES["han"][k.L["ea"]["display"]][k.platform])
+    dk.set_ground(_hex(p["ground"]))
+    r = roles or REGISTRY[k.name]["grounds"][k.ground]["roles"]
+    dk.set_theme({"ground": p["ground"], "ink": p["ink"], "mute": p["mute"], "card": r["card"], "card_ink": r["card_ink"],
+                  "rule": r["rule"], "axis": p["mute"], "track": r["rule"], "on_accent": r["on_accent"],
+                  "highlight": r["highlight"], "series": list(r["series"]),
+                  "dark": REGISTRY[k.name]["grounds"][k.ground]["dark"],
+                  "skin": dict(REGISTRY[k.name]["skin"]),
+                  "floor": min(t[5] for t in REGISTRY[k.name]["type"].values() if isinstance(t, tuple))})
 
 
 def use(name, prs, *, fonts="both", plan=None, image_dir=None, platform=None, ground="light"):
@@ -262,22 +429,7 @@ def use(name, prs, *, fonts="both", plan=None, image_dir=None, platform=None, gr
         missing = [f for f in set(k._fonts.values()) if dk._font_substituted(f)]
         if missing:
             raise ValueError("visual_languages.use(): fonts='mac' needs {} — not installed here; use fonts='both'".format(missing))
-    p = k.P
-    ta = p["text_accents"]
-    dk.set_palette(deep=_hex(p["ink"]), slate=_hex(p["mute"]), mute=_hex(p["mute"]), tint=_hex(p["panel"]),
-                   magenta=_hex(ta[0]), blue=_hex(ta[1 % len(ta)]), teal=_hex(ta[2 % len(ta)]),
-                   accents=[_hex(a) for a in ta],
-                   font=k.face("body"), display=k.face("display"),
-                   eafont=EA_FACES["han"][k.L["ea"]["body"]][k.platform],
-                   eadisplay=EA_FACES["han"][k.L["ea"]["display"]][k.platform])
-    dk.set_ground(_hex(p["ground"]))
-    r = REGISTRY[name]["grounds"][ground]["roles"]
-    dk.set_theme({"ground": p["ground"], "ink": p["ink"], "mute": p["mute"], "card": r["card"], "card_ink": r["card_ink"],
-                  "rule": r["rule"], "axis": p["mute"], "track": r["rule"], "on_accent": r["on_accent"],
-                  "highlight": r["highlight"], "series": list(r["series"]),
-                  "dark": REGISTRY[name]["grounds"][ground]["dark"],
-                  "skin": dict(REGISTRY[name]["skin"]),
-                  "floor": min(t[5] for t in REGISTRY[name]["type"].values() if isinstance(t, tuple))})
+    _wear(k)
     dk.HANG_PUNCT = dk.deck_hangs_punct(prs)     # CJK line ends follow what THIS deck declares
     return k
 
@@ -2070,8 +2222,8 @@ for _pg in PAGE_FIELDS:
 
 
 CONTENT_PAGES = {        # a deck's figure pages, drawn by vl_content in the language's own voice (its docstring has the calls)
-    "frame": ("side",), "chart": ("side", "categories", "series", "kind", "lead", "value_fmt"),
-    "table": ("side", "rows", "lead"), "process": ("side", "steps", "lead")}
+    "frame": ("side", "headline"), "chart": ("side", "headline", "categories", "series", "kind", "lead", "value_fmt"),
+    "table": ("side", "headline", "rows", "lead"), "process": ("side", "headline", "steps", "lead")}
 
 
 def _content_page(page):
@@ -2087,7 +2239,8 @@ def _content_page(page):
         "table": "A titled native table. rows=[[header], [row], …]; lead= the row the title is about.",
         "process": "Titled steps. steps=[(label, one line), …], 2 to 8; lead= the step the title is about."}[page] + (
         " title= is required; kicker=, stat= (one big number), takeaway= and source= are drawn when given; side= 'right', "
-        "'left' or 'below' places the stat and takeaway. Returns the figure's rect.")
+        "'left' or 'below' places the stat and takeaway; headline= 'hero' (a few words as the picture), 'rail' (down the left) "
+        "or 'none' (the figure speaks; the title goes to the outline) moves the title. Returns the figure's rect.")
     fn.__signature__ = _insp.Signature(
         [_P("self", _P.POSITIONAL_OR_KEYWORD), _P("slide", _P.POSITIONAL_OR_KEYWORD)]
         + [_P(f, _P.KEYWORD_ONLY, default=None) for f in ("title", "kicker", "stat", "takeaway", "source") + CONTENT_PAGES[page]])
@@ -2653,7 +2806,7 @@ _CARD_PAGES = ("cover", "section", "image_text", "points", "quote", "data", "clo
 
 
 def _example_lines(name):
-    """The language's sample deck as code that runs as printed, from any folder (the bundled sample's own calls)."""
+    """The language's sample deck and two composed pages, as code that runs as printed from any folder."""
     code = ["import sys", "sys.path.insert(0, {!r})".format(str(HERE)), "import deckkit as dk, visual_languages as vl",
             "prs = dk.blank_deck(13.333, 7.5)", "k = vl.use({!r}, prs)".format(name)]
     if name in NATIVE:
@@ -2669,6 +2822,10 @@ def _example_lines(name):
                  "k.quote(k.new_slide(), quote={!r}, attribution={!r}, image={!r})".format(T["quote"], T["attr"], imgs[2]),
                  "k.data(k.new_slide(), number={!r}, label={!r}, note={!r}, image={!r})".format(
                      T["num"], T["label"], T["note"], imgs[3])]
+    # the last two pages are COMPOSED, in the guide's own example: an agent that copies only this still draws its content
+    import sigs
+    drawn = sigs.EXAMPLES["vl_compose"].split("\n")
+    code += ["", "# CONTENT pages are DRAWN for what they say, on this base", "import scene as sc"] + drawn[2:] + [""]
     out = name + "-example.pptx"
     code += ["prs.save({!r})".format(out),
              "print({!r})".format("saved {} — NEXT: python3 {} {}".format(out, HERE / "render_deck.py", out))]
@@ -2691,8 +2848,11 @@ def describe(name):
             for g, gd in sp["grounds"].items()]
     out.append("pages: " + ", ".join(_CARD_PAGES) + (
         "   (a picture on: {})".format(", ".join(sp["image_pages"])) if sp["image_pages"] else ""))
-    out.append("figure pages: {} — title=, takeaway=, source= and the data; the calls: python3 {} --example vl_figures".format(
-        ", ".join(CONTENT_PAGES), Path(__file__).resolve().parent / "sigs.py"))
+    sigs_py = Path(__file__).resolve().parent / "sigs.py"
+    out.append("content pages: drawn for their own content on this base (these pages are the standard ones); the last two "
+               "pages of the example below; again: python3 {} --example vl_compose --in {}".format(sigs_py, name))
+    out.append("figure pages: {} — title=, takeaway=, source= and the data; the calls: python3 {} --example vl_figures "
+               "--in {}".format(", ".join(CONTENT_PAGES), sigs_py, name))
     out.append("extras:" + ("" if sp["extras"] else " none"))
     for x, d in sp["extras"].items():
         out.append("  {}= on {}{} — takes {}; without it: {}".format(

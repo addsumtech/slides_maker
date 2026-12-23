@@ -290,7 +290,8 @@ zeroed. Rule of thumb:
   CONTRAST` on any deck that will be distributed (enterprise recipients run the Accessibility
   Checker), `LOPSIDED` / `UNDERFILLED` / `DEAD BOTTOM` / `STRETCHED THIN` (the frame-fill rule's
   measured forms), `INVERTED TYPE HIERARCHY`, `TIMID COVER`, `SMALL TYPE` on a presented deck,
-  `LAYOUT SAMENESS` / `SKELETON VARIETY` on 8+ slides, `NO NOTES` on a presented deck.
+  `LAYOUT SAMENESS` / `SKELETON VARIETY` on 8+ slides, `NO NOTES` on a presented deck, `STANDARD PAGES` (a template
+  deck built from the language's own page functions: compose at least half of the content pages; it prints the example).
 - **Judgment / taste:** `TEXT WALL`, `CROWDED`, `SIZE SPRAWL`, `CARD DOMINANCE` — a user who asked
   for fuller, denser slides has *chosen* these; accept them and say so in the hand-off.
 - **Context:** `NO BUILDS` is noise on a self-read deck (`--selfread` suppresses the presented

@@ -57,9 +57,9 @@ the shared runtime's `$DECK/.deck-gates.json`; on the Codex runtime the same val
    - Either order works: on a folder with no record, `interview --set` writes one holding only the interview, and
      `init` then builds the full skeleton around those answers (it refuses only a record holding more than that).
    - Give `length` in words (`"5 slides"`): a one-character answer such as `5` is refused at hand-off.
-3. **Write the build script** `$DECK/build_repair-cafe.py` with `vl.use`: a page function for each STANDARD page, and the
-   anchors (signature · densest · key data) composed for THIS content inside the language (SKILL.md Step 4 → "A visual
-   language is a VOCABULARY") — never a deck made only of page functions. Each slide in its own
+3. **Write the build script** `$DECK/build_repair-cafe.py` with `vl.use`: a page function for each STANDARD page, and
+   every page that carries content composed for THAT content, as in a deck of your own design (**Compose the content
+   pages** below; SKILL.md Step 4 → "A visual language is a VOCABULARY"). Each slide in its own
    `def slide_NN(prs, k):` (the Codex gate reads the calls inside each `def`). Name it `build_<deck stem>.py` — the
    STYLE APPLIED check looks for exactly that name beside the deck. A deck that is READ rather than presented says so
    from the script: `dk.declare_delivery(HERE, "selfread")` (`presented` — the default — `textheavy`, `selfread`,
@@ -88,8 +88,16 @@ the shared runtime's `$DECK/.deck-gates.json`; on the Codex runtime the same val
                subtitle="Once a month, in the church hall", image=str(PHOTO / "hall-repair.jpg"))
 
 
-   def slide_02(prs, k):
-       k.section(k.new_slide(), number="01", kicker="How it works", title="We fix it with you")
+   def slide_02(prs, k):                            # composed: the evening drawn to scale, the title down its side
+       s = k.new_slide()
+       x, y, w, h = k.frame(s, title="Most of the evening is repair", headline="rail", source="The evening's plan (sample)")
+       plan = (("Sign in", 15), ("Repair", 90), ("Test it", 15))
+       for (name, minutes), b in zip(plan, k.blocks(3, lead=1)):
+           part = h * minutes / 120
+           dk.box(s, x, y, w, part - 0.1, fill=b.fill)
+           k.text(s, x + 0.2, y, w - 0.4, part - 0.1, "{}, {} minutes".format(name, minutes), 18, b.ink, True,
+                  anchor="middle")
+           y += part
 
 
    def slide_03(prs, k):
@@ -98,8 +106,8 @@ the shared runtime's `$DECK/.deck-gates.json`; on the Codex runtime the same val
                     image=str(PHOTO / "tools-tray.jpg"))
 
 
-   def slide_04(prs, k):
-       k.quote(k.new_slide(), quote="I came with a dead toaster and left knowing how it works.",
+   def slide_04(prs, k):                            # this page turns against the deck's ground
+       k.quote(k.new_slide(ground="flip"), quote="I came with a dead toaster and left knowing how it works.",
                attribution="A visitor")
 
 
@@ -165,7 +173,7 @@ count is the FIRST pass: a gate whose record is half-filled can list more faults
 
 - **What the look itself changes.**
   - There was no competition, so record `design_plan.direction_gate` as `"n/a - user supplied the look"`. On Codex,
-    also record `design.direction` as `{"branch": "user-named", …}` (step 2u there).
+    also record `design.direction` as `{"branch": "user-named", …}` (step 2vl there).
   - `visual_language`, `vl_fonts`, `vl_ground`, `style_pick`, `look_source` and `palette` come from step 5.
   - A GROUND REPEAT is answered by rebuilding on the other ground — or, when the USER named this ground, by
     appending ` — deliberate repeat: the user named the <g> ground` to `design_plan.palette` (it waives the two
@@ -292,10 +300,64 @@ prs.save("collage.pptx")
   clauses when they fit ("带着坏东西来，/ 带着好东西走", "Bring it broken. / Take it home working.") —
   at down to 0.7x its size, never with more lines, set as one paragraph per line. Which marks count, and how to
   punctuate Chinese, Japanese and Korean copy: **CJK and Hangul copy** below.
-- **Figure pages — a chart, a table, a process or your own drawing, in every language.** Use these first for any page
-  whose content is a figure; the seven pages above carry words. Each takes `title=` (a sentence) and optionally
-  `kicker=`, `stat=`, `takeaway=`, `source=` and `side="right" | "left" | "below"`, sets them in the language's own type,
-  and returns the figure's rect `(x, y, w, h)` in inches:
+- **Compose the content pages: at least half of the slides between the cover and the closing.** The language is the deck's
+  BASE — ground, faces, colours, furniture. What a page draws is yours, and is held to the level of a deck of your own design: name what the eye must land on, then draw that thing, sized
+  to fill the page. A deck of stock pages in this file's order looked flat beside a bespoke one with the same content (user,
+  2026-12-23). What lifted the bespoke one was a single picture running through it, drawn in solid shapes from edge to edge;
+  a language can do the same (two pages of one deck, `import scene as sc`):
+  ```python
+  LEFT = {4, 9, 13, 18, 22, 27, 31, 34, 38}
+
+  def bench(k):                                       # the deck's picture, drawn ONCE, in k's colours: forty things on a bench
+      fixed, left = k.blocks(2)                       # soft colours by kind, the same hues on every page: .fill .edge .ink .text
+      w = sc.World()
+      for i in range(40):                             # draw YOUR thing as itself: a house, a bottle, a cell
+          kind, tall = left if i in LEFT else fixed, 2.4 + 0.5 * (i * 7 % 5)
+          w.rect("thing%d" % i, 1.5 * i, 10 - tall, 1.2, tall, fill=kind.fill, line=kind.edge)
+          w.rect("dial%d" % i, 1.5 * i + 0.3, 10.3 - tall, 0.6, 0.6, fill=kind.edge, lod=0.1, decor=True)
+      w.rect("bench", -20, 10, 100, 0.5, fill=k.color("ink"), bleed=True)
+      return w
+
+  s = k.new_slide(ground="flip")                      # this page turns against the deck; "field" = the lead's soft colour
+  x, y, w, h = k.frame(s, title="Thirty-one of forty went home working", headline="none",    # "hero" | "rail" | "none"
+                       source="Door register (sample data)")
+  px, _, pw, _ = k.paper                              # inside the sheet or border this language draws
+  bench(k).shoot(s, cx=30, view_w=62, ground=(10, y + h - 0.3), window=(px, y, pw, h))        # far: the whole evening
+  point = k.blocks(1, lead=0)[0]                      # the strong colour; ask again on each page, it follows the ground
+  k.text(s, x, y, 0.3 * w, 0.6 * h, "31", 150, point.text, True, "numeral", anchor="middle")
+  k.text(s, x + 0.32 * w, y, 0.5 * w, 0.6 * h, "of 40 things came in broken\nand went home working", 26, anchor="middle")
+
+  s = k.new_slide()
+  x, y, w, h = k.frame(s, title="Most of the nine left broken were waiting for a part", source="Door register (sample data)")
+  px, _, pw, _ = k.paper
+  bench(k).shoot(s, cx=33, view_w=20, ground=(10, y + h - 0.3), window=(px, y, pw, h))        # near: the same bench
+  ```
+  - **Carry one picture through the deck** (the plan's `world:`): the city, shelf, street or machine the subject is about,
+    drawn once and seen far, near and changed. `k.paper` lets it run to the edges of the language's own paper, where the
+    text margins would box it in; build it after `new_slide()`, so it takes that page's colours. It belongs on the cover and
+    the closing too, over a `headline="hero"` or `"none"` page: `k.cover()`'s own art (`drafting`'s cube) says nothing about
+    the subject. A name of two to four characters can stand far larger there: `k.text(s, …, "成都", 120, role="display")`.
+  - **Measure from the `x, y, w, h` that `k.frame()` returns**: `x` is the title's own left edge. A typed margin (0.75) sat
+    left of the title on five pages of a trial deck.
+  - **Turn two or three pages** (the plan's `grounds: flips` and the `hero:` page): `ground="flip"`, `ground="field"` (the
+    page in the lead's own soft colour) or a ground's name. It holds until the next `new_slide()`. `poster` changes its field
+    on every page by itself, so it alone plans `grounds: single — visual-language`.
+  - **Move the title** (`headlines:`; `"header"` is the default): `headline="hero"` (a few words as the picture), `"rail"`
+    (down the left, with the number and finding at its foot), `"none"` (no title is drawn, it goes to the outline: set the
+    page's point yourself with `k.text()`, or a reader sees a drawing with no claim). Use these in place of
+    `dk.headline()`, which does not know the language's paper, frame or clips.
+  - **Draw the thing itself, in solid shapes** (a loaf with its bubbles, not three coloured boxes naming the stages): deckkit shapes and components, `icons.icon_png` in `point.fill` or `k.color("ink")`,
+    `anim.Build` for the order it is told in. Fill what matters; a drawing all in thin outline is pale from the back row. One
+    kind keeps one colour through the deck; what is only context (a rival, the old way) sits on `k.color("panel")` or a grey
+    of the ink, so the colours stay the point.
+  - **The palette does not rule out the subject's own scale.** Cool to hot or safe to risky is worth carrying through the deck:
+    `hot, cool = k.blocks(2)`, then `k.ramp(40, cool.edge, k.color("ground"), hot.edge)` makes it from the language's own hues
+    (look at them first: in `tally` the lead is the cool one).
+- **Figure pages — a plain chart, table or sequence in every language**, for the pages whose standard form already makes the
+  point at a glance. They are stock pages, like the seven above: with those, no more than about half the interior pages
+  (SKILL.md Step 4). Each takes `title=` (a sentence) and optionally `kicker=`, `stat=`, `takeaway=`, `source=`,
+  `side="right" | "left" | "below"` and `headline=`, sets them in the language's own type, and returns the figure's rect
+  `(x, y, w, h)` in inches:
   ```python
   k.chart(k.new_slide(), title="Repairs doubled in a year", categories=["Q1", "Q2", "Q3", "Q4"],
           series=[("Repairs", [40, 52, 66, 81])], lead=3, stat="81", takeaway="The last quarter was the busiest yet",
@@ -304,10 +366,6 @@ prs.save("collage.pptx")
           ["Shop", "Paid", "A week"], ["New lamp", "Full price", "A day"]], lead=0)      # a NATIVE table; row 0 is the header
   k.process(k.new_slide(), title="An evening runs in three steps", steps=[("Sign in", "Write down the fault"),
             ("Repair", "You hold the screwdriver"), ("Test", "Ten minutes on the bench")], lead=1)   # 2–8 steps; a third item is a picture path
-  s = k.new_slide()
-  x, y, w, h = k.frame(s, title="Two thirds of the evening is repair", takeaway="Your own drawing goes in the rect")
-  for i, (fill, edge, ink) in enumerate(k.blocks(3, lead=1)):       # soft colours by kind, one strong; `ink` reads on each
-      dk.box(s, x + i * w / 3, y, w / 3 - 0.15, h, fill=fill, line=edge, line_w=1)
   ```
   - `lead=` is the one bar, series, row or step the **title** is about: it takes the language's strong colour and the rest
     stay soft. A chart of several series without it prints a hint, because equal strength says nothing.

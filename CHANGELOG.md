@@ -30,6 +30,25 @@ section is a distilled summary — the full notes live on the
   type, cards and rules: `k.chart()`, `k.table()`, `k.process()`, `k.frame()` (native, editable). `lead=` gives the thing the title is
   about the strong colour and keeps the rest soft; `k.blocks(n)` hands out soft colours by kind. `journal`, `tally`, `receipt` and
   `calendar` draw their own versions.
+- **A template deck designs its pages like a deck of your own**: the language is the base, and each content page is composed for its
+  content. `k.new_slide(ground="flip")` turns one page dark (a dark deck's page lifts to a mid tone), `"field"` puts it in the lead's
+  soft colour, and every kind of thing keeps its hue across them. `headline="hero" | "rail" | "none"` on the figure pages moves the
+  title inside the language's paper and frame. `k.text()` sets your own words in its faces; a block from `k.blocks()` has `.fill`,
+  `.edge`, `.ink` and `.text`. The guide teaches this first; the chart, table and process pages count as stock pages.
+- **A drawn world works inside a template**: `scene.World.shoot(window=…)` shows the scene in one part of the slide, cut at its
+  edges, and `k.paper` is the inside of whatever sheet, border or band the language draws, so a city or a shelf runs from edge
+  to edge of the page's own paper. `k.ramp()` makes a scale (cool to hot) from the language's own hues. The parts of one drawing are
+  no longer listed as collisions with each other, and `overlap_intent()` on one keeps its Morph key and world tag.
+- **Soft colours keep their hue**: a cool block on a warm paper no longer comes out grey (blue on kraft was #929291). The part of
+  the paper that cancels the colour is left out of the mix; the lightness, and every colour on a neutral ground, stay as they were.
+- **Template decks on Codex and other agents**: the Codex guide asks for composed pages (it still said one page function per
+  slide), and its delivery gate reads the kit's own calls: a page drawn only with `k.frame()` or `k.text()` was refused as "absent
+  from the build script". `--describe <language>` ends with two composed pages, in that language. A language's own page and a
+  drawn world no longer count as hand-made cards in the component audit. The lint advises (`STANDARD PAGES`, never blocking) when
+  most content pages are the language's own standard pages, and prints the command for a composed one. The build check no longer
+  asks an author to move words a language set on its own drawing (topo printed 18 such warnings on its own sample).
+- The lint measures the photo behind a title without the title's own edges: white on a dark photo (over 5:1) was reported as 2.5:1.
+- `sigs.py --example vl_compose --in <language>` opens in that language; it printed the example's own, and pasted, the deck changed language.
 - **receipt and calendar hold real content**: on a landscape page the slip is a wide bill with a tear-off stub and the pad spans most of
   the page, so the same words set larger. A narrow page whose items would set small takes the itemised bill too, and line items share one size.
 - **No character left alone**: a language's page is planned on the words the file will hold (Chinese with Latin loses its typed spaces and

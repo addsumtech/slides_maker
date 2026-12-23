@@ -110,6 +110,9 @@ faces. Give a language its own version only where its idea has one (a bill's tot
 - A figure that lies on a sheet of another colour than the ground calls `vl.on_sheet(k.P["<key>"])` first (or, on the
   shared frame, is listed in `vl_content._SHEET`), so washes and edges are mixed against the paper they lie on.
 - `tests/test_vl_content.py` holds every language's figure pages on both grounds and four more canvases.
+- `tests/test_vl_compose.py` holds a turned page (`new_slide(ground=)`), one hue per kind and the moved titles. A turned page
+  moves only the palette colours the page is MADE of (`_SURFACES` in `visual_languages.py`: paper, bands, card stock): give a
+  new language's paper one of those names, or add its name there. Objects drawn on the page keep their colours.
 
 Read two shipped compositions before writing your own — `tally` (`vl_native2.py`, a measured grid) and
 `wayfinding` (`vl_native3.py`, a sign system) — for alternatives, extras and CJK handled end to end.

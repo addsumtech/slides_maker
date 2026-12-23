@@ -46,6 +46,16 @@ dk.text(s, 1, 1, 9, 1, [[hl, ("  bring a broken lamp along", 28, dk.RGBColor(0x1
 s = dk.add_slide(prs)
 a = dk.text(s, 3, 1, 4, 0.6, [[("A vertical label that runs", 18, dk.DEEP, False, False)]]); a.rotation = 90
 b = dk.text(s, 3.1, 1.1, 4, 0.6, [[("Another vertical label here", 18, dk.DEEP, False, False)]]); b.rotation = 90
+# s5/s6: a white display title straight on a photo — a dark one (over 8:1) and a pale one (under 3:1). The estimate used to
+# shrink the region first, so the glyphs' own edges blended into the "background": white on a dark photo read as 2.5:1.
+for tone in (45, 165):
+    p_ = td / "photo{}.png".format(tone)
+    im = Image.new("RGB", (800, 450))
+    im.putdata([tuple(tone + d + (x * 3 + y * 5) % 24 for d in (0, 4, 8)) for y in range(450) for x in range(800)])
+    im.save(p_)
+    s = dk.add_slide(prs)
+    dk.picture(s, str(p_), 0, 0, 13.333, 7.5, alt="a photograph")
+    dk.text(s, 0.6, 5.6, 9, 1.0, [[("成都平原上的天府之国", 48, dk.WHITE, True, False)]])
 deck = td / "deck.pptx"
 prs.save(str(deck))
 subprocess.run([sys.executable, str(ROOT / "scripts" / "render_deck.py"), str(deck), str(td / "render")], capture_output=True, text=True)
@@ -58,6 +68,8 @@ def on(n, code):
 check(not on(1, "TEXT NOT VISIBLE"), "paragraph spacing is not a hidden line: {}".format(on(1, "TEXT NOT VISIBLE")))
 check(on(2, "TEXT NOT VISIBLE"), "a box over line 2 of a spaced list is still caught: {}".format(lines[:6]))
 check(not on(3, "TEXT-ON-IMAGE CONTRAST") and not on(3, "TEXT ON IMAGE"), "a highlighted run is judged on its highlight, not the photo: {}".format(on(3, "IMAGE")))
+check(not on(5, "IMAGE"), "a white title on a dark photo is not a contrast problem: {}".format(on(5, "IMAGE")))
+check(on(6, "IMAGE"), "a white title on a pale photo still is")
 check(len(on(4, "TEXT COLLISION")) == 1, "a crossing pair of rotated labels is reported once: {}".format(on(4, "TEXT COLLISION")))
 
 print("\n".join("FAIL " + f for f in fails) if fails else "", end="")

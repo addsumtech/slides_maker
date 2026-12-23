@@ -908,7 +908,9 @@ exists for"), and where the **appear-builds** cluster or spread.
 `grounds: flips <slide>, <slide>[, …] — <why these beats>`: two or more INTERIOR pages that flip against the
 deck's ground (a dark page or a pale field of the lead in a light deck, or the reverse) — the peak, the key number, a turn of the argument
 — or `grounds: single — <conservative | visual-language | template-locked | tiny-deck | world | evidence>: <why>`
-(one ground is fine — the hero page below still gets its own colour). A register kit
+(one ground is fine — the hero page below still gets its own colour). In a visual language a page flips with
+`k.new_slide(ground="flip")` or `"field"`, colours and all; `visual-language` is the category for `poster`, whose field already
+changes on every page. A register kit
 paints the QUIET ground on every content page, so a flip is painted on purpose:
 `dk.slide_background(slide, <the deck's deep tone, or the lead's pale field>)` and ink re-chosen for that ground (contrast
 floors still apply). At most 3 flips, and every dark page — cover, hero, flips, closer — is ONE deep tone: a brown page for
@@ -920,7 +922,8 @@ that is not built, and a dark deck's flip brighter than luminance 0.60.
 the title bar, so a deck built from skeletons alone varies below the title and nowhere else (measured on the gallery
 decks: ~11–13 of every 14 interior pages carried the same kicker + title top-left). Keep `header` as the home base
 and move the headline on two or more interior pages with `dk.headline(slide, kind, title)` — it draws the chassis
-and returns the body rect for `skeleton(…, band=)`: **`hero`** (the sentence IS the visual, 54–96pt — the claim that
+and returns the body rect for `skeleton(…, band=)` (in a visual language: `k.frame(slide, headline=kind, …)`, which keeps clear
+of the language's paper and frame): **`hero`** (the sentence IS the visual, 54–96pt — the claim that
 should own its page), **`lower_third`** (`image=` full-bleed with a scrim, the title in the picture — the page a
 photograph carries), **`rail`** (the title down a left rail; a CJK title sets vertically), **`none`** (no visible title —
 the number or the picture speaks; the title goes to the outline). Write `headlines: hero 3, 8; lower-third 6; none 11

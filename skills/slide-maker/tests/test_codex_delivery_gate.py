@@ -939,6 +939,28 @@ def main() -> int:
         if not rf({"origin": "self-review", "identity": "the builder", "fresh_context": False}, waived=False):
             failures.append("a self-review with no critic-independence waiver passed")
 
+        # A VISUAL-LANGUAGE page is drawn with the KIT's own calls (k.frame, k.text): the gate read only `dk.<helper>`
+        # calls, so such a page was "absent from the build script" and a template deck could not pass on Codex.
+        _vlb = root / "build_vl.py"
+        _vlb.write_text("import deckkit as dk, visual_languages as vl\n"
+                        "def slide_01(prs, k):\n    k.cover(k.new_slide(), title='A')\n"
+                        "def slide_02(prs, kit):\n    s = kit.new_slide(ground='flip')\n    kit.frame(s, title='B')\n"
+                        "def slide_03(prs, k):\n    pass\n"
+                        "def main(prs):\n    look = vl.use('tally', prs)\n    look.closing(look.new_slide(), title='C')\n"
+                        "    dk.lint_layout(prs, strict=True)\n", encoding="utf-8")
+        _calls, _ = gate.parse_script(_vlb, [])
+        def _absent(fn, comps=()):
+            errs = []
+            gate.check_components({}, {"clusters": []}, {1: {"function": fn, "components": list(comps)}}, _calls, errs)
+            return errs
+        for fn, comps in (("slide_01", ["cover"]), ("slide_02", ["new_slide", "frame"]), ("main", ["closing"])):
+            if _absent(fn, comps):
+                failures.append("Codex: a page drawn with the language's own calls was refused: " + "; ".join(_absent(fn, comps)))
+        if not _absent("slide_03"):
+            failures.append("Codex: an empty slide function passed as a built page")
+        if not _absent("slide_01", ["frame"]):
+            failures.append("Codex: a component the page never calls passed")
+
         # PARITY with render_deck --gate-check (2026-12-14): the art director's plan — world, hero,
         # grounds, headlines — and the MACHINE LOOK block reach the Codex hand-off too, through the
         # same design_plan_record / check_design_tells code, recorded the way a Codex host can.

@@ -370,6 +370,7 @@ def compose(k, slide, page, fields, image):
             and image is None:
         raise ValueError("{}.{}(): nothing to place — pass the words".format(k.name, page))
     n0 = len(slide.shapes)
+    had = [sh._element for sh in slide.shapes]
     state = dict(k.__dict__)
     mark = len(_REMOVED)
     last = None
@@ -393,8 +394,9 @@ def compose(k, slide, page, fields, image):
     else:
         raise last
     del _REMOVED[mark:]                           # the attempt stands: what it took off stays off
-    for sh in list(slide.shapes)[n0:]:
-        dk._compose_tag(sh, vl=k.name)
+    for sh in slide.shapes:                       # by shape, not by count: a page may take a piece of its ground off first
+        if sh._element not in had:
+            dk._compose_tag(sh, vl=k.name)
     if getattr(k, "memo", None):
         vl._MEMO[k.name] = dict(k.memo)        # ordinary pages (rs.ground) read the deck's remembered extras
     return {"rects": rects, "image": None, "free": None}

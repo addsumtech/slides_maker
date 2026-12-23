@@ -317,6 +317,7 @@ def rules_past_content(name, run_on=0.4):
             # drafting's leader lines sit beside its border's zone letters (A, B, C)
             texts = [b for b in (_ink_box(sh) + (_standin_slack(sh),) if _ink_box(sh) else None for sh in s.shapes
                                  if getattr(sh, "has_text_frame", False) and len(sh.text_frame.text.strip()) > 2) if b]
+            rules = []
             for sh in s.shapes:
                 if getattr(sh, "has_text_frame", False) and sh.text_frame.text.strip():
                     continue
@@ -330,7 +331,13 @@ def rules_past_content(name, run_on=0.4):
                 # neatline sides read as "a rule at x=0.21 runs 2.05in past its text" (2026-10-22)
                 if (x + w <= 0.06 * PW or x >= 0.94 * PW) and h >= 0.6 * PH:
                     continue
-                beside = [t for t in texts if t[1] < y + h and t[1] + t[3] > y and abs((t[0] + t[2] / 2) - x) < 3.2]
+                rules.append((x, y, h))
+            for x, y, h in rules:
+                # hairlines of one strip are drawn to one length, the longest cell's: each serves the words beside any of
+                # them (calendar's third read 0.77in past its two neighbours on CI's faces, level with the first cell's end)
+                strip = [r[0] for r in rules if abs(r[1] - y) < 0.02 and abs(r[2] - h) < 0.02]
+                beside = [t for t in texts if t[1] < y + h and t[1] + t[3] > y
+                          and any(abs((t[0] + t[2] / 2) - rx) < 3.2 for rx in strip)]
                 if not beside:
                     continue
                 lowest = max(beside, key=lambda t: t[1] + t[3])

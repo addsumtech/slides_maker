@@ -162,6 +162,29 @@ def main():
                 assert "NOT CHECKED" in out, "it must SAY it did not check: " + out[:120]
         ok("a deck that was never inspected is never reported clean", _not_inspected_is_never_clean)
 
+        def _drawn_pages_are_not_hand_rolls():
+            # A language's own standard page, and a drawn world's row of houses, are the design: on the Codex path each
+            # cost a written waiver (airmail's address labels, a skyline). A hand-placed row on the same page is caught.
+            import component_audit
+            import deckkit as dk
+            import scene
+            import visual_languages as vl
+            path = os.path.join(d, "drawn.pptx")
+            prs = dk.blank_deck(13.333, 7.5)
+            k = vl.use("airmail", prs)
+            k.points(k.new_slide(), title="What made it work", items=[("One", "a"), ("Two", "b"), ("Three", "c")])
+            w = scene.World()
+            for i in range(6):
+                w.rect("house%d" % i, 2 * i, 0, 1.4, 3, fill="6B7A8F")
+            w.shoot(k.new_slide(), cx=6, view_w=16, ground=(3, 6))
+            s = k.new_slide()
+            for i in range(4):
+                dk.box(s, 1 + 2.6 * i, 3, 2.2, 1.4, fill="DDDDDD")
+            prs.save(path)
+            got = sorted({h["slide"] for h in component_audit._clusters(component_audit._shapes(path))})
+            assert got == [3], "flagged slides {} — only the hand-placed row on 3 is a hand-roll".format(got)
+        ok("a language's own page and a drawn world are not hand-rolls", _drawn_pages_are_not_hand_rolls)
+
         ok("a missing/unreadable deck degrades quietly (advisory tools never break a build)",
            _never_raises_on_a_bad_deck)
 

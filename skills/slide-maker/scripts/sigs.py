@@ -708,10 +708,34 @@ EXAMPLES["vl_figures"] = (
     '        ["Repair cafe", "Free", "One evening"], ["Shop", "Paid", "A week"], ["New lamp", "Full price", "A day"]], lead=0)\n'
     'k.process(k.new_slide(), title="An evening runs in three steps", steps=[("Sign in", "Write down the fault"),\n'
     '          ("Repair", "You hold the screwdriver"), ("Test", "Ten minutes on the bench")], lead=1)\n'
-    's = k.new_slide()\n'
-    'x, y, w, h = k.frame(s, title="Your own drawing on a titled page", stat="2 in 3", takeaway="goes in the rect this returns")\n'
-    'for i, (fill, edge, ink) in enumerate(k.blocks(3, lead=1)):   # soft colours by kind, one strong\n'
-    '    dk.box(s, x + i * w / 3, y, w / 3 - 0.15, h, fill=fill, line=edge, line_w=1)')
+    '# a page DRAWN for its content (most of a deck\'s content pages): --example vl_compose')
+EXAMPLES["vl_compose"] = '''import visual_languages as vl, scene as sc
+k = vl.use("tally", prs)                            # any language: both pages wear it
+LEFT = {4, 9, 13, 18, 22, 27, 31, 34, 38}
+
+def bench(k):                                       # the deck's picture, drawn ONCE, in k's colours: forty things on a bench
+    fixed, left = k.blocks(2)                       # soft colours by kind, the same hues on every page: .fill .edge .ink .text
+    w = sc.World()
+    for i in range(40):                             # draw YOUR thing as itself: a house, a bottle, a cell
+        kind, tall = left if i in LEFT else fixed, 2.4 + 0.5 * (i * 7 % 5)
+        w.rect("thing%d" % i, 1.5 * i, 10 - tall, 1.2, tall, fill=kind.fill, line=kind.edge)
+        w.rect("dial%d" % i, 1.5 * i + 0.3, 10.3 - tall, 0.6, 0.6, fill=kind.edge, lod=0.1, decor=True)
+    w.rect("bench", -20, 10, 100, 0.5, fill=k.color("ink"), bleed=True)
+    return w
+
+s = k.new_slide(ground="flip")                      # this page turns against the deck; "field" = the lead's soft colour
+x, y, w, h = k.frame(s, title="Thirty-one of forty went home working", headline="none",    # "hero" | "rail" | "none"
+                     source="Door register (sample data)")
+px, _, pw, _ = k.paper                              # inside the sheet or border this language draws
+bench(k).shoot(s, cx=30, view_w=62, ground=(10, y + h - 0.3), window=(px, y, pw, h))        # far: the whole evening
+point = k.blocks(1, lead=0)[0]                      # the strong colour; ask again on each page, it follows the ground
+k.text(s, x, y, 0.3 * w, 0.6 * h, "31", 150, point.text, True, "numeral", anchor="middle")
+k.text(s, x + 0.32 * w, y, 0.5 * w, 0.6 * h, "of 40 things came in broken\\nand went home working", 26, anchor="middle")
+
+s = k.new_slide()
+x, y, w, h = k.frame(s, title="Most of the nine left broken were waiting for a part", source="Door register (sample data)")
+px, _, pw, _ = k.paper
+bench(k).shoot(s, cx=33, view_w=20, ground=(10, y + h - 0.3), window=(px, y, pw, h))        # near: the same bench'''
 
 # sci_figs: a COMPUTED figure is a PNG placed with dk.picture (no title baked in — the slide's title carries the
 # claim); a CONSTRUCTED one draws native shapes on `s`. Geometry fits a 10in canvas and grows with a wider one.
@@ -793,10 +817,17 @@ _TOP_OVERHANG = {"eval_matrix": 0.34, "dumbbell_board": 0.25}     # dumbbell's v
 _SIDES = {"meter_bar": (0.0, 0.9), "timeline": (0.35, 0.35)}
 
 
+_ANY_LANGUAGE = ("vl_compose", "vl_figures", "ground", "card")
+
+
+def _use_call(lang, ground=None):
+    return "vl.use({!r}, prs{})".format(lang, ", ground={!r}".format(ground) if ground else "")
+
+
 def _lang_head(lang, ground=None):
     """The lines that open a page of visual language `lang` and name its content rect (x, y, w, h)."""
     return ("import visual_languages as vl, register_surface as rs\n"
-            "k = vl.use({!r}, prs{})\n".format(lang, ", ground={!r}".format(ground) if ground else "") +
+            "k = {}\n".format(_use_call(lang, ground)) +
             "s = k.new_slide()                           # every page of a language deck starts here\n"
             "x, y, w, h = rs.ground(s, k.name, role=\"content\", index=1)   # the language's content rect (inches)\n")
 
@@ -822,6 +853,9 @@ def placed_example(name, lang, ground=None):
     import sci_figs as sf
     mods = {"dk": dk, "dc": dc, "sf": sf}
     src = EXAMPLES[name]
+    if name in _ANY_LANGUAGE:                         # pages any language wears: they open in the one asked for
+        import re
+        return re.sub(r'vl\.use\("\w+", prs\)', _use_call(lang, ground), src)
     if "vl.use(" in src:
         raise ValueError("{}: a visual-language scaffold already — print it with --example {}".format(name, name))
     tree = ast.parse(src)

@@ -177,8 +177,11 @@ for _n, _sp in SHIPPED.items():
     _wd = Path(tempfile.mkdtemp(prefix="desc_", dir=WORK))
     rr = subprocess.run([sys.executable, "-c", _code], cwd=_wd, capture_output=True, text=True, timeout=600)
     _decks = list(_wd.glob("*.pptx"))
-    check(rr.returncode == 0 and len(_decks) == 1 and len(_P(str(_decks[0])).slides) == 4,
-          "--describe {}: its example runs as printed and saves a 4-page deck ({})".format(_n, rr.stderr[-160:]))
+    check(rr.returncode == 0 and len(_decks) == 1 and len(_P(str(_decks[0])).slides) == 6
+          and "headline=" in _code and 'ground="flip"' in _code,
+          "--describe {}: its example runs as printed, two composed pages included, and saves a 6-page deck ({})".format(
+              _n, rr.stderr[-160:]))
+    check(_card.count("--in {}".format(_n)) >= 2, "--describe {}: the commands it prints open in this language".format(_n))
 r = run([VLPY, "--describe", "nosuch"], script=True)
 check(r.returncode == 2 and "tally" in r.stderr, "--describe of an unknown name lists the registered languages")
 r = run([VLPY, "--describe", "mosaic"], ENV16, script=True)

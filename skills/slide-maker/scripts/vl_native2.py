@@ -412,6 +412,7 @@ def kit_for(name, slide):
     remembered extras (vl._MEMO) are read back here."""
     prs = slide.part.package.presentation_part.presentation
     k = vl.Kit(name, prs, "both", None, None, None, vl._ACTIVE.get(name, "light"))
+    k.P = dict(vl._pal(name))                    # a page turned by new_slide(ground=) keeps its own colours here too
     k.memo = dict(vl._MEMO.get(name, {}))
     return k
 
@@ -1284,7 +1285,9 @@ def _jn_numbered(k, f, kind):
     key = "_tab" if kind == "table" else "_fig"
     n = k.memo.get(key, 0) + 1
     k.memo = dict(k.memo, **{key: n})
-    return label("table" if kind == "table" else "figure", text_of(f, "title"), k=k, f=f).format(n)
+    title = text_of(f, "title") or ""
+    return label("table" if kind == "table" else "figure", title if dk._has_cjk(title) else title + (text_of(f, "source") or ""),
+                 k=k, f=f).format(n)          # a Chinese deck's page titled in English still says 图
 
 
 @content("journal", "frame")
@@ -1296,7 +1299,9 @@ def _jn_content(k, slide, f, kind):
     x, w = 0.07 * W, 0.86 * W
     top = jn_running(k, slide, f)
     y = vc.head(k, slide, f, x, top, w, (0.24 if alt() == 0 else 0.34) * H)
-    lab, src, bottom = _jn_numbered(k, f, kind), text_of(f, "source"), H - 0.6
+    src, bottom = text_of(f, "source"), H - 0.6
+    plate = src or kind != "frame" or f.get("headline") not in ("hero", "none")      # else a statement or a cover: no number
+    lab = _jn_numbered(k, f, kind) if plate else ""
     note = [("margin_h", caps(label("note", text_of(f, "title"), k=k, f=f)))]
     side = bool(vc.take_items(f)) and o == "land" and f.get("side") != "below" and (
         f.get("side") or kind in ("frame", "chart") or (kind == "table" and max(len(r) for r in f["rows"]) <= 4))
@@ -1316,6 +1321,8 @@ def _jn_content(k, slide, f, kind):
         fx = x
         if vc.take_items(f):
             bottom = vc.take_below(k, slide, f, x, bottom, w)
+    if not plate:
+        return (fx, y, fw, bottom - y)
     cap = [("caption", "{}.  {}".format(lab, src) if src and kind != "table" else (src or lab))]
     if kind == "table":                                   # a table is named above, a figure below
         r, d = flow(k, slide, "content", (fx, y - 0.05 * s, fw, 0.4 * s), [("fig_label", caps(lab))])

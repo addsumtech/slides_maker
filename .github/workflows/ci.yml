@@ -1162,6 +1162,13 @@ jobs:
           grep -qE "^[0-9]+ passed, 0 failed" /tmp/dskin.log || {
             echo "::error::test_diagram_skin did not run to completion"; exit 1; }
 
+      - name: Composed pages in every language (a page that turns, one hue per kind, a title that moves)
+        run: |
+          set -o pipefail
+          python tests/test_vl_compose.py | tee /tmp/vlcompose.log
+          grep -qE "^[0-9]+ passed, 0 failed" /tmp/vlcompose.log || {
+            echo "::error::test_vl_compose did not run to completion"; exit 1; }
+
       - name: Figure pages (chart, table, process, frame) in every language, on every canvas
         run: |
           set -o pipefail
