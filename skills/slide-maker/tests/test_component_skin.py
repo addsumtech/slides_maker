@@ -272,6 +272,31 @@ with contextlib.redirect_stdout(_b), contextlib.redirect_stderr(io.StringIO()):
 _pad = [l.strip()[:120] for l in _b.getvalue().splitlines() if "TEXT PADDING" in l and "[warn]" not in l]
 check(not _pad, "consort_flow's exclusion box holds its wrapped reasons at 4.6in ({})".format(_pad[:1]))
 
+# ── one strong colour per chart: highlight= leads, the rest stay soft and tell-apart (2026-12-22) ──
+for L in vl.LANGS:
+    for g in vl.VARIANTS[L]:
+        prs, k = _use(L, g); ground = dk.RGBColor.from_string(dk.THEME["ground"].lstrip("#").upper()); why = []
+        for n in (2, 3, 4):
+            for lead in (0, n - 1):
+                got = dk.lead_series(n, lead)
+                fills = [f for f, _e in got]
+                own = str(got[lead][0]) == str(dk._as_rgbc(dk.THEME["series"][0]))
+                apart = all(dk._rgb_dist(a, b) >= 28 for i, a in enumerate(fills) for b in fills[i + 1:])
+                quiet = all(dk.contrast_ratio(f, ground) < dk.contrast_ratio(fills[lead], ground) or
+                            dk._rgb_dist(f, ground) < dk._rgb_dist(fills[lead], ground) for i, f in enumerate(fills) if i != lead)
+                edged = all(dk.contrast_ratio(e, ground) >= 2.99 for _f, e in got)
+                why += ["n={} lead={}: own {} apart {} quiet {} edged {} {}".format(n, lead, own, apart, quiet, edged, fills)
+                        ] if not (own and apart and quiet and edged) else []
+        check(not why, "{}/{}: a chart's lead series is the language's colour, the others softer, apart and edged ({})".format(L, g, why[:2]))
+_prs, _k = _use("tally"); _s = _k.new_slide()
+with contextlib.redirect_stdout(io.StringIO()) as _b:
+    _ch = dk.native_chart(_s, 1, 1, 6, 4, ["a", "b"], [("us", [3, 4]), ("them", [2, 2])], kind="column", highlight=0)
+    dk.native_chart(_s, 1, 1, 6, 4, ["a", "b"], [("us", [3, 4]), ("them", [2, 2])], kind="column")
+check([str(x.format.fill.fore_color.rgb) for x in _ch.series] == [str(f) for f, _e in dk.lead_series(2, 0)],
+      "native_chart(highlight=) draws the lead and the soft rest")
+check(_b.getvalue().count("equal strength") == 1, "a chart with no lead says so once, in a language")
+dk.set_theme(None)
+
 for line in ok:
     print("  ok   " + line)
 for line in bad:

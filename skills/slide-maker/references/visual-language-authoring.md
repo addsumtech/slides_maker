@@ -100,6 +100,17 @@ def _mosaic_cover(k, slide, fields, image):
     return rects
 ```
 
+The **figure pages** (`k.frame`, `chart`, `table`, `process`) work in a new language the moment it is registered: the
+shared engine (`scripts/vl_content.py`) sets them on the language's ordinary ground with its cards, rules, markers and
+faces. Give a language its own version only where its idea has one (a bill's total line, a week of day cells):
+
+- `@vn.content("<name>", "frame")` — `fn(k, slide, f, kind)` draws the title, takeaway and source, and returns the
+  figure's rect in inches; `@vn.content("<name>", "chart" | "table" | "process")` — `fn(k, slide, rect, f)` draws the
+  figure in it. Raise `VLTextOverflow` to be tried again with a roomier layout (`vn.alt()` 0, 1, 2).
+- A figure that lies on a sheet of another colour than the ground calls `vl.on_sheet(k.P["<key>"])` first (or, on the
+  shared frame, is listed in `vl_content._SHEET`), so washes and edges are mixed against the paper they lie on.
+- `tests/test_vl_content.py` holds every language's figure pages on both grounds and four more canvases.
+
 Read two shipped compositions before writing your own — `tally` (`vl_native2.py`, a measured grid) and
 `wayfinding` (`vl_native3.py`, a sign system) — for alternatives, extras and CJK handled end to end.
 

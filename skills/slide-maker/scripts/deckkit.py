@@ -376,6 +376,34 @@ def theme_series(n):
     return out
 
 
+def lead_series(n, lead=None):
+    """``n`` series for a chart whose title is about series ``lead``, inside the active visual language: a list of
+    (fill, edge). ``lead`` None: every one soft (blocks coloured by kind, none of them the point). The lead takes the language's first series colour at full strength; the others keep hues of their
+    own, washed toward the ground so they stay soft blocks, each with an edge at least 3:1 on it. The washes are as
+    pale as they can be while the blocks part from each other, from the lead and from the ground; hues too close to
+    part at one wash (herbarium's greens and browns) step in lightness."""
+    import itertools
+    ground = _as_rgbc(THEME.get("ground") or WHITE)
+    pal = [_as_rgbc(c) for c in theme_series(max(1, n))]
+    rest = pal[1:] if lead is not None else pal
+    steps = (0.62, 0.5, 0.38, 0.28)
+    def _apart(ws):
+        soft = [_blend(c, ground, t) for c, t in zip(rest, ws)]
+        return min([_rgb_dist(a, b) for i, a in enumerate(soft) for b in soft[i + 1:] + [ground]
+                    + ([pal[0]] if lead is not None else [])] or [99])
+    # past five series the search would be thousands of sets for a chart nobody can read: cycle the steps instead
+    sets = (list(itertools.product(steps, repeat=len(rest))) if len(rest) <= 4 else
+            [tuple(steps[i % 4] for i in range(len(rest)))])
+    best = max(sets, key=lambda ws: (min(28, _apart(ws)), sum(ws) - (max(ws) - min(ws))))
+    soft = [_blend(c, ground, t) for c, t in zip(rest, best)]
+    edges = [_on_surface(_blend(c, ground, 0.2), ground, 3.0) for c in rest]
+    out = list(zip(soft, edges)) if rest else []
+    if lead is None:
+        return out
+    out.insert(min(max(lead, 0), len(out)), (pal[0], pal[0]))
+    return out
+
+
 def palette_from_image(path, n=5, *, keep_neutrals=False):
     """Extract ``n`` representative ACCENT colours from a generated template image, as
     ``RGBColor``, most-frequent first.
@@ -611,6 +639,13 @@ def _th(role, legacy):
     return _as_rgbc(v if v else legacy)
 
 
+def _lead(legacy):
+    """The language's one strong colour — its first chart series, so a page's flow, card and chart lead in the same hue —
+    else this call site's `legacy` colour."""
+    ser = THEME.get("series")
+    return _as_rgbc(ser[0] if ser else legacy)
+
+
 SKIN_TAG = "deckkit-skin:"   # names the shapes a skin value drew: `deckkit-skin:<role>:<value>` (tests and lint read it)
 
 
@@ -766,6 +801,29 @@ def _skin_marker(slide, cx, cy, d, label, *, fill, ink, size, face=None, legacy,
         if label is not None:
             _label(cx - bw / 2, cy - d * 0.4, bw, d * 0.8, _legible_ink(f) if active else _on_surface(f, ground))
     _tag_new(slide, n0, "marker", v)
+
+
+def _skin_body(slide, x, y, w, h, *, legacy, edge=None):
+    """An OPAQUE box in the language's CARD skin, for a diagram node or a small card: a line runs behind it, so even a
+    line-only skin needs a body here. `legacy()` draws an ordinary deck's own box. `edge` = the outline the caller
+    asked for (a colour that means a kind). Returns the colour its text sits on."""
+    if not THEME:
+        legacy()
+        return WHITE
+    v = _skin("card")
+    ground, card = _th("ground", WHITE), _th("card", WHITE)
+    if edge is None and v in ("window", "sign", "paper", "chalk"):
+        if v == "chalk":
+            box(slide, x, y, w, h, fill=ground)
+        return _skin_card(slide, x, y, w, h, fill=None if v == "chalk" else card, legacy=legacy)
+    n0 = len(slide.shapes)
+    line = _as_rgbc(edge) if edge is not None else _on_surface(_th("rule", MUTE), ground, 3.0)
+    if v == "filled" and edge is None and contrast_ratio(card, ground) >= 1.12:
+        line = None                                          # the fill alone parts it from the ground
+    box(slide, x, y, w, h, fill=card, line=line, line_w=(0.75 if v == "hairline" else 1.2) * RULE_W_SCALE,
+        round=(v != "hairline"), r=0.08)
+    _tag_new(slide, n0, "card", v)
+    return card
 
 
 def _skin_number_face(value, face):
@@ -1529,6 +1587,16 @@ def _spacing_mode(text=None):
     if not han or _KANA_HANGUL.search(text) or len(re.findall("[A-Za-z]", text)) > han:
         return None
     return "unspaced"
+
+
+def as_set(s, font=None):
+    """`s` as text() writes it into the file: half-width marks after Chinese made full-width, the CJK-Latin spaces of the
+    deck's convention, each line (paragraph) judged on its own. Measure THIS, not the words as typed: "得到 n×n 分数" is
+    drawn "得到n×n分数" and breaks elsewhere. `font` = the face of its Latin text (code and math faces keep theirs)."""
+    if not s or _pangu_exempt_run(font):
+        return s
+    lines = [cjk_punct(l_) if EAFONT else l_ for l_ in s.split("\n")]
+    return "\n".join(pangu(l_, _spacing_mode(l_)) if _spacing_mode(l_) else l_ for l_ in lines)
 
 
 def _pangu_para(para, mode=None):
@@ -2478,10 +2546,11 @@ def _connector(slide, x0, y0, x1, y1, color, w=1.5, dash=False):
 
 
 def hub_spoke(slide, cx, cy, radius, center, spokes, *, hub=(1.7, 1.0), node=(1.8, 0.78),
-              accent=BLUE, ink=DEEP, fill=None):
+              accent=None, ink=DEEP, fill=None):
     """Radial 'one core, many peers' diagram: a hub at (cx,cy) with N spoke cards evenly angled on
     a circle of `radius`, connectors drawn behind. `center`='label', spokes=['a','b',...] or
     [(title,sub)]. Use for a platform+modules / metric+drivers; not for sequences (use a pipeline)."""
+    accent = accent if accent is not None else _lead(BLUE)
     n = len(spokes); pts = []
     # build-time collision guard (fail loud like timeline/vstack, don't silently overlap): a spoke
     # card clears the hub iff it separates on EITHER axis, so the min radius for spoke i is
@@ -2508,9 +2577,15 @@ def hub_spoke(slide, cx, cy, radius, center, spokes, *, hub=(1.7, 1.0), node=(1.
         ang = math.radians(-90 + i * 360.0 / n)
         pts.append((cx + radius * math.cos(ang), cy + radius * math.sin(ang)))
     for (sx, sy) in pts:                       # connectors first (behind the nodes)
-        _connector(slide, cx, cy, sx, sy, RGBColor(0xC8, 0xCE, 0xDA), w=1.4, dash=True)
+        _connector(slide, cx, cy, sx, sy, _on_surface(_th("rule", RGBColor(0xC8, 0xCE, 0xDA)), _th("ground", WHITE), 3.0),
+                   w=1.4, dash=True)
     for (sx, sy), sp in zip(pts, spokes):
         title, sub = (sp if isinstance(sp, (tuple, list)) else (sp, ""))
+        if THEME and fill is None:
+            nh = max(node[1], measure_chip(title, sub, node[0]))
+            surf = _skin_body(slide, sx - node[0] / 2, sy - node[1] / 2, node[0], nh, legacy=None)
+            _chip_text(slide, sx - node[0] / 2, sy - node[1] / 2, node[0], nh, title, sub, _on_surface(ink, surf))
+            continue
         chip(slide, sx - node[0] / 2, sy - node[1] / 2, node[0], node[1], title, sub,
              fill if fill is not None else WHITE, tcolor=ink)
     chip(slide, cx - hub[0] / 2, cy - hub[1] / 2, hub[0], hub[1], center, "", accent)
@@ -4898,8 +4973,12 @@ def icon_card(slide, x, y, w, h, png, title, body="", *, fill=None, line=None,
     icon in a tinted tile. `fill`/`line` style the card (defaults to a hairline-bordered light card).
     Title sits at ~heading size, body smaller — never let the icon exceed the title. Returns the
     card's bottom y."""
-    box(slide, x, y, w, h, fill=fill if fill is not None else WHITE,
-        line=line if line is not None else RGBColor(0xE3, 0xE8, 0xEE), line_w=1.0, round=True)
+    if THEME and fill is None:
+        surf = _skin_body(slide, x, y, w, h, legacy=None, edge=line)
+        ink, body_c = _on_surface(ink, surf), _on_surface(body_c, surf)
+    else:
+        box(slide, x, y, w, h, fill=fill if fill is not None else WHITE,
+            line=line if line is not None else RGBColor(0xE3, 0xE8, 0xEE), line_w=1.0, round=True)
     icon(slide, png, x + pad, y + pad, icon_size, disc=disc)
     ty = y + pad + icon_size + 0.16
     text(slide, x + pad, ty, w - 2 * pad, 0.34,
@@ -6957,6 +7036,11 @@ def chip(slide, x, y, w, h, title, sub, fill, tcolor=None):
         tcolor = _legible_ink(fill)
     h = max(h, measure_chip(title, sub, w))     # never smaller than its own text — see measure_chip
     box(slide, x, y, w, h, fill=fill, round=True)
+    _chip_text(slide, x, y, w, h, title, sub, tcolor)
+
+
+def _chip_text(slide, x, y, w, h, title, sub, tcolor):
+    """A chip's title and its sub lines, centred on its body."""
     runs = [[(title, 14, tcolor, True, False)]]
     if sub:
         for line in sub.split("\n"):
@@ -7181,7 +7265,10 @@ def native_chart(slide, x, y, w, h, categories, series, *, kind="line_markers",
 
     **`emphasize=<category index>`** foregrounds ONE bar in a SINGLE-series column/bar chart (that
     bar keeps the accent, the rest drop to grey) — the per-category form of the single-highlight
-    rule, since `highlight` selects a whole SERIES and so can't pick one bar on a one-series chart."""
+    rule, since `highlight` selects a whole SERIES and so can't pick one bar on a one-series chart.
+
+    Inside a visual language `highlight=` keeps the others in soft hues of their own instead of one grey (stacked
+    kinds too), and `emphasize=` washes the other bars in the lead's hue: one strong colour, the rest quiet."""
     dark = THEME.get("dark", False) if dark is None else dark   # the active language decides
     from pptx.chart.data import CategoryChartData
     from pptx.enum.chart import XL_CHART_TYPE, XL_LEGEND_POSITION
@@ -7224,11 +7311,18 @@ def native_chart(slide, x, y, w, h, categories, series, *, kind="line_markers",
     if emphasize is not None and kind in ("column", "bar") and len(series) == 1:
         pal = [_as_rgb(c) for c in (palette or (theme_series(1) if THEME else ACCENTS))]
         muted = _th("axis", RGBColor(0x8A, 0x93, 0xA6) if dark else RGBColor(0xB8, 0xBE, 0xCC))
+        quiet_edge = None
+        if THEME and palette is None:                       # the other bars: a wash of the same hue, with an edge
+            _g = _th("ground", WHITE)
+            muted, quiet_edge = _blend(pal[0], _g, 0.68), _on_surface(_blend(pal[0], _g, 0.35), _g, 3.0)
         try:
             pts = ch.series[0].points
             for i, pt in enumerate(pts):
                 pt.format.fill.solid()
                 pt.format.fill.fore_color.rgb = pal[0] if i == emphasize else muted
+                if quiet_edge is not None:
+                    pt.format.line.color.rgb = pal[0] if i == emphasize else quiet_edge
+                    pt.format.line.width = Pt(0.75)
         except Exception:
             pass
     return ch
@@ -7295,12 +7389,23 @@ def _theme_chart(ch, series, *, palette, dark, font, highlight, legend, value_fm
             ch.value_axis.tick_labels.number_format_is_linked = False
         except Exception:
             pass
+    led = lead_series(len(series), highlight) if (THEME and multi and highlight is not None and palette is None) else None
+    if THEME and multi and highlight is None:
+        print("[deckkit] native_chart: {} series at equal strength — pass highlight=<index of the one the title is "
+              "about> and the rest turn soft; leave it only when no series leads".format(len(series)))
+    solid = bool(kind) and kind.startswith(("column", "bar", "area"))
     for i, ser in enumerate(ch.series):
         col = pal[i % len(pal)]
+        lw = 2.5
         if highlight is not None:
             col = pal[0] if i == highlight else muted
+        edge = col
+        if led:
+            col, edge = led[i]
+            lw = 0.75 if solid else (3.0 if i == highlight else 1.75)
+            col = col if solid else edge                    # a line has no fill: it takes the 3:1 edge colour
         try:
-            ser.format.line.color.rgb = col; ser.format.line.width = Pt(2.5); ser.smooth = smooth
+            ser.format.line.color.rgb = edge; ser.format.line.width = Pt(lw); ser.smooth = smooth
         except Exception:
             pass
         try:
@@ -10539,7 +10644,7 @@ def node(slide, x, y, w, h, label, *, shape="roundrect", fill=None, line=None, l
     ``sub`` is set in the deck's BODY face (``FONT``/``EAFONT``), so a caption reads in the
     register's own typography and mixed CJK+Latin stays on one type system; pass
     ``sub_font=MONO`` when the caption genuinely is code, a path or an id."""
-    acc = accent if accent is not None else BLUE
+    acc = accent if accent is not None else _lead(BLUE)
     ln = line if line is not None else acc
     # A node is never smaller than its own label — see measure_node for the measured defect this
     # closes. NB this is the RECTANGULAR floor; a circle/diamond has less usable interior than its
@@ -10549,6 +10654,12 @@ def node(slide, x, y, w, h, label, *, shape="roundrect", fill=None, line=None, l
           "rect": MSO_SHAPE.RECTANGLE, "circle": MSO_SHAPE.OVAL,
           "diamond": MSO_SHAPE.DIAMOND, "parallelogram": MSO_SHAPE.PARALLELOGRAM,
           "cylinder": MSO_SHAPE.CAN}.get(shape, MSO_SHAPE.ROUNDED_RECTANGLE)
+    plain = fill is None and not hub                 # the language's own card, where one is active
+    if THEME and plain and not dashed and shape in ("roundrect", "rect"):
+        ground = _skin_body(slide, x, y, w, h, legacy=None, edge=line if line is not None else accent)
+        _node_text(slide, x, y, w, h, label, sub, tcolor if tcolor is not None else _on_surface(DEEP, ground),
+                   _on_surface(MUTE, ground), sub_font)
+        return (x + w / 2, y + h / 2)
     o = _flat(slide.shapes.add_shape(sh, Inches(x), Inches(y), Inches(w), Inches(h)))
     o.shadow.inherit = False
     # `fill` was in the signature and never read: the body picked WHITE (or the hub accent) no
@@ -10560,7 +10671,9 @@ def node(slide, x, y, w, h, label, *, shape="roundrect", fill=None, line=None, l
         o.fill.solid(); o.fill.fore_color.rgb = _as_rgb(ground); o.line.fill.background()
         tc = tcolor if tcolor is not None else _legible_ink(_as_rgb(ground))
     else:
-        ground = _as_rgb(fill) if fill is not None else WHITE
+        ground = _as_rgb(fill) if fill is not None else _th("card", WHITE)
+        if THEME and line is None and accent is None:
+            ln = _on_surface(_th("rule", MUTE), _th("ground", WHITE), 3.0)
         o.fill.solid(); o.fill.fore_color.rgb = ground
         o.line.color.rgb = ln; o.line.width = Pt(line_w * RULE_W_SCALE)
         # Resolve the ink from the ground ACTUALLY PAINTED, in both branches. The fill=None branch
@@ -10585,7 +10698,7 @@ def node(slide, x, y, w, h, label, *, shape="roundrect", fill=None, line=None, l
         adj = max(0.0, min(0.5, 0.08 * RADIUS_SCALE))
         try: o.adjustments[0] = adj
         except Exception: pass
-    runs = [[(label, 13, tc, True, False)]]
+    sub_c = None
     if sub:
         # The sub-label follows the DECK's body face, not MONO. It was hardcoded to MONO in all 18
         # registers: on ink_wash / editorial_paper / eastern_traditional — registers whose whole
@@ -10601,13 +10714,29 @@ def node(slide, x, y, w, h, label, *, shape="roundrect", fill=None, line=None, l
         # was fine stays pixel-identical; only the cases that were failing move.
         # 4.5, not 3.0: the sub sets at 9.5pt, which IS body size, so the 3:1 non-text floor would
         # only downgrade an unreadable caption to a warned-about one.
-        sub_ground = (fill if fill is not None else acc) if hub else (fill if fill is not None else WHITE)
+        sub_ground = (fill if fill is not None else acc) if hub else ground
         sub_c = MUTE if contrast_ratio(MUTE, _as_rgb(sub_ground)) >= 4.5 else mute_for(sub_ground, 4.5)
-        runs.append([(sub, 9.5, sub_c, False, False,
+    _node_text(slide, x, y, w, h, label, sub, tc, sub_c, sub_font)
+    return (x + w / 2, y + h / 2)
+
+
+def _node_text(slide, x, y, w, h, label, sub, tc, sub_c, sub_font):
+    """A node's label and caption, centred on its body. In a visual language (a 13.33in canvas) they grow with the
+    canvas as far as the body holds them; 13pt was set for a 10in slide and reads as a footnote on a wider one."""
+    ls, ss = 13, 9.5
+    if THEME:
+        for k in (_slide_size(slide)[0] / 10.0, 1.2, 1.1):
+            a, b = round(13 * k, 1), round(9.5 * k, 1)
+            if k > 1 and measure_node(label, sub, w, label_size=a, sub_size=b) <= h - 0.1 and all(
+                    measure_text([(t, True)], w - 0.12, a) <= a / 72 * 1.35 * len(str(label).split("\n")) for t in (label,)):
+                ls, ss = a, b
+                break
+    runs = [[(label, ls, tc, True, False)]]
+    if sub:
+        runs.append([(sub, ss, sub_c, False, False,
                       sub_font if sub_font is not None else FONT)])
     text(slide, x + 0.06, y, w - 0.12, h, runs, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE,
          space_after=1, line_spacing=0.96)
-    return (x + w / 2, y + h / 2)
 
 
 def connector(slide, p0, p1, *, style="solid", color=None, width=1.5, label="", arrow=True,
@@ -10840,7 +10969,7 @@ def algorithm_block(slide, x, y, w, lines, *, title="Algorithm 1", caption=None,
     H = pad + th + 0.06 + sum(counts) * lh + pad * 0.7
     framed = boxed or fill is not None
     if framed:
-        box(slide, x, y, w, H, fill=(fill if fill is not None else WHITE), line=rc, line_w=1.1, round=True)
+        box(slide, x, y, w, H, fill=(fill if fill is not None else _th("card", WHITE)), line=rc, line_w=1.1, round=True)
     else:
         box(slide, x, y, w, 0.020, fill=rc)            # thick top rule
         box(slide, x, y + H, w, 0.020, fill=rc)        # thick bottom rule
@@ -10877,13 +11006,21 @@ def flow_chain(slide, x, y, w, h, labels, *, accent=None, gap=None, subs=None, h
     hubacc = hub_accent if hub_accent is not None else acc
     n = len(labels); g = gap if gap is not None else 0.34
     centers = []
+    # an arrow between two steps, in the language's rule; a node takes `accent` only when the caller named one
+    acol = _on_surface(_blend(acc, _th("ground", WHITE), 0.3), _th("ground", WHITE), 3.0)
+    def _arrow(p0, p1):
+        _skin_rule(slide, p0, p1, color=acol, width=1.5, arrow=True,
+                   legacy=lambda: connector(slide, p0, p1, color=acol))
+    if THEME and accent is None:
+        acc = None
+        hubacc = hub_accent if hub_accent is not None else _lead(BLUE)
     if vertical:
         nh = (h - g * (n - 1)) / n
         for i, lab in enumerate(labels):
             ny = y + i * (nh + g)
             c = node(slide, x, ny, w, nh, lab, sub=(subs[i] if subs else ""),
                      hub=(i == hub_idx), accent=(hubacc if i == hub_idx else acc))
-            if i: connector(slide, (x + w / 2, ny - g + 0.02), (x + w / 2, ny - 0.02), color=_blend(acc, WHITE, 0.3))
+            if i: _arrow((x + w / 2, ny - g + 0.02), (x + w / 2, ny - 0.02))
             centers.append(c)
     else:
         nw = (w - g * (n - 1)) / n
@@ -10891,7 +11028,7 @@ def flow_chain(slide, x, y, w, h, labels, *, accent=None, gap=None, subs=None, h
             nx = x + i * (nw + g)
             c = node(slide, nx, y, nw, h, lab, sub=(subs[i] if subs else ""),
                      hub=(i == hub_idx), accent=(hubacc if i == hub_idx else acc))
-            if i: connector(slide, (nx - g + 0.02, y + h / 2), (nx - 0.02, y + h / 2), color=_blend(acc, WHITE, 0.3))
+            if i: _arrow((nx - g + 0.02, y + h / 2), (nx - 0.02, y + h / 2))
             centers.append(c)
     return centers
 
@@ -11060,7 +11197,7 @@ def ghost_numeral(slide, x, y, w, h, text_str, *, color=None, bg=None, opacity=0
     `big_numeral(mode='ghost')`** — it blends `color` toward `bg` by (1-opacity), so unlike that
     light-only watermark it works on a DARK deck too (pass the deck's `bg`). For a *foreground* hero
     figure use `big_numeral` / `stat_row` instead. No alpha needed."""
-    c = _blend(color if color is not None else MUTE, bg if bg is not None else WHITE, 1 - opacity)
+    c = _blend(color if color is not None else MUTE, bg if bg is not None else _th("ground", WHITE), 1 - opacity)
     sz = int(min(h * 72 * 1.05, 220))
     tb = text(slide, x, y, w, h, [[(str(text_str), sz, c, True, False, font or DISPLAY or FONT)]],
               align=align, anchor=MSO_ANCHOR.MIDDLE, space_after=0, line_spacing=0.9)
@@ -11078,7 +11215,8 @@ def insight_banner(slide, x, y, w, body, *, label="INSIGHT", fill=None, accent=N
     bottom y."""
     f = fill if fill is not None else DEEP
     acc = accent if accent is not None else GOLD
-    tc = tcolor if tcolor is not None else WHITE
+    tc = tcolor if tcolor is not None else (_legible_ink(f) if THEME else WHITE)
+    acc = _on_surface(acc, f)
     # BY-CONSTRUCTION fit (the recurring "banner body cramped/overflowing its bar" bug): measure
     # the real wrapped height; a too-long body first drops one size step, then the BAR GROWS to
     # hold it — text never escapes the shape. A fitting call is byte-identical.
@@ -11174,9 +11312,13 @@ def kpi_card(slide, x, y, w, h, label, value, *, unit="", delta=None, delta_colo
     On glass, pass a light `ink`/`mute` so the text clears 4.5:1 against the imagery."""
     ic_ = ink if ink is not None else DEEP
     mc = mute if mute is not None else MUTE
-    acc = _as_rgbc(accent) if accent is not None else BLUE
+    acc = _as_rgbc(accent) if accent is not None else _lead(BLUE)
+    surf = None                                       # the language's card, where one is active
     if fill == "glass":
         glass_card(slide, x, y, w, h, tint(acc, 0.30), r=0.09)
+    elif THEME and fill is None:
+        surf = _skin_body(slide, x, y, w, h, legacy=None, edge=line)
+        ic_, mc, acc = _on_surface(ic_, surf), _on_surface(mc, surf), _on_surface(acc, surf)
     else:
         box(slide, x, y, w, h, fill=fill if fill is not None else WHITE,
             line=line if line is not None else RGBColor(0xE3, 0xE8, 0xEE), line_w=1.0, round=True, r=0.09)
@@ -11189,9 +11331,10 @@ def kpi_card(slide, x, y, w, h, label, value, *, unit="", delta=None, delta_colo
     if delta:
         dc = _as_rgbc(delta_color) if delta_color is not None else acc
         dw = max(0.6, 0.18 + 0.082 * len(str(delta)))
-        box(slide, x + w - dw - 0.16, y + 0.21, dw, 0.3, fill=tint(dc, 0.12), round=True, r=0.15)
+        dfill = tint(dc, 0.12, surf)
+        box(slide, x + w - dw - 0.16, y + 0.21, dw, 0.3, fill=dfill, round=True, r=0.15)
         text(slide, x + w - dw - 0.16, y + 0.21, dw, 0.3,
-             [[(str(delta), 10, dc, True, False, font)]],
+             [[(str(delta), 10, _on_surface(dc, dfill), True, False, font)]],
              align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, space_after=0)
     _vface = numeral_run_face(value, value_font or font, fallback=FONT)
     vparts = [(str(value), value_size, acc, True, False, _vface)]
@@ -11224,8 +11367,12 @@ def flow_compare(slide, x, y, w, old_stages, new_stages, *, old_label="OLD", new
     redefined pipeline / migration): before/after of a *procedure*, where `dumbbell_board` is
     before/after of *metrics*. Keep stages <=5 and stage text <=6 CJK glyphs. `old_label`/
     `new_label` default to OLD/NEW — CJK decks pass 旧流程/新流程 explicitly. Returns bottom y."""
-    oc = _as_rgbc(old_accent) if old_accent is not None else RGBColor(0xC8, 0x8A, 0x2B)
-    nc = _as_rgbc(new_accent) if new_accent is not None else RGBColor(0x1B, 0x7F, 0x5C)
+    # a language's own pair: the old way in its quiet ink, the new way in its lead colour
+    ground = _th("ground", WHITE)
+    oc = _as_rgbc(old_accent) if old_accent is not None else _th("axis", RGBColor(0xC8, 0x8A, 0x2B))
+    nc = _as_rgbc(new_accent) if new_accent is not None else _lead(RGBColor(0x1B, 0x7F, 0x5C))
+    oc, nc = _on_surface(oc, ground), _on_surface(nc, ground)
+    base = ground if THEME else None                  # what a tint is mixed toward
     ic_ = ink if ink is not None else DEEP
     mc = mute if mute is not None else MUTE
     lab_w, res_w = 1.05, 1.6
@@ -11242,20 +11389,22 @@ def flow_compare(slide, x, y, w, old_stages, new_stages, *, old_label="OLD", new
         for i, st in enumerate(stages):
             sx = x + lab_w + i * (cw + 0.3)
             hi_this = (hi == i)
-            box(slide, sx, ry, cw, 0.5, fill=tint(acc, 0.14) if hi_this else None,
+            hfill = tint(acc, 0.14, base)
+            box(slide, sx, ry, cw, 0.5, fill=hfill if hi_this else None,
                 line=acc, line_w=1.3, round=True, r=0.08)
-            text(slide, sx, ry, cw, 0.5, [[(st, 12, acc if hi_this else ic_, hi_this, False, font)]],
+            text(slide, sx, ry, cw, 0.5, [[(st, 12, _on_surface(acc, hfill) if hi_this else ic_, hi_this, False, font)]],
                  align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, space_after=0)
             if i < n - 1:
                 arrow(slide, sx + cw + 0.075, ry + 0.2, 0.15, 0.1, color=acc, direction="right")
             if hi_this and is_old and note:
                 text(slide, sx - 0.3, ry + 0.56, cw + 0.6, 0.24,
-                     [[(note, 9.5, RGBColor(0xC2, 0x40, 0x2A), True, False, font)]],
+                     [[(note, 9.5, _on_surface(_lead(RGBColor(0xC2, 0x40, 0x2A)), ground), True, False, font)]],
                      align=PP_ALIGN.CENTER, space_after=0)
         if result:
-            box(slide, x + lab_w + span + 0.3, ry - 0.05, res_w, 0.6, fill=tint(acc, 0.12), round=True, r=0.08)
+            rfill = tint(acc, 0.12, base)
+            box(slide, x + lab_w + span + 0.3, ry - 0.05, res_w, 0.6, fill=rfill, round=True, r=0.08)
             text(slide, x + lab_w + span + 0.3, ry - 0.05, res_w, 0.6,
-                 [[(result, 15, acc, True, False, font)]],
+                 [[(result, 15, _on_surface(acc, rfill), True, False, font)]],
                  align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, space_after=0)
     if transition_label:
         text(slide, x + lab_w, y + row_gap - 0.44, span, 0.24,
@@ -11283,10 +11432,10 @@ def cycle_diagram(slide, cx, cy, nodes, *, rx=1.5, ry=1.0, node_size=0.42, ring_
     right-aligned on the left side); near-vertical nodes stack label+sub fully above (top) or below
     (bottom) the disc. Keep cy-ry ≥ ~1.6 and cy+ry ≤ ~4.2 on a 5.625in canvas so stacked labels
     clear the title and footer. Returns the list of node-centre (x, y) points."""
-    rc = ring_c if ring_c is not None else RGBColor(0xD9, 0xCD, 0xB4)
+    rc = ring_c if ring_c is not None else _th("rule", RGBColor(0xD9, 0xCD, 0xB4))
     ac = arrow_c if arrow_c is not None else MUTE
-    nf = node_fill if node_fill is not None else WHITE
-    nl = node_line if node_line is not None else GOLD
+    nf = node_fill if node_fill is not None else _th("card", WHITE)
+    nl = node_line if node_line is not None else _th("highlight", GOLD)
     ic_ = ink if ink is not None else DEEP
     sc = sub_c if sub_c is not None else MUTE
     n = len(nodes)
@@ -11557,7 +11706,7 @@ def check_question(slide, x, y, w, h, question, options, *, answer=None, why=Non
     gap = 0.16
     oh = max(0.5, min(0.95, (y + h - reveal_h - oy - gap * (rows - 1) - (0.14 if why else 0)) / rows))
     ow = (w - gap * (ncol - 1)) / ncol
-    card_fill = _blend(acc, WHITE, 0.88)
+    card_fill = _blend(acc, _th("ground", WHITE), 0.88)
     cards = []
     for i, o in enumerate(opts):
         cx, cy = x + (i % ncol) * (ow + gap), oy + (i // ncol) * (oh + gap)
@@ -11584,7 +11733,7 @@ def check_question(slide, x, y, w, h, question, options, *, answer=None, why=Non
              align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, space_after=0)
         if why:
             wy = bottom + 0.14
-            band = _blend(acc, WHITE, 0.72)
+            band = _blend(acc, _th("ground", WHITE), 0.72)
             box(slide, x, wy, w, reveal_h, fill=band, round=True, r=0.12)
             _card_label(slide, x + 0.2, wy, w - 0.4, reveal_h, why, 16, on(band), bold=False,
                         align=PP_ALIGN.LEFT, min_size=14)
@@ -11635,7 +11784,7 @@ def prompt_card(slide, x, y, w, h, prompt, *, kind="try", label=None, steps=None
          [[(head.upper() if head.isascii() else head, 15, ink_, True, False)]], space_after=0)
     if minutes:
         cw = 1.15
-        chip_fill = _blend(acc, WHITE, 0.82)
+        chip_fill = _blend(acc, _th("card", WHITE), 0.82)
         box(slide, x + w - pad - cw, y + pad - 0.1, cw, 0.5, fill=chip_fill, round=True, r=0.25)
         _card_label(slide, x + w - pad - cw, y + pad - 0.1, cw, 0.5, "{} min".format(minutes), 13, on(chip_fill))
     sh = 0.56 if steps else 0.0
@@ -11653,7 +11802,7 @@ def prompt_card(slide, x, y, w, h, prompt, *, kind="try", label=None, steps=None
         n = len(steps)
         g = 0.14
         sw = (w - 2 * pad - g * (n - 1)) / n
-        sfill = _blend(acc, WHITE, 0.82)
+        sfill = _blend(acc, _th("card", WHITE), 0.82)
         for i, st in enumerate(steps):
             sx = x + pad + i * (sw + g)
             box(slide, sx, sy, sw, sh, fill=sfill, round=True, r=0.12)
@@ -11723,16 +11872,17 @@ def concentric_rings(slide, cx, cy, layers, *, accent=None, ink=None, r0=1.6, ri
     qualitative framework (e.g. CMT — colour, material, texture). layers = [outer…inner] labels."""
     acc = accent if accent is not None else GOLD
     ic = ink if ink is not None else DEEP
-    n = len(layers)
+    n = len(layers); fills = []
     for i in range(n):
         r = r0 - i * ring
-        col = _blend(acc, WHITE, 0.75 - 0.22 * i)
+        col = _blend(acc, _th("ground", WHITE), 0.75 - 0.22 * i)
+        fills.append(col)
         o = _flat(slide.shapes.add_shape(MSO_SHAPE.OVAL, Inches(cx - r), Inches(cy - r), Inches(2 * r), Inches(2 * r)))
         o.fill.solid(); o.fill.fore_color.rgb = col; o.line.color.rgb = acc; o.line.width = Pt(1.2); o.shadow.inherit = False
     for i, lab in enumerate(layers):
         r = r0 - i * ring
         ly = cy - r + ring / 2 if i < n - 1 else cy
-        text(slide, cx - 1.3, ly - 0.16, 2.6, 0.32, [[(lab, 13 if i < n - 1 else 14, ic, True, False)]],
+        text(slide, cx - 1.3, ly - 0.16, 2.6, 0.32, [[(lab, 13 if i < n - 1 else 14, _on_surface(ic, fills[i]), True, False)]],
              align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, space_after=0)
 
 
@@ -11766,7 +11916,7 @@ def standfirst(slide, x, y, w, text_str, *, ink=None, serif=None, size=15):
 def dot_meter(slide, x, y, n, total, *, accent=None, off=None, d=0.13, gap=0.07):
     """A ●●○ complexity/level meter — n filled of `total` dots."""
     acc = accent if accent is not None else BLUE
-    of = off if off is not None else _blend(acc, WHITE, 0.72)
+    of = off if off is not None else _blend(acc, _th("ground", WHITE), 0.72)
     for i in range(total):
         box(slide, x + i * (d + gap), y, d, d, fill=acc if i < n else of, round=True, r=d / 2)
 
@@ -12111,13 +12261,18 @@ def spec_card(slide, x, y, w, h, rows, *, ink=None, accent=None, fill=None, titl
     """A mono key→value PLACARD (Rendering / Palette / Layout; a CAD title-block) that documents a
     figure/layout as a recipe. rows = [(key, value), …]."""
     ic = ink if ink is not None else DEEP
-    box(slide, x, y, w, h, fill=fill if fill is not None else LIGHT, line=_blend(ic, WHITE, 0.82), line_w=1.0, round=True)
+    kc, tc = MUTE, accent if accent is not None else MAGENTA
+    if THEME and fill is None:
+        surf = _skin_body(slide, x, y, w, h, legacy=None)
+        ic, kc, tc = _on_surface(ic, surf), _on_surface(kc, surf), _on_surface(tc, surf)
+    else:
+        box(slide, x, y, w, h, fill=fill if fill is not None else LIGHT, line=_blend(ic, WHITE, 0.82), line_w=1.0, round=True)
     cy = y + 0.16
     if title:
-        text(slide, x + 0.18, cy, w - 0.36, 0.3, [[(title.upper(), 10.5, accent if accent is not None else MAGENTA, True, False, MONO)]], space_after=0)
+        text(slide, x + 0.18, cy, w - 0.36, 0.3, [[(title.upper(), 10.5, tc, True, False, MONO)]], space_after=0)
         cy += 0.32
     for k, v in rows:
-        text(slide, x + 0.18, cy, w * 0.42, 0.26, [[(str(k).upper(), 9.5, MUTE, False, False, MONO)]], space_after=0)
+        text(slide, x + 0.18, cy, w * 0.42, 0.26, [[(str(k).upper(), 9.5, kc, False, False, MONO)]], space_after=0)
         text(slide, x + w * 0.44, cy, w * 0.54 - 0.18, 0.26, [[(str(v), 10.5, ic, True, False, MONO)]], space_after=0)
         cy += 0.28
     return y + h

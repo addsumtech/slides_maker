@@ -698,6 +698,20 @@ def _vl_scaffolds():
 
 
 EXAMPLES.update(_vl_scaffolds())
+EXAMPLES["vl_figures"] = (
+    'import visual_languages as vl\n'
+    'k = vl.use("journal", prs)                          # any language: the same four calls\n'
+    'k.chart(k.new_slide(), title="Repairs doubled in a year", categories=["Q1", "Q2", "Q3", "Q4"],\n'
+    '        series=[("Repairs", [40, 52, 66, 81])], lead=3, takeaway="The last quarter was the busiest yet",\n'
+    '        source="Door register (sample data)")       # lead= the bar / series / row / step the TITLE is about\n'
+    'k.table(k.new_slide(), title="Three ways to fix a lamp", rows=[["Way", "Cost", "Time"],\n'
+    '        ["Repair cafe", "Free", "One evening"], ["Shop", "Paid", "A week"], ["New lamp", "Full price", "A day"]], lead=0)\n'
+    'k.process(k.new_slide(), title="An evening runs in three steps", steps=[("Sign in", "Write down the fault"),\n'
+    '          ("Repair", "You hold the screwdriver"), ("Test", "Ten minutes on the bench")], lead=1)\n'
+    's = k.new_slide()\n'
+    'x, y, w, h = k.frame(s, title="Your own drawing on a titled page", stat="2 in 3", takeaway="goes in the rect this returns")\n'
+    'for i, (fill, edge, ink) in enumerate(k.blocks(3, lead=1)):   # soft colours by kind, one strong\n'
+    '    dk.box(s, x + i * w / 3, y, w / 3 - 0.15, h, fill=fill, line=edge, line_w=1)')
 
 # sci_figs: a COMPUTED figure is a PNG placed with dk.picture (no title baked in — the slide's title carries the
 # claim); a CONSTRUCTED one draws native shapes on `s`. Geometry fits a 10in canvas and grows with a wider one.

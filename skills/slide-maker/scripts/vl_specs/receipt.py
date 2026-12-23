@@ -6,7 +6,7 @@ SPEC = {'name': 'receipt',
  'kind': 'drawn',
  'display': {'en': 'Shop receipt', 'zh': '购物小票'},
  'rationale': 'drawn, no pictures: a thermal till slip — torn zigzag edges, monospaced type, dashed separators, an '
-              'itemised list, the key figure as the total, a barcode at the foot',
+              'itemised list, the key figure as the total, a barcode on it',
  'blurb': {'en': 'Drawn, no pictures needed: a thermal till slip with torn edges, monospaced type, dashed separators '
                  'and a barcode; the points read as line items and the key figure as the total. Suits pricing, '
                  'budgets and retail.',

@@ -795,6 +795,9 @@ waiver once carried a whole deck through `all hand-off gates pass` with no indep
   lone character), draws the art with the text kept clear, then sets the text; the points page; vertical CJK for
   `ink`; poster's colour field (with the deck's inks and card following it) and drafting's drawing sheet on every
   `new_slide()`.
+- `vl_content.py` — the figure pages of every visual language, `k.frame` / `chart` / `table` / `process`: the title, the
+  number and takeaway beside or under the figure, the source, and a native chart, native table or step row in the language's
+  own faces, cards, rules and colours. A language overrides a part with `@content(lang, page)` (`vl_native.CONTENT`).
 - `vl_native2.py` — page compositions of the second set of native visual languages (`starlit`, `broadsheet`,
   `journal`, `tally`, `chalkboard`); imported from the foot of `vl_native.py`. Shared helpers: remembered extras
   (`memo`), script-aware structural labels, `stack`, the raised initial and the ■ end mark.

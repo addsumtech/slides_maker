@@ -26,6 +26,17 @@ section is a distilled summary — the full notes live on the
 - Sub/superscripts in `equation_native()` and `eq_par()` are no longer shrunk twice; a numbered set typed flat (x1, x2, x3) is named.
 - **PowerPoint asked to repair a deck**: `table()` given its rule colour as an (r, g, b) tuple or "#RRGGBB" wrote that text into the file.
   It is converted now, and the lint fails any deck holding a colour that is not RRGGBB.
+- **Visual languages: figure pages.** Every language draws a chart, a table, a process or a titled page for your own drawing in its own
+  type, cards and rules: `k.chart()`, `k.table()`, `k.process()`, `k.frame()` (native, editable). `lead=` gives the thing the title is
+  about the strong colour and keeps the rest soft; `k.blocks(n)` hands out soft colours by kind. `journal`, `tally`, `receipt` and
+  `calendar` draw their own versions.
+- **receipt and calendar hold real content**: on a landscape page the slip is a wide bill with a tear-off stub and the pad spans most of
+  the page, so the same words set larger. A narrow page whose items would set small takes the itemised bill too, and line items share one size.
+- **No character left alone**: a language's page is planned on the words the file will hold (Chinese with Latin loses its typed spaces and
+  half-width marks when drawn), so lines break where the plan put them; body text, clause-broken quotes and Chinese axis names no longer
+  end on one character. A chart's axis names and legend are set in the language's own Latin face.
+- **Diagrams wear the language too**: `node`, `flow_chain`, `hub_spoke`, `kpi_card`, `icon_card`, `spec_card`, `flow_compare` and eight
+  more drew white boxes and fixed colours on every language's ground, some unreadable on dark ones. A deck with no language is unchanged.
 - Notes about our own checking left on a slide ("本次未核对", "not verified against the paper") are named in COPY TELLS.
 - The talk-time note says how long notes that fill the slot are.
 - `anim.Build.step(wipe="left")` draws an arrow, path or trend line in its own direction.

@@ -35,6 +35,18 @@ def register(lang, page, alts=1):
     return deco
 
 
+CONTENT = {}         # lang -> {page: fn}: a language's own frame / chart / table / process (vl_content draws the rest)
+
+
+def content(lang, page):
+    """Register `lang`'s own version of a content page: frame(k, slide, f, kind) -> the figure's rect, or
+    chart / table / process(k, slide, rect, f), which draws the figure in it."""
+    def deco(fn):
+        CONTENT.setdefault(lang, {})[page] = fn
+        return fn
+    return deco
+
+
 def stub(lang, page):
     """Register a page that is not composed yet (new_visual_language.py writes one per page): calling it raises, and the
     contract check counts it as a missing page, naming the file to compose it in."""

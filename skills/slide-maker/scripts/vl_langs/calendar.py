@@ -16,7 +16,7 @@ import deckkit as dk
 import native_art as na
 import visual_languages as vl
 import vl_native as vn
-from vl_native import _run_all, alt, ctx, points_of, register, text_of
+from vl_native import _run_all, alt, content, ctx, points_of, register, text_of
 import vl_native2 as _v2   # names looked up at call time: vl_native2 may still be importing when this module loads
 
 NAME = "calendar"
@@ -294,7 +294,7 @@ def _cal_cover(k, slide, f, image):
     """The calendar block on the desk, a fresh pad (one torn stub): the kicker printed where the month goes, the title
     in the middle of the current page, the subtitle under it."""
     W, H, s, o = ctx(k)
-    rect = _block_rect(k, ((0.47, 6.2), (0.62, 7.8))[alt()], ((0.84, 0), (0.92, 0))[alt()])
+    rect = _block_rect(k, ((0.74, 6.2), (0.86, 7.8))[alt()], ((0.84, 0), (0.92, 0))[alt()])
     g = _geom(k, rect, leaves=_leaves(slide, "cover"), stubs=_stub_count(slide, "cover"))
     ix, iy, iw, ih = g["inner"]
     r, ds, y0, rule = _kicker_top(k, slide, "cover", f, g["inner"])
@@ -310,14 +310,45 @@ def _cal_cover(k, slide, f, image):
     return r
 
 
+def _section_land(k, slide, f, g):
+    """The section on a pad laid across the page: the date at the left, the kicker and the title beside it."""
+    W, H, s, o = ctx(k)
+    ix, iy, iw, ih = g["inner"]
+    num = text_of(f, "number")
+    lw = iw * (0.34 if alt() == 0 else 0.26) if num else 0.0
+    gap = 0.70 * s if num else 0.0
+    r, ds = {}, []
+    if num:
+        nr, nd = _v2.flow(k, slide, "section", (ix, iy, lw, ih), [("number", num)], anchor="middle", align="c",
+                          accent=k.P["date"],
+                          start={"number": _num_start(k, num, (300 if alt() == 0 else 220) * s, lw)})
+        r.update(nr)
+        ds.append(nd)
+    tx, tw = _mixcol(f, ("title",), ix + lw + gap, iw - lw - gap)
+    tr, td = _v2.flow(k, slide, "section", (tx, iy, tw, ih), _v2.fields(f, ("kicker", "title"), ("kicker",)),
+                      anchor="middle", accent=k.P["date"], start={"title": 50 * s})
+    r.update(tr)
+    ds.append(td)
+    _draw_block(k, slide, g, _seed(slide, f))
+    if num and tr:
+        xm = ix + lw + gap / 2.0
+        lo, hi = min(v[1] for v in tr.values()), max(v[1] + v[3] for v in tr.values())
+        _art(na.strokes(slide, [((xm, lo), (xm, hi))], k.P["leaf_line"], w=0.8),
+             "the hairline between the date and its words", layered=False)
+    _run_all(ds)
+    return r
+
+
 @register(NAME, "section", alts=2)
 def _cal_section(k, slide, f, image):
     """A fresh page: the section number printed as the giant date numeral in Sunday red, the kicker where the month
     goes, the title under the numeral where a calendar prints the day's name."""
     W, H, s, o = ctx(k)
-    rect = _block_rect(k, ((0.47, 6.2), (0.62, 7.8))[alt()], ((0.84, 0), (0.92, 0))[alt()])
+    rect = _block_rect(k, ((0.80, 6.2), (0.88, 7.8))[alt()], ((0.84, 0), (0.92, 0))[alt()])
     g = _geom(k, rect, leaves=_leaves(slide, "section"), stubs=_stub_count(slide, "section"))
     ix, iy, iw, ih = g["inner"]
+    if o == "land":
+        return _section_land(k, slide, f, g)
     r, ds, y0, rule = _kicker_top(k, slide, "section", f, g["inner"])
     num = text_of(f, "number")
     cx_, cw_ = _mixcol(f, ("title",), ix, iw, center=True)
@@ -413,7 +444,7 @@ def _cells_land(k, slide, f, g, pts):
         raise vl.VLTextOverflow("calendar.points(): the title leaves the day cells {:.2f}in — trying a roomier "
                                 "layout".format(room))
     kw = {"anchor": "top", "accent": k.P["date"]}
-    st = {"item_no": (78 if alt() == 0 else 64) * s}
+    st = {"item_no": (78 if alt() == 0 else 64) * s, "item_head": 26 * s, "item_line": 18 * s}
     probe = _v2.plan_together(k, slide, "points", [((0, 0, cw, room), it, dict(kw, start=st)) for it in items])
     sizes = dict(st, **{f_: z for _pr, d_ in probe for f_, z in getattr(d_, "sizes", {}).items()})
     used = max(max(v[1] + v[3] for v in pr.values()) for pr, _d in probe) + 0.16 * s
@@ -521,7 +552,7 @@ def _cal_points(k, slide, f, image):
 def _cal_quote(k, slide, f, image):
     """A quote-a-day page: a large red quote mark, the quote in italic serif, a short red rule and the attribution."""
     W, H, s, o = ctx(k)
-    rect = _block_rect(k, ((0.56, 7.2), (0.68, 8.6))[alt()], ((0.86, 0), (0.92, 0))[alt()])
+    rect = _block_rect(k, ((0.80, 7.2), (0.90, 8.6))[alt()], ((0.86, 0), (0.92, 0))[alt()])
     g = _geom(k, rect, leaves=_leaves(slide, "quote"), stubs=_stub_count(slide, "quote"))
     ix, iy, iw, ih = g["inner"]
     a = text_of(f, "attribution")
@@ -544,7 +575,7 @@ def _cal_data(k, slide, f, image):
     W, H, s, o = ctx(k)
     num = text_of(f, "number")
     words = _v2.fields(f, ("label", "note"))
-    rect = _block_rect(k, ((0.70, 8.6), (0.80, 9.6))[alt()], ((0.86, 0), (0.92, 0))[alt()])
+    rect = _block_rect(k, ((0.84, 8.6), (0.92, 9.6))[alt()], ((0.86, 0), (0.92, 0))[alt()])
     g = _geom(k, rect, leaves=_leaves(slide, "data"), stubs=_stub_count(slide, "data"))
     ix, iy, iw, ih = g["inner"]
     rects, draws = {}, []
@@ -563,7 +594,8 @@ def _cal_data(k, slide, f, image):
             rx = ix + lw + gap if num else ix
             rw = ix + iw - rx
             rx, rw = _mixcol(f, ("label", "note"), rx, rw)
-            rr, rd = _v2.flow(k, slide, "data", (rx, iy, rw, ih), words, anchor="middle")
+            rr, rd = _v2.flow(k, slide, "data", (rx, iy, rw, ih), words, anchor="middle",
+                              start={"label": 28 * s, "note": 18 * s})
             rects.update(rr)
             draws.append(rd)
 
@@ -615,7 +647,7 @@ def _cal_closing(k, slide, f, image):
     """The last page of the pad: the stack thinned to one leaf, the stubs of the pages gone under the header, the
     title and its line on the page; on a landscape page the torn-off pages lie on the desk at either side."""
     W, H, s, o = ctx(k)
-    rect = _block_rect(k, ((0.47, 6.2), (0.62, 7.8))[alt()], ((0.84, 0), (0.92, 0))[alt()])
+    rect = _block_rect(k, ((0.68, 6.2), (0.86, 7.8))[alt()], ((0.84, 0), (0.92, 0))[alt()])
     g = _geom(k, rect, leaves=_leaves(slide, "closing"), stubs=_stub_count(slide, "closing"))
     ix, iy, iw, ih = g["inner"]
     cx_, cw_ = _mixcol(f, ("title", "line"), ix, iw, center=True)
@@ -624,7 +656,7 @@ def _cal_closing(k, slide, f, image):
                       align="c",
                       start={"title": _title_start(k, text_of(f, "title"), cw_, (58 if alt() == 0 else 34) * s)})
     x, y, w, h = rect
-    if o == "land" and x > 2.4 * s:
+    if o == "land" and x > 1.9 * s:
         px, py, pw, ph = g["page"]
         m = 0.14 * s
         # two pages already torn off, face down on the desk, tucked under the block at either side — one larger and
@@ -639,6 +671,50 @@ def _cal_closing(k, slide, f, image):
     _draw_block(k, slide, g, _seed(slide, f))
     _run_all(ds)
     return r
+
+
+# ─────────────────────────────────────────── figure pages ───────────────────────────────────────────
+@content(NAME, "process")
+def _cal_process(k, slide, rect, f):
+    """The steps as days of the week: one cell per step under its rule, the day numeral, the head and the line; the
+    step the title is about is the marked day."""
+    import vl_content as vc
+    W, H, s, o = ctx(k)
+    x, y, w, h = rect
+    steps, lead = f["steps"], f.get("lead")
+    n = len(steps)
+    if o != "land" or n > 5 or alt() == 2:
+        return vc.draw_process(k, slide, rect, f)
+    cw, pad = w / n, (0.22 if alt() == 0 else 0.14) * s
+    pics = any(st[2] for st in steps)
+    nh = (0.95 if alt() == 0 else 0.50) * s
+    share = pics and alt() == 1                           # short of height, the picture stands beside its numeral
+    nw, nh = (0.52 * s, 0.0) if share else (0.0, nh)
+    st_ = {"anchor": "top", "start": vc.step_start(s)}
+    probe = _v2.plan_together(k, slide, "process", [((0.0, 0.0, cw - 2 * pad, h - 2 * pad - nh), vc.step_items(st), st_)
+                                                    for st in steps])
+    wh = max(vc.foot_of(r, 0.0) for r, _d in probe)
+    ph = vc.picture_room(k, 0.36 * h, h - 2 * pad - nh - wh - 0.05) if pics else 0.0
+    hh = min(h, max(2.4 * s, wh + nh + ph + 2.6 * pad))
+    y0 = y + (h - hh) * 0.42
+    words = _v2.plan_together(k, slide, "process", [
+        ((x + i * cw + pad, y0 + pad + nh + ph, cw - 2 * pad, hh - 2 * pad - nh - ph), vc.step_items(st), st_)
+        for i, st in enumerate(steps)])
+    if lead is not None:
+        dk.box(slide, x + lead * cw, y0, cw, hh, fill=vc.wash(0.86))
+    line = k.P["leaf_line"]
+    segs = [((x + i * cw, y0), (x + i * cw, y0 + hh)) for i in range(n + 1)] + [((x, y0 + hh), (x + w, y0 + hh))]
+    dk.decorative(na.strokes(slide, segs, line, w=0.8), "the hairlines between the days")
+    dk.decorative(na.strokes(slide, [((x, y0), (x + w, y0))], k.P["ink"], w=1.4), "the rule over the week")
+    vc.step_pictures(k, slide, steps, [(x + i * cw + pad + nw, y0 + pad + nh, cw - 2 * pad - nw, ph - 0.1 * s) for i in range(n)])
+    for i in range(n):
+        under = vc.wash(0.86) if i == lead else vc.ground_colour()
+        _r, d = _v2.flow(k, slide, "content", (x + i * cw + pad, y0 + (pad if share else 0.5 * pad), nw or cw - 2 * pad, ph - 0.1 * s if share else nh),
+                         [("step_no", str(i + 1))], anchor="middle",
+                         accent=str(dk._on_surface(k.P["date"] if lead is None or i == lead else k.color("mute"), under)),
+                         start={"step_no": (54 if alt() == 0 else 26) * s})
+        d()
+    _run_all([d for _r, d in words])
 
 
 # ─────────────────────────────────────────── ordinary pages ───────────────────────────────────────────

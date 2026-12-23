@@ -292,7 +292,35 @@ prs.save("collage.pptx")
   clauses when they fit ("带着坏东西来，/ 带着好东西走", "Bring it broken. / Take it home working.") —
   at down to 0.7x its size, never with more lines, set as one paragraph per line. Which marks count, and how to
   punctuate Chinese, Japanese and Korean copy: **CJK and Hangul copy** below.
-- **Ordinary pages in the same look** (agenda, bullets, charts) — every page starts with `k.new_slide()`,
+- **Figure pages — a chart, a table, a process or your own drawing, in every language.** Use these first for any page
+  whose content is a figure; the seven pages above carry words. Each takes `title=` (a sentence) and optionally
+  `kicker=`, `stat=`, `takeaway=`, `source=` and `side="right" | "left" | "below"`, sets them in the language's own type,
+  and returns the figure's rect `(x, y, w, h)` in inches:
+  ```python
+  k.chart(k.new_slide(), title="Repairs doubled in a year", categories=["Q1", "Q2", "Q3", "Q4"],
+          series=[("Repairs", [40, 52, 66, 81])], lead=3, stat="81", takeaway="The last quarter was the busiest yet",
+          source="Door register (sample data)")                    # a NATIVE chart; kind="line" | "column" | "bar" …, value_fmt="0%"
+  k.table(k.new_slide(), title="Three ways to fix a lamp", rows=[["Way", "Cost", "Time"], ["Repair café", "Free", "One evening"],
+          ["Shop", "Paid", "A week"], ["New lamp", "Full price", "A day"]], lead=0)      # a NATIVE table; row 0 is the header
+  k.process(k.new_slide(), title="An evening runs in three steps", steps=[("Sign in", "Write down the fault"),
+            ("Repair", "You hold the screwdriver"), ("Test", "Ten minutes on the bench")], lead=1)   # 2–8 steps; a third item is a picture path
+  s = k.new_slide()
+  x, y, w, h = k.frame(s, title="Two thirds of the evening is repair", takeaway="Your own drawing goes in the rect")
+  for i, (fill, edge, ink) in enumerate(k.blocks(3, lead=1)):       # soft colours by kind, one strong; `ink` reads on each
+      dk.box(s, x + i * w / 3, y, w / 3 - 0.15, h, fill=fill, line=edge, line_w=1)
+  ```
+  - `lead=` is the one bar, series, row or step the **title** is about: it takes the language's strong colour and the rest
+    stay soft. A chart of several series without it prints a hint, because equal strength says nothing.
+  - `k.blocks(n)` with no `lead` gives soft colours only: use it for a field of many cells (a mask, a waffle, a heat
+    grid), where the strong colour on every cell shouts.
+  - A step's picture stands with its words, as tall as they leave room for: an icon in the page's ink, the `lead` step's
+    in the language's strong colour (`vl_content.lead_colour()`).
+  - `stat=` is a number the figure does not already print; a repeated bar label is noise. A takeaway without a `stat`
+    goes under the figure.
+  - `journal`, `tally`, `receipt` and `calendar` draw their own versions (numbered figures and margin notes; a ledger
+    total; an itemised bill; a week of day cells). The rest share one engine that wears each language's cards, rules,
+    markers and faces (`scripts/vl_content.py`).
+- **Ordinary pages in the same look** (agenda, bullets, anything the figure pages do not draw) — every page starts with `k.new_slide()`,
   which paints the language's ground (and its grain) and marks the slide as built in the language, so the
   delivery gate counts it; a plain `dk.add_slide()` page is NOT in the language. Then:
   ```python
@@ -671,11 +699,14 @@ w.data(w.new_slide(), number="96.4%", label="Harbour line on time", board=[("Nor
   record on `data`); `image_text` makes your picture the square album photograph with its record behind it; `points`
   is a track list — A1 A2 … B1 B2 — beside a half record rising from the page's edge; `quote` is set like liner notes;
   `closing` raises a record from the page's foot. Grounds: `light` (black sleeve, dark) · `cream` (cream sleeve).
-- **receipt** — every page is a till slip on a counter: torn zigzag edges, monospaced type, dashed rules, a barcode at
-  the foot. The cover and the closing lay an older slip askew behind; `points` reads as line items (`01  RENT AND
-  BILLS`, its line under it; two slips side by side for long copy on a wide page); `data` reads your number as the
-  total, set to the right under your label; `image_text` lays the slip over your picture's edge, the picture a print
-  on the counter. Grounds: `light` (till slip) · `carbon` (canary carbon copy, violet ink).
+- **receipt** — every page is a till slip on a counter: torn zigzag edges, monospaced type, dashed rules, a barcode. On
+  a landscape page the slip is a wide bill (72–90% of the width) with a tear-off stub at its right end that carries the
+  barcode; on a portrait or square page it is the narrow slip with the barcode at its foot. The cover and the closing
+  lay an older slip askew behind; `points` reads as line items (`01  RENT AND BILLS`, its line in the column beside it;
+  two slips side by side for long copy); `data` reads your number as the total, set to the right under your label;
+  `image_text` lays the slip over your picture's edge, the picture a print on the counter. Its figure pages are one
+  bill across the counter, the takeaway as the total line. Grounds: `light` (till slip) · `carbon` (canary carbon
+  copy, violet ink).
 - **Extras:** none — every word on these pages is yours, except the derived numbers above.
 
 ```python
@@ -766,9 +797,10 @@ r.data(r.new_slide(), number="18%", label="of income saved this month", note="Up
   (limestone) · `nave` (night nave, glowing glass).
 - **calendar** — a tear-off pad on a desk: a bound header with two rings, torn stubs under it, a stack of leaves at
   the foot that thins as the deck goes on (the closing page is the last leaf). The cover prints your kicker where the
-  month goes and your title large; `section` and `data` set your number as a giant red date; `image_text` is a picture
-  calendar; `points` a week-like strip of day cells numbered 1 2 3; `quote` a quote-a-day page. No month or weekday
-  names — only your words. Grounds: `light` (paper on oak) · `night` (black stock at night).
+  month goes and your title large; `section` and `data` set your number as a giant red date beside your words on a
+  landscape page (above them on a portrait or square one); `image_text` is a picture calendar; `points` and
+  `process` a week-like strip of day cells numbered 1 2 3; `quote` a quote-a-day page. No month or weekday names —
+  only your words. Grounds: `light` (paper on oak) · `night` (black stock at night).
 - **Extras:** `ordered=True` on `points` for `boardgame`, `topo`, `recipe` and `pixel` (the same meaning as
   `chalkboard`'s and `wayfinding`'s: a route or numbering only when the points really happen in order);
   `total="…"` on `pixel` `data` (tally's rules: plain numbers, same kind, ≤ total).

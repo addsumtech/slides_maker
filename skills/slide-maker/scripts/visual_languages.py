@@ -60,6 +60,7 @@ NATIVE_EXTRAS = {n: tuple(REGISTRY[n]["extras"]) for n in NATIVE if REGISTRY[n][
 # the pages that DRAW each extra; on any other page it is refused, never silently dropped (non-Claude run, 2026-10-05)
 EXTRA_PAGES = {x: d["pages"] for s in REGISTRY.values() for x, d in s["extras"].items() if d["pages"] != "any"}
 _ACTIVE = {}    # language -> the ground key use() set; rs.ground()/rs.card() (no kit) follow it
+_SURFACE = {}        # the deck's own theme and ground, kept while ONE page's figures sit on a sheet of paper laid on it
 _PAL_OVERRIDE = {}   # language -> the palette of the CURRENT page, for a language whose palette changes per page (poster)
 _MEMO = {}   # language -> the last composed page's remembered extras, for ordinary pages (rs.ground has no kit)
 
@@ -184,10 +185,17 @@ class Kit:
         lat, figures = _run_faces(self.face(role), text)
         return [(part,) + r[1:5] + (face,) + r[6:] for part, face in dt.figure_runs(text, lat, figures)]
 
+    def blocks(self, n, lead=None):
+        """`n` block colours for a figure you draw yourself — one per KIND of thing — as (fill, edge, ink): soft blocks in
+        the language's own hues, each with a 3:1 edge and the ink that reads on it. `lead` = the one kind the page is
+        about, in the language's strong colour."""
+        return [(f, e, dk._on_surface(self.color("ink"), f)) for f, e in dk.lead_series(n, lead)]
+
     def new_slide(self):
         """A slide in the language: paints the language's ground (its grain, where it has one) and names the
         slide `vl.<language>` (the OOXML slide name, nothing drawn) — so an ordinary page built on it (agenda,
         chart) counts as IN the language for the delivery gate, which a plain dk.add_slide page does not."""
+        leave_sheet()
         s = dk.add_slide(self.prs)
         s._element.cSld.set("name", "vl." + self.name)
         if self.grain:
@@ -196,6 +204,22 @@ class Kit:
             import vl_native
             vl_native.paint_ground(self, s)
         return s
+
+
+def on_sheet(colour):
+    """The rest of this page's figure sits on a sheet of `colour` (a till slip, a calendar page), not on the deck's ground:
+    a component's washes, edges and inks are worked out against the paper it is drawn on. new_slide() ends it."""
+    _SURFACE.setdefault("theme", dict(dk.THEME))
+    _SURFACE.setdefault("ground", dk.GROUND)
+    dk.set_theme(dict(_SURFACE["theme"], ground=_hex(colour)))
+    dk.set_ground(_hex(colour))
+
+
+def leave_sheet():
+    if _SURFACE:
+        dk.set_theme(_SURFACE["theme"])
+        dk.set_ground(_SURFACE["ground"])
+        _SURFACE.clear()
 
 
 def use(name, prs, *, fonts="both", plan=None, image_dir=None, platform=None, ground="light"):
@@ -231,6 +255,7 @@ def use(name, prs, *, fonts="both", plan=None, image_dir=None, platform=None, gr
             sorted(VARIANTS[name]), name, ground))
     k = Kit(name, prs, fonts, plan, image_dir, platform, ground)
     _ACTIVE[name] = ground
+    _SURFACE.clear()
     _PAL_OVERRIDE.clear()      # a new deck starts clean: no language keeps the last deck's per-page palette
     _MEMO.clear()              # ...nor the last deck's remembered masthead / running head
     if fonts == "mac":
@@ -894,7 +919,15 @@ def _widowed(k, field, text, size, w):
     return len(last) <= 2 if dk._has_cjk(text) and not korean else len(_words(last)) <= 1
 
 
-_NO_WIDOW = ("title", "quote", "label", "line", "subtitle")
+def _ends_alone(k, field, text, size, w):
+    """True when BODY text ends on a line of one CJK character or a scrap of a word ("以 / 上", "on the / way"). Looser than
+    a title's rule (_widowed): a sentence may end on a short line, not on a stray one."""
+    ls = _break_lines(k, field, text, size, w)
+    last = ls[-1].strip(" .。,，;；:：!！?？、" + _CLOSE) if len(ls) > 1 else "...."
+    return 0 < len(last) <= (1 if dk._has_cjk(last) else 3)
+
+
+_NO_WIDOW = ("title", "quote", "label", "line", "subtitle", "page_title")
 _CLAUSE_CJK = "，。、；：！？"
 _CLAUSE_LATIN = ".,;:!?—–"
 _CLOSE = "）」』》\"'”’)"
@@ -969,7 +1002,7 @@ def _phrase_lines(k, f, t, sz, w, min_size):
     return None
 
 
-def _balanced_width(k, f, t, sz, w):
+def _balanced_width(k, f, t, sz, w, widowed=_widowed):
     """A narrower measure at which the same text has no widow (text-wrap: balance), or None."""
     import display_type as dt
     n = len(_break_lines(k, f, t, sz, w))
@@ -984,7 +1017,7 @@ def _balanced_width(k, f, t, sz, w):
         # five by the measure lint reads, the height guard threw it away, and the widow came back (sheet review 2026-10-16)
         # …and it holds the widest word: a greedy break lets an over-wide word overflow its line, so the count still
         # matched while LibreOffice broke "Everythin / g" in a 3.12in measure (the herbarium review, 2026-10-22)
-        if (len(_break_lines(k, f, t, sz, wb)) == n and not _widowed(k, f, t, sz, wb)
+        if (len(_break_lines(k, f, t, sz, wb)) == n and not widowed(k, f, t, sz, wb)
                 and _widest_word_fits(k, f, t, sz, wb)
                 and _lines_read(k, role, t, sz, max(0.2, wb - _INSET), bold) <= n):
             return wb
@@ -1180,8 +1213,16 @@ def _flow(k, slide, page, col, items, *, anchor, align, underlay=None, start=Non
                              "{:.2f}in — shorten the copy; the longest is the {} ({:.2f}in at {:.0f}pt)".format(
                                  k.name, page, total(), h, worst[0],
                                  _field_height(k, worst[0], worst[1], floors[worst[0]], w), floors[worst[0]]))
+    def alone(k_, f_, t_, sz_, w_):
+        # body text wraps in the RENDERER, in the box: dw wider than the measure — and a line model that reads a hair wide
+        # must not decide it alone (a character that missed the line by 1pt was drawn on it, its neighbour left alone)
+        return any(_ends_alone(k_, f_, t_, sz_, w_ + d_) for d_ in (0.0, dw, 1.5 * dw))
     for f, t in items:
-        if f not in _NO_WIDOW or f in phrased:            # the author's own breaks are kept as given
+        if f in phrased or f in whole:                    # the author's own breaks are kept as given
+            continue
+        if f not in _NO_WIDOW:                            # body text keeps its size and its line count: the measure moves
+            if fheight(f, t, sizes[f], w) > 1.8 * sizes[f] / 72.0 and alone(k, f, t, sizes[f], w):
+                widths[f] = _balanced_width(k, f, t, sizes[f], w, alone) or w
             continue
         # the SIZE is kept first (Phase 3, 2026-10-15: a widow fix that shrank before it balanced took covers 30% under
         # their size): clause breaks within 15% of the size, then a balanced (narrower) measure at full size, and only
@@ -1200,6 +1241,9 @@ def _flow(k, slide, page, col, items, *, anchor, align, underlay=None, start=Non
         while _widowed(k, f, t, sz, w) and sz * 0.95 >= max(floors[f], 0.85 * sizes[f]) and tries < 10:
             sz, tries = sz * 0.95, tries + 1
             steps.append(sz)
+        if _widowed(k, f, t, sz, w) and dk.cjk_by_char(t):       # a Chinese word cut in two ("得 / 分") is worth 10% more
+            sz = next((z_ for z_ in (sizes[f] * q_ for q_ in (0.82, 0.79, 0.76)) if z_ >= floors[f]
+                       and not _widowed(k, f, t, z_, w)), sz)
         if _widowed(k, f, t, sz, w):
             # the last resort, largest size first: breaks CHOSEN at the same line count (collage's "a repair / night" —
             # the widest line had to take the word, and 15% smaller still left it alone; sheet review 2026-10-16). Not
@@ -1906,6 +1950,29 @@ def _place_credit(k, slide, n0, credit):
     return (x, y, cw, ch)
 
 
+_NOT_WORDS = ("image", "icons", "series", "categories", "kind", "side", "value_fmt", "lead")     # paths, data, settings
+
+
+def _words_as_set(fields):
+    """The page's words as the file will hold them (deckkit.as_set), before anything is measured: measured as typed and drawn
+    normalised, a line broke where the plan had not put it and left one character alone on the last (2026-12-22)."""
+    def one(v):
+        if isinstance(v, str):
+            return dk.as_set(v)
+        if isinstance(v, (list, tuple)):
+            return type(v)(one(x) for x in v)
+        return {a: one(b) for a, b in v.items()} if isinstance(v, dict) else v
+    out = {f: v if f in _NOT_WORDS else one(v) for f, v in fields.items()}
+    if isinstance(fields.get("steps"), (list, tuple)):                       # a step's third member is a picture's path
+        out["steps"] = [type(st)(st_[:2]) + type(st)(st[2:]) if isinstance(st, (list, tuple)) else st_
+                        for st, st_ in zip(fields["steps"], out["steps"])]
+    hl = fields.get("highlight")
+    if isinstance(hl, str):                                                  # words OF the title: spaced as it is
+        host = next((t for t in (fields.get("title"), fields.get("quote")) if isinstance(t, str) and hl in t), hl)
+        out["highlight"] = dk.pangu(dk.cjk_punct(hl) if dk.EAFONT else hl, dk._spacing_mode(host))
+    return out
+
+
 def _page(page):
     def fn(self, slide, *, image=None, credit=None, **fields):
         # words are words: a list was str()'d onto the slide as "['Bring it', 'broken']" and a float as
@@ -1936,6 +2003,7 @@ def _page(page):
             if image is None:
                 raise ValueError("{}.{}(): credit= credits the page's picture, and this page has none — pass image= "
                                  "too, or set the credit on the page that carries the picture".format(self.name, page))
+        fields = _words_as_set(fields)
         n0_credit = len(slide.shapes)
         if self.name in NATIVE:
             import vl_native
@@ -1999,6 +2067,35 @@ def _page(page):
 
 for _pg in PAGE_FIELDS:
     setattr(Kit, _pg, _page(_pg))
+
+
+CONTENT_PAGES = {        # a deck's figure pages, drawn by vl_content in the language's own voice (its docstring has the calls)
+    "frame": ("side",), "chart": ("side", "categories", "series", "kind", "lead", "value_fmt"),
+    "table": ("side", "rows", "lead"), "process": ("side", "steps", "lead")}
+
+
+def _content_page(page):
+    def fn(self, slide, **fields):
+        import vl_content
+        return vl_content.compose(self, slide, page, _words_as_set(fields))
+    import inspect as _insp
+    _P = _insp.Parameter
+    fn.__name__ = page
+    fn.__doc__ = {
+        "frame": "A titled page for a figure you draw yourself; returns the rect (x, y, w, h) to draw it in.",
+        "chart": "A titled native chart. series=[(name, [values])]; lead= the series (or the one bar) the title is about.",
+        "table": "A titled native table. rows=[[header], [row], …]; lead= the row the title is about.",
+        "process": "Titled steps. steps=[(label, one line), …], 2 to 8; lead= the step the title is about."}[page] + (
+        " title= is required; kicker=, stat= (one big number), takeaway= and source= are drawn when given; side= 'right', "
+        "'left' or 'below' places the stat and takeaway. Returns the figure's rect.")
+    fn.__signature__ = _insp.Signature(
+        [_P("self", _P.POSITIONAL_OR_KEYWORD), _P("slide", _P.POSITIONAL_OR_KEYWORD)]
+        + [_P(f, _P.KEYWORD_ONLY, default=None) for f in ("title", "kicker", "stat", "takeaway", "source") + CONTENT_PAGES[page]])
+    return fn
+
+
+for _pg in CONTENT_PAGES:
+    setattr(Kit, _pg, _content_page(_pg))
 
 # the points page of the image-led languages (audit, 2026-10-09): a number, a head and a line per point, in each
 # language's own voice — sizes scale with the canvas like every other field
@@ -2594,12 +2691,15 @@ def describe(name):
             for g, gd in sp["grounds"].items()]
     out.append("pages: " + ", ".join(_CARD_PAGES) + (
         "   (a picture on: {})".format(", ".join(sp["image_pages"])) if sp["image_pages"] else ""))
+    out.append("figure pages: {} — title=, takeaway=, source= and the data; the calls: python3 {} --example vl_figures".format(
+        ", ".join(CONTENT_PAGES), Path(__file__).resolve().parent / "sigs.py"))
     out.append("extras:" + ("" if sp["extras"] else " none"))
     for x, d in sp["extras"].items():
         out.append("  {}= on {}{} — takes {}; without it: {}".format(
             x, "every page" if d["pages"] == "any" else ", ".join(d["pages"]),
             ", remembered for the deck" if d["remembered"] else "", d["takes"], d["absent"]))
-    out.append("derived words:" + ("" if sp["derived"] else " none — every word on a page is the caller's"))
+    out.append("derived words:" + ("" if sp["derived"] else " none on the seven pages — every word is the caller's"))
+    out.append("  step_numbers — 1 2 3, or a b c, on a process page (no words — a mark)")
     for dv in sp["derived"]:
         words = "; ".join("{}: {}".format(l, " ".join(w)) for l, w in dv["words"].items()) or "no words — a mark"
         out.append("  {} — {} ({})".format(dv["id"], dv["what"], words))

@@ -18,7 +18,7 @@ from pathlib import Path
 import deckkit as dk
 import native_art as na
 import visual_languages as vl
-from vl_native import GROUNDS, _run_all, alt, ctx, display, fit_circle, points_of, register, text_of  # noqa: F401
+from vl_native import GROUNDS, _run_all, alt, content, ctx, display, fit_circle, points_of, register, text_of  # noqa: F401
 import vl_native as _vn
 
 HEADROOM = vl.HEADROOM   # words are measured in 97% of a column and drawn at its full width (visual_languages._flow)
@@ -29,8 +29,7 @@ _CLAUSE_FIELDS = ("title", "subtitle", "quote", "label", "line", "note", "body",
 
 
 def _cjk_width(k, f_, t, sz):
-    role = vl.TYPE[k.name][f_][1]
-    return dk._natural_width_in([(t, vl._weight(k, f_, t))], sz, k.ea_face(role, t) or k.face(role))
+    return vl._line_width(k, f_, t, sz, italic=False if dk._has_cjk(t) else None)      # the width the flow breaks lines by
 
 
 def _clause_break(k, f_, t, w, start):
@@ -45,7 +44,8 @@ def _clause_break(k, f_, t, w, start):
     if len(clauses) < 2:
         return t, None
     base, _role, _b, _c, _i, floor = vl.TYPE[k.name][f_]
-    sz = (start or {}).get(f_, base * ctx(k)[2])
+    # judged at the size the flow STARTS at — a quote grows: fitted at 38pt and set at 57, its clauses wrapped mid-clause
+    sz = (start or {}).get(f_, base * ctx(k)[2] * (vl.QUOTE_GROW if f_ == "quote" else 1.0))
     room = w - dk.TEXT_INSET_LR
     if _cjk_width(k, f_, t, sz) <= room:
         return t, None                             # one line: nothing to break
@@ -146,6 +146,7 @@ LABELS = {
     "figure": {"en": "Figure {}", "zh": "图 {}", "ja": "図 {}", "ko": "그림 {}"},
     "page": {"en": "Page {}", "zh": "第 {} 版", "ja": "{} 面", "ko": "{}면"},
     "note": {"en": "Note", "zh": "注", "ja": "注", "ko": "주석"},
+    "table": {"en": "Table {}", "zh": "表 {}", "ja": "表 {}", "ko": "표 {}"},
 }
 
 
@@ -1175,7 +1176,7 @@ def _jn_points(k, slide, f, image):
     # long copy: the title gets more room. 0.18H refused a kicker over a one-line Japanese title by 0.03in, and the
     # fallbacks (margin under the list) then had no room for three points (the non-Claude agent run, 2026-10-09)
     r, d = flow(k, slide, "points", (0.07 * W, top, 0.86 * W, (0.22 if alt() == 0 else 0.32) * H),
-                fields(f, ("kicker", "title"), ("kicker",)))
+                fields(f, ("kicker", "title"), ("kicker",)), start={"title": 36 * s})     # a figure page's title is 32
     rects, draws, art = dict(r), [d], []
     ty = max((v[1] + v[3] for v in r.values()), default=top) + 0.35 * s
     bottom, list_bottom = H - 0.6, H - 0.6
@@ -1194,7 +1195,8 @@ def _jn_points(k, slide, f, image):
             mcol = (0.07 * W + 0.2 * s, bottom - mh, mw, mh)
             art.append(lambda: na.seg(slide, 0.07 * W, bottom - mh, 0.07 * W, bottom, k.P["text_accents"][0], w=0.75))
             list_bottom = bottom - mh - 0.3 * s
-        _mr, md = flow(k, slide, "points", mcol, [("margin_h", caps(label("note", mg, k=k, f=f))), ("margin", mg)], anchor="top")
+        _mr, md = flow(k, slide, "points", mcol, [("margin_h", caps(label("note", mg, k=k, f=f))), ("margin", mg)], anchor="top",
+                       **({"start": {"margin": 18 * s}} if side else {}))
         draws.append(md)
         note_foot = max(v[1] + v[3] for v in _mr.values())
     ncol = 2 if (alt() == 2 and n >= 3) else 1        # long copy, last resort: the findings in two columns
@@ -1205,7 +1207,8 @@ def _jn_points(k, slide, f, image):
     nw = min(0.07 * W, 0.6 * s) if ncol == 2 else 0.07 * W
     cells = [(0.07 * W + (i % ncol) * (cw + gap), ty + (i // ncol) * slot) for i in range(n)]
     words = plan_together(k, slide, "points", [((x + nw, y, cw - nw, slot - 0.1 * s),
-                                                [(x_, t) for x_, t in (("item_head", hd), ("item_line", ln)) if t], {"anchor": "top"})
+                                                [(x_, t) for x_, t in (("item_head", hd), ("item_line", ln)) if t],
+                                                {"anchor": "top", "start": {"item_head": 26 * s, "item_line": 19 * s}})
                                                for (hd, ln), (x, y) in zip(pts, cells)])
 
     def numerals(dys):
@@ -1274,6 +1277,109 @@ def _jn_closing(k, slide, f, image):
                 fields(f, ("title", "line")), anchor="middle")
     d()
     return r
+
+
+def _jn_numbered(k, f, kind):
+    """'Figure n' / 'Table n', counted over the deck's figure (or table) pages, in the page's own script."""
+    key = "_tab" if kind == "table" else "_fig"
+    n = k.memo.get(key, 0) + 1
+    k.memo = dict(k.memo, **{key: n})
+    return label("table" if kind == "table" else "figure", text_of(f, "title"), k=k, f=f).format(n)
+
+
+@content("journal", "frame")
+def _jn_content(k, slide, f, kind):
+    """An article's page: the running head, the title, the figure on the paper with its number and source set under a
+    hairline (a table's number over it), and the finding as a margin note past the accent rule."""
+    import vl_content as vc
+    W, H, s, o = ctx(k)
+    x, w = 0.07 * W, 0.86 * W
+    top = jn_running(k, slide, f)
+    y = vc.head(k, slide, f, x, top, w, (0.24 if alt() == 0 else 0.34) * H)
+    lab, src, bottom = _jn_numbered(k, f, kind), text_of(f, "source"), H - 0.6
+    note = [("margin_h", caps(label("note", text_of(f, "title"), k=k, f=f)))]
+    side = bool(vc.take_items(f)) and o == "land" and f.get("side") != "below" and (
+        f.get("side") or kind in ("frame", "chart") or (kind == "table" and max(len(r) for r in f["rows"]) <= 4))
+    fw = w
+    if side:
+        mw = 0.24 * w
+        fw = w - mw - 0.55 * s
+        left = f.get("side") == "left"
+        mx = x if left else x + fw + 0.30 * s
+        r, d = flow(k, slide, "content", (mx + 0.24 * s, y, mw, bottom - y), note + vc.take_items(f), anchor="top",
+                    start=dict(vc.stat_start(k, text_of(f, "stat") or "0", mw, 64 * s),
+                               page_take=19 * s))
+        d()
+        na.seg(slide, mx, y + 0.02, mx, foot_y(r), k.P["text_accents"][0], w=0.9)
+        fx = x + mw + 0.55 * s if left else x
+    else:
+        fx = x
+        if vc.take_items(f):
+            bottom = vc.take_below(k, slide, f, x, bottom, w)
+    cap = [("caption", "{}.  {}".format(lab, src) if src and kind != "table" else (src or lab))]
+    if kind == "table":                                   # a table is named above, a figure below
+        r, d = flow(k, slide, "content", (fx, y - 0.05 * s, fw, 0.4 * s), [("fig_label", caps(lab))])
+        d()
+        y = foot_y(r) + 0.10 * s
+        if not src:
+            return (fx, y, fw, bottom - y)
+    r, d = flow(k, slide, "content", (fx, 0.0, fw, 0.8 * s), cap)
+    ch = foot_y(r) - min(v[1] for v in r.values())
+    yc = bottom - ch
+    _r, d = flow(k, slide, "content", (fx, yc - 0.02, fw, ch + 0.04), cap)
+    d()
+    if kind != "table":
+        na.seg(slide, fx, yc - 0.10 * s, fx + fw, yc - 0.10 * s, k.P["ink"], w=0.4)
+    return (fx, y, fw, yc - 0.24 * s - y)
+
+
+def foot_y(rects):
+    return max(v[1] + v[3] for v in rects.values())
+
+
+@content("journal", "process")
+def _jn_process(k, slide, rect, f):
+    """A figure in lettered panels (a, b, c …): each step under its own rule, which runs on as the arrow to the next; the
+    step the title is about on a pale block of the accent."""
+    import vl_content as vc
+    W, H, s, o = ctx(k)
+    x, y, w, h = rect
+    steps, lead = f["steps"], f.get("lead")
+    n = len(steps)
+    if o != "land" or n > 5 or alt() == 2:
+        return vc.draw_process(k, slide, rect, f)
+    g = 0.34 * s
+    cw = (w - g * (n - 1)) / n
+    xs = [x + i * (cw + g) for i in range(n)]
+    pics = any(st[2] for st in steps)
+    lw = 0.42 * s
+    ph, ty = 0.0, y + 0.30 * s
+    tw = cw - (0 if pics else lw) - 0.12 * s
+    st_ = {"anchor": "top", "start": vc.step_start(s)}
+    plan = lambda: plan_together(k, slide, "process", [                                                    # noqa: E731
+        ((cx + (0 if pics else lw), ty, tw, y + h - ty), vc.step_items(st), st_) for cx, st in zip(xs, steps)])
+    words = plan()
+    foot = max(foot_y(r) for r, _d in words)
+    if pics:
+        ph = vc.picture_room(k, 0.44 * h, y + h - foot - 0.45 * s)
+        ty += ph + 0.2 * s
+        words = plan()
+        foot = max(foot_y(r) for r, _d in words)
+    else:                                                 # words alone stand at the optical centre of the room
+        off = max(0.0, (y + h - foot) * 0.34)
+        y, ty = y + off, ty + off
+        words = plan()
+        foot += off
+    if lead is not None:
+        dk.box(slide, xs[lead] - 0.10 * s, y, cw + 0.14 * s, foot - y + 0.22 * s, fill=vc.wash(0.84))
+    for i, cx in enumerate(xs):
+        c, wd = (k.P["text_accents"][0], 1.75) if i == lead else (k.P["ink"], 0.9)
+        x1 = cx + cw + (g - 0.10 * s if i < n - 1 else 0.0)
+        dk.connector(slide, (cx - (0.10 * s if i == lead else 0.0), y), (x1, y), color=dk._as_rgb(c), width=wd, arrow=i < n - 1)
+        sz = 20 * s
+        dk.text(slide, cx, y + 0.24 * s, lw, 0.45 * s, [k.runs("abcdefgh"[i], sz, dk._as_rgb(c), True, "meta")])
+    vc.step_pictures(k, slide, steps, [(cx + lw, y + 0.24 * s, cw - lw - 0.1 * s, ph) for cx in xs])
+    _run_all([d for _r, d in words])
 
 
 # ═══════════════════════════════════ tally 数据账本 ═══════════════════════════════════
@@ -1417,7 +1523,8 @@ def _tl_points(k, slide, f, image):
     tags = tags_of(f, n, "tally")
     x0, w0 = 0.07 * W, 0.86 * W
     y = _tl_kicker(k, slide, f, x0, 0.07 * H, w0) + 0.15 * s
-    r, d = flow(k, slide, "points", (x0, y, w0, (0.18 if alt() == 0 else 0.30) * H), fields(f, ("title",)), anchor="top")
+    r, d = flow(k, slide, "points", (x0, y, w0, (0.18 if alt() == 0 else 0.30) * H), fields(f, ("title",)), anchor="top",
+                start={"title": 40 * s})
     rects, draws, art = dict(r), [d], []
     top = max((v[1] + v[3] for v in r.values()), default=y) + 0.40 * s
     bottom = H - 0.6
@@ -1534,6 +1641,115 @@ def _tl_closing(k, slide, f, image):
     yb = max(v[1] + v[3] for v in r.values()) + 0.35 * s
     _run_all([d, lambda: dk.box(slide, x, yb, 2.4 * s, 0.09 * s, fill=k.P["text_accents"][0], round=True, r=0.045 * s)])
     return r
+
+
+def _tl_total(k, slide, f, col):
+    """The finding set as a ledger's total: a rule over the figure, a double rule under it, what it says below."""
+    W, H, s, o = ctx(k)
+    x, y, w, h = col
+    import vl_content as vc
+    stat, take = text_of(f, "stat"), text_of(f, "takeaway")
+    ink = k.P["ink"]
+    big = vc.stat_start(k, stat, w, 76 * s)
+    small = {"page_take": 19 * s}
+    r, d = flow(k, slide, "content", (x, y + 0.14 * s, w, 0.5 * h), [("page_stat", stat)], anchor="top",
+                start=big)
+    r2, d2 = (flow(k, slide, "content", (x, foot_y(r) + 0.42 * s, w, y + h - foot_y(r) - 0.42 * s), [("page_take", take)],
+                   anchor="top", start=small) if take else ({}, lambda: None))
+    foot = foot_y(r2) if r2 else foot_y(r) + 0.2 * s
+    dy = max(0.0, (y + h - foot) * 0.36)
+    r, d = flow(k, slide, "content", (x, y + dy + 0.14 * s, w, 0.5 * h), [("page_stat", stat)], anchor="top",
+                start=big)
+    fy = foot_y(r) + 0.10 * s
+    if take:
+        _r2, d2 = flow(k, slide, "content", (x, fy + 0.32 * s, w, y + h - fy - 0.32 * s), [("page_take", take)], anchor="top", start=small)
+    na.seg(slide, x, y + dy, x + w, y + dy, ink, w=1.5)
+    na.seg(slide, x, fy, x + w, fy, ink, w=1.0)
+    na.seg(slide, x, fy + 0.06 * s, x + w, fy + 0.06 * s, ink, w=1.0)
+    _run_all([d, d2])
+
+
+@content("tally", "frame")
+def _tl_content(k, slide, f, kind):
+    """A ledger page: the kicker's pill, the title in heavy type, the figure, and the finding set as the page's total."""
+    import vl_content as vc
+    W, H, s, o = ctx(k)
+    x, w = 0.055 * W, 0.89 * W
+    y = _tl_kicker(k, slide, f, x, 0.07 * H, w) + (0.12 * s if text_of(f, "kicker") else 0.0)
+    y = vc.head(k, slide, dict(f, kicker=None), x, y, w, (0.24 if alt() == 0 else 0.34) * H)
+    bottom = vc.source_line(k, slide, f, x, H - vl._FOOT, w)
+    return vc.body(k, slide, f, (x, y, w, bottom - y), side=vc.default_side(f, kind), side_w=0.25, take=_tl_total, gap=0.55)
+
+
+@content("tally", "chart")
+def _tl_chart(k, slide, rect, f):
+    """The chart with its values in the ledger's heavy figures."""
+    import vl_content as vc
+    ch = vc.draw_chart(k, slide, rect, f, label_size=17, gap_width=38)
+    face = k.face("numeral")
+    for dl in ch._chartSpace.iter("{http://schemas.openxmlformats.org/drawingml/2006/chart}dLbls"):
+        for lat in dl.iter("{http://schemas.openxmlformats.org/drawingml/2006/main}latin"):
+            lat.set("typeface", face)
+
+
+@content("tally", "table")
+def _tl_table(k, slide, rect, f):
+    """Ledger rows: a hairline under every line, the double rule under the last."""
+    from pptx.oxml.ns import qn
+    import vl_content as vc
+    _r, tbl = vc.draw_table(k, slide, rect, f)
+    nr, nc = len(tbl.rows), len(tbl.columns)
+    line = dk._blend(k.color("ink"), vc.ground_colour(), 0.72)
+    for i in range(1, nr - 1):
+        for j in range(nc):
+            dk._cell_rules(tbl.cell(i, j), bottom=(line, 0.6))
+    for j in range(nc):
+        dk._cell_rules(tbl.cell(nr - 1, j), bottom=(k.color("ink"), 3.0))
+        tbl.cell(nr - 1, j)._tc.tcPr.find(qn("a:lnB")).set("cmpd", "dbl")
+
+
+@content("tally", "process")
+def _tl_process(k, slide, rect, f):
+    """One bar cut into the process's steps: heavy numerals over it, the words under it; the step the title is about is
+    the filled length."""
+    import vl_content as vc
+    W, H, s, o = ctx(k)
+    x, y, w, h = rect
+    steps, lead = f["steps"], f.get("lead")
+    n = len(steps)
+    if o != "land" or n > 5 or alt() == 2:
+        return vc.draw_process(k, slide, rect, f)
+    g = 0.12 * s
+    cw = (w - g * (n - 1)) / n
+    xs = [x + i * (cw + g) for i in range(n)]
+    pics = any(st[2] for st in steps)
+    nh, bh = 0.95 * s, 0.30 * s
+    ph = 0.0
+    wy = nh + bh + 0.26 * s
+    st_ = {"anchor": "top", "start": vc.step_start(s)}
+    plan = lambda y0: plan_together(k, slide, "process", [                                                 # noqa: E731
+        ((cx, y0 + ph + wy, cw - 0.18 * s, y + h - y0 - ph - wy), vc.step_items(st), st_) for cx, st in zip(xs, steps)])
+    foot = max(foot_y(r) for r, _d in plan(y))
+    if pics:
+        ph = vc.picture_room(k, 0.36 * h, y + h - foot - 0.05)
+        foot += ph
+    y0 = y + max(0.0, (y + h - foot) * 0.36)
+    words = plan(y0)
+    vc.step_pictures(k, slide, steps, [(cx, y0, cw - 0.18 * s, ph - 0.1 * s) for cx in xs])
+    soft = vc.wash(0.80)
+    edge = dk._on_surface(vc.wash(0.45), vc.ground_colour(), 3.0)
+    for i, cx in enumerate(xs):
+        on = i == lead
+        c = vc.lead_colour() if on or lead is None else dk._on_surface(k.color("mute"), vc.ground_colour())
+        _r, d = flow(k, slide, "content", (cx, y0 + ph, cw, nh), [("item_no", "{:02d}".format(i + 1))], anchor="bottom",
+                     accent=str(c), start={"item_no": 46 * s})
+        d()
+        last, tip = i == n - 1, 0.16 * s
+        by = y0 + ph + nh
+        pts = [(cx, by), (cx + cw - tip, by), (cx + cw, by + bh / 2), (cx + cw - tip, by + bh), (cx, by + bh)] + (
+            [(cx + tip, by + bh / 2)] if i else [])
+        na.poly(slide, pts, fill=str(vc.lead_colour() if on else soft), line=str(vc.lead_colour() if on else edge), line_w=0.75)
+    _run_all([d for _r, d in words])
 
 
 # ═══════════════════════════════════ chalkboard 黑板报 ═══════════════════════════════════

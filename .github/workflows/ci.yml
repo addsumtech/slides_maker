@@ -1155,6 +1155,20 @@ jobs:
           grep -qE "^[0-9]+ passed, 0 failed" /tmp/cskin.log || {
             echo "::error::test_component_skin did not run to completion"; exit 1; }
 
+      - name: Diagram and card components wear every language's look
+        run: |
+          set -o pipefail
+          python tests/test_diagram_skin.py | tee /tmp/dskin.log
+          grep -qE "^[0-9]+ passed, 0 failed" /tmp/dskin.log || {
+            echo "::error::test_diagram_skin did not run to completion"; exit 1; }
+
+      - name: Figure pages (chart, table, process, frame) in every language, on every canvas
+        run: |
+          set -o pipefail
+          python tests/test_vl_content.py | tee /tmp/vlcontent.log
+          grep -qE "^[0-9]+ passed, 0 failed" /tmp/vlcontent.log || {
+            echo "::error::test_vl_content did not run to completion"; exit 1; }
+
   native-languages:
     runs-on: ubuntu-latest
     timeout-minutes: 45      # about 13 min measured (incl. the 6-min untuned-input step)
