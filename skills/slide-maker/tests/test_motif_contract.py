@@ -124,6 +124,40 @@ def main():
     check("a DECLARED overlap is silent (the author said it is the composition)",
           codes(prs, "TEXT_OVER_MOTIF") == [])
 
+    # A drawing is measured where it is DRAWN, not by the box around it (an elevation deck, 2026-12-23: words in the empty
+    # half of a diagonal sight line's box, and between two dimension lines drawn as one shape, were all reported).
+    import native_art as na
+    ELL = [(4.6, 1.0), (6.0, 1.0), (6.0, 4.0), (1.4, 4.0), (1.4, 3.4), (4.6, 3.4)]
+    draw = {"a diagonal line": lambda s: na.polyline(s, [(0.6, 4.8), (9.4, 0.8)], "B4462B", w=2),
+            "two uprights in one shape": lambda s: na.strokes(s, [((0.5, 0.5), (0.5, 5)), ((9.5, 0.5), (9.5, 5))], "B4462B"),
+            "an L-shaped panel": lambda s: na.poly(s, ELL, fill="B4462B")}
+    for name, (away, on) in {"a diagonal line": ((0.8, 1.2), (4.0, 2.6)), "two uprights in one shape": ((3.0, 2.6), (0.2, 2.6)),
+                             "an L-shaped panel": ((0.7, 1.6), (5.2, 2.6))}.items():
+        for kind, code in (("motif", "TEXT_OVER_MOTIF"), ("mark", "TEXT_GRAZES_SHAPE")):
+            if (kind == "mark") != (name == "an L-shaped panel"):
+                continue                                          # a filled area is a mark, a line is a motif
+            for where, (tx, ty), want in (("in its empty part", away, 0), ("on it", on, 1)):
+                prs = dk.blank_deck()
+                s = dk.add_slide(prs)
+                sh = draw[name](s)
+                sh.name = "plain" if kind == "mark" else sh.name
+                if kind == "motif":
+                    dk.tag_motif(sh)
+                txt(s, tx, ty, "Words by the author")
+                found = codes(prs, code)
+                check("{}, words {}: {} report(s)".format(name, where, want), len(found) == want, found)
+
+    # words on a card: what the card covers is not under the words
+    for cover, want in ((True, 0), (False, 1)):
+        prs = dk.blank_deck()
+        s = dk.add_slide(prs)
+        dk.box(s, 2.0, 1.0, 2.2, 3.0, fill="B4462B")
+        if cover:
+            dk.box(s, 1.0, 2.0, 7.0, 1.6, fill="F4F1E8")
+        txt(s, 3.2, 2.6, "Words by the author")
+        found = codes(prs, "TEXT_GRAZES_SHAPE")
+        check("words {} a card over a mark: {} report(s)".format("on" if cover else "without", want), len(found) == want, found)
+
     prs = dk.blank_deck()
     s = dk.add_slide(prs)
     dk.tag_motif(dk.box(s, 0, 0, 10, 5.625, fill=None, line=RGBColor(0xEE, 0xEE, 0xEE), line_w=1.0))

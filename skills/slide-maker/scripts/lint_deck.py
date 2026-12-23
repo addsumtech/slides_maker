@@ -4295,7 +4295,7 @@ def lint(path, mode="presented", json_out=None, renders_dir=None, static_ok=Fals
         # that draws a body (see _card_body). A freeform's cards are the REGIONS its drawing bounds, each by its
         # own box: the box round an open trace, or round a collar and two cuffs, is nothing the words sit in.
         cards = []
-        for s in bx:
+        for z, s in enumerate(bx):
             if not s["solid"] or s["bg"] or s["text"]:
                 continue
             if s.get("regions") is not None:
@@ -4305,10 +4305,10 @@ def lint(path, mode="presented", json_out=None, renders_dir=None, static_ok=Fals
                           "orient": s.get("rot") or 0.0}         # in the shape's own frame already
                     rc["w"], rc["h"] = rc["r"] - rc["l"], rc["b"] - rc["t"]
                     if rc["h"] > 0.35 and rc["w"] * rc["h"] < 0.45 * sw * sh:
-                        cards.append(rc)
+                        cards.append((z, rc))
             elif s.get("card", True) and s["h"] > 0.35 and s["w"] * s["h"] < 0.45 * sw * sh:
-                cards.append(s)
-        for t0 in [s for s in bx if s["text"]]:
+                cards.append((z, s))
+        for tz, t0 in [(z, s) for z, s in enumerate(bx) if s["text"]]:
             # Padding is a question about text in a card of the SAME orientation, asked in their
             # shared FRAME (exactly the base behaviour for such a pair). A label at 270deg reaching
             # into an unrotated picture is not "running past its bottom" — measured on a real deck,
@@ -4316,7 +4316,14 @@ def lint(path, mode="presented", json_out=None, renders_dir=None, static_ok=Fals
             _tr = t0.get("rot") or 0.0
             t = _frame(t0)
             host = None
-            for c0 in cards:
+            # what lies under an opaque shape that holds the words whole is not their card (a map under its title plate)
+            _l, _t, _r, _b = _rbox_frame(t)
+            floor = max([z for z, s in enumerate(bx[:tz]) if s["fill"] and s.get("alpha", 1.0) >= 0.999 and not s["text"]
+                         and s["l"] <= _l and s["t"] <= _t and s["r"] >= _r and s["b"] >= _b and not (s.get("rot") or _tr)
+                         and all(not s.get("cpoly") or _in_polys(s["cpoly"], px, py) for px in (_l, _r) for py in (_t, _b))], default=-1)
+            for cz, c0 in cards:
+                if cz < floor:
+                    continue
                 _d = ((c0.get("orient", c0.get("rot")) or 0.0) - _tr) % 180.0   # a card has no text: 180deg-periodic
                 if min(_d, 180.0 - _d) > 0.5:
                     continue                     # different orientation: not this check's question

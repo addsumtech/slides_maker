@@ -124,13 +124,32 @@ def paper(k, slide):
         if b is None or sh.is_placeholder or (sh.has_text_frame and sh.text_frame.text.strip()):
             continue
         x, y, w, h = b
-        if w >= 0.8 * W and h >= 0.7 * H:                     # a sheet or a drawn frame
+        if w >= 0.8 * W and h >= 0.7 * H:                     # a sheet or a drawn frame (not ticks or grain spread over it)
+            if _scattered(sh):
+                continue
+            if dk._has_line(sh):                              # inside its line, or a drawing run to the edge covers half of it
+                e = sh.line.width / 914400 / 2
+                x, y, w, h = x + e, y + e, w - 2 * e, h - 2 * e
             x0, y0, x1, y1 = max(x0, x), max(y0, y), min(x1, x + w), min(y1, y + h)
         elif w >= 0.8 * W and h < 0.12 * H:                   # a band or border along the top or the foot
             y0, y1 = (max(y0, y + h), y1) if y + h < 0.15 * H else (y0, min(y1, y) if y > 0.85 * H else y1)
         elif h >= 0.7 * H and w < 0.1 * W:                    # and along a side
             x0, x1 = (max(x0, x + w), x1) if x + w < 0.15 * W else (x0, min(x1, x) if x > 0.85 * W else x1)
     return x0, y0, x1 - x0, y1 - y0
+
+
+def _scattered(sh):
+    """A freeform made of many small marks (ticks down two sides, wood grain): its box spans the page, no mark in it does."""
+    for path in sh._element.xpath(".//a:custGeom/a:pathLst/a:path"):
+        rings, U = [], (float(path.get("w")), float(path.get("h")))
+        for el in path:
+            if el.tag.endswith("moveTo"):
+                rings.append([])
+            rings[-1] += [(float(pt.get("x")) / U[0], float(pt.get("y")) / U[1]) for pt in el.xpath(".//a:pt")]
+        if any(all(max(p[i] for p in r) - min(p[i] for p in r) > 0.9 for i in (0, 1)) for r in rings if r):
+            return False
+        return len(rings) > 1
+    return False
 
 
 def rail(k, slide, f, rect):

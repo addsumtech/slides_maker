@@ -343,13 +343,14 @@ class Kit:
         if ground is not None:
             self._turn(ground)
         s = dk.add_slide(self.prs)
-        self.paper = (0.0, 0.0, self.prs.slide_width / 914400.0, self.prs.slide_height / 914400.0)
         s._element.cSld.set("name", "vl." + self.name)
         if self.grain:
             rs.grain_background(s, self.P["ground"], strength=self.grain)
         if self.name in NATIVE:                 # poster's colour field, drafting's drawing sheet
             import vl_native
             vl_native.paint_ground(self, s)
+        import vl_content
+        self.paper = vl_content.paper(self, s)  # inside the border just painted; k.frame() works it out again for its own sheet
         return s
 
 

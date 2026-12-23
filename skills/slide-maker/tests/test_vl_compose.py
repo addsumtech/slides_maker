@@ -73,7 +73,17 @@ def job(a):
         # the paper a picture may run to: around the figure's room, inside whatever sheet or border the language drew
         for size in ((13.333, 7.5), (7.5, 10.0)):
             _p, k = _use(L, g, size)
-            s = k.new_slide(); (x, y, w, h), (px, py, pw, ph) = k.frame(s, title=ZH, source="自测样本"), k.paper
+            s = k.new_slide(); own = k.paper            # before k.frame(): a page drawn from edge to edge starts here
+            (x, y, w, h), (px, py, pw, ph) = k.frame(s, title=ZH, source="自测样本"), k.paper
+            if L in ("topo", "drafting", "chalkboard", "herbarium", "airmail", "pixel") or (L, g) == ("recipe", "light"):
+                check(own[0] > 0.1 and own[1] > 0.1 and own[0] + own[2] < size[0] - 0.1 and own[1] + own[3] < size[1] - 0.1,
+                      "a new page's paper stops at the border it draws: {}".format(own))
+            for sh in s.shapes:                           # a frame's line stays whole beside a drawing that runs to the paper's edge
+                b = dk._bbox_in(sh)
+                if b and b[0] > 0.02 and dk._has_line(sh) and abs(b[0] - own[0]) < 0.02 and abs(b[2] - own[2]) < 0.04:
+                    check(own[0] - b[0] >= sh.line.width / 914400 / 2 - 1e-3, "the paper stops inside its frame's line: {} {}".format(own, b))
+            if L in ("topo", "calendar"):                 # ticks down the sides, wood grain: marks on the page, not its edge
+                check(own[1] < 0.3, "scattered marks are not taken for a sheet: {}".format(own))
             check(px <= x and py <= y and px + pw >= x + w and py + ph >= y + h and pw >= 0.85 * size[0] and ph >= 0.7 * size[1],
                   "the paper holds the figure's room: {} in {}".format((x, y, w, h), k.paper))
             for sh in s.shapes:

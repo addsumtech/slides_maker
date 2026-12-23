@@ -56,6 +56,10 @@ section is a distilled summary — the full notes live on the
   end on one character. A chart's axis names and legend are set in the language's own Latin face.
 - **Diagrams wear the language too**: `node`, `flow_chain`, `hub_spoke`, `kpi_card`, `icon_card`, `spec_card`, `flow_compare` and eight
   more drew white boxes and fixed colours on every language's ground, some unreadable on dark ones. A deck with no language is unchanged.
+- **A drawing is measured where it is drawn**: words in the empty part of a diagonal, a chalk ring or an L-shaped panel, or on a card
+  laid over a drawing, were reported as touching it. On 24 finished decks 336 such reports became 90; the dropped ones on the six pages
+  checked by eye were all false. A map that fills the page now stops at the language's border and leaves the border's line whole:
+  `k.paper` is the inside of it from the moment `k.new_slide()` returns.
 - Notes about our own checking left on a slide ("本次未核对", "not verified against the paper") are named in COPY TELLS.
 - The talk-time note says how long notes that fill the slot are.
 - `anim.Build.step(wipe="left")` draws an arrow, path or trend line in its own direction.

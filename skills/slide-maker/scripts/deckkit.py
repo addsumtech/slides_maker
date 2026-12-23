@@ -12500,6 +12500,57 @@ def _inter_xy(a, b):
     return (bb[2], A / bb[2])
 
 
+def _drawn_in(sh, bb, r):
+    """Whether what `sh` DRAWS reaches the rect `r`, for two boxes already known to overlap. A straight-edged freeform (a
+    diagonal, several strokes in one shape, an L-shaped panel) is empty in much of its box; any other shape answers True."""
+    paths = sh._element.xpath("./p:spPr/a:custGeom/a:pathLst/a:path")
+    xfrm = sh._element.xpath("./p:spPr/a:xfrm")
+    if not paths or getattr(bb, "poly", None) is not None or not xfrm or any(xfrm[0].get(k) not in (None, "0", "false") for k in ("rot", "flipH", "flipV")):
+        return True
+    x0, y0, x1, y1 = r[0] + 0.02, r[1] + 0.02, r[0] + r[2] - 0.02, r[1] + r[3] - 0.02
+    inside = False
+    for path in paths:
+        if path.xpath("./a:cubicBezTo | ./a:quadBezTo | ./a:arcTo") or not (path.get("w") and path.get("h")):
+            return True
+        ux, uy = bb[2] / float(path.get("w")), bb[3] / float(path.get("h"))
+        rings = []
+        for el in path:
+            pts = [(bb[0] + float(q.get("x")) * ux, bb[1] + float(q.get("y")) * uy) for q in el.xpath("./a:pt")]
+            if el.tag.endswith("}moveTo"):
+                rings.append(pts)
+            elif el.tag.endswith("}close"):
+                rings[-1].append(rings[-1][0])
+            else:
+                rings[-1] += pts
+        for ring in rings:
+            for (ax, ay), (cx, cy) in zip(ring, ring[1:]):
+                t0, t1 = 0.0, 1.0                                 # Liang-Barsky: the part of this edge inside the rect
+                for d, lo, hi in ((cx - ax, x0 - ax, x1 - ax), (cy - ay, y0 - ay, y1 - ay)):
+                    if abs(d) < 1e-9:
+                        t0, t1 = (t0, t1) if lo <= 0 <= hi else (1.0, 0.0)
+                    else:
+                        t0, t1 = max(t0, min(lo / d, hi / d)), min(t1, max(lo / d, hi / d))
+                if t0 <= t1:
+                    return True
+                if path.get("fill") != "none" and (ay > y0) != (cy > y0) and x0 < ax + (y0 - ay) * (cx - ax) / (cy - ay):
+                    inside = not inside                           # no edge enters the rect: it is all in or all out
+    return inside and _has_fill(sh)
+
+
+def _under_cards(slide, tsh, tr):
+    """The shapes a solid card hides from the words `tr` written on it: everything drawn before that card."""
+    below, last = [], 0
+    for sh in slide.shapes:
+        if sh._element is tsh._element:
+            break
+        below.append(sh._element)
+        if sh.shape_type is not None and _rectish(sh) and _has_fill(sh) and int(sh.fill.type) == 1 and not sh._element.xpath("./p:spPr/a:solidFill//a:alpha"):
+            bb = _placed(_bbox_in(sh), _shape_rot(sh))
+            if bb and all(_contains(bb, q) for q in ((tr[0], tr[1]), (tr[0] + tr[2], tr[1]), (tr[0], tr[1] + tr[3]), (tr[0] + tr[2], tr[1] + tr[3]))):
+                last = len(below) - 1
+    return below[:last]
+
+
 def _area_of(r):
     """A placed rect's TRUE area — its polygon's when tilted (the axis box over-states it)."""
     poly = getattr(r, "poly", None)
@@ -12905,7 +12956,7 @@ def _motif_faults(prs):
                 if vl_name(tsh) and vl_name(tsh) == vl_name(msh):
                     continue                              # a visual language's own words on its own drawing: nothing to move
                 ix, iy = _inter_xy(tr, mb)
-                if ix > 0.04 and iy > 0.04:
+                if ix > 0.04 and iy > 0.04 and _drawn_in(msh, mb, tr) and msh._element not in _under_cards(slide, tsh, tr):
                     txt = (tsh.text_frame.text or "").strip().replace("\n", " ")[:26]
                     out.append((n, "WARN", "TEXT_OVER_MOTIF",
                                 f"text {txt!r} crosses the deck's signature motif "
@@ -13449,7 +13500,7 @@ def _graze_faults(prs):
                 continue                      # a full-bleed ground is not something to graze
             if bb[2] * bb[3] >= W * H * 0.5:
                 continue                      # a half-canvas panel is a ground, not a mark
-            marks.append(_placed(bb, _shape_rot(sh)))
+            marks.append((sh, _placed(bb, _shape_rot(sh))))
         if not marks:
             continue                          # nothing to collide with — never measure the ink
         for sh in slide.shapes:
@@ -13465,13 +13516,15 @@ def _graze_faults(prs):
             ink_a = _area_of(tr)
             if ink_a <= 0:
                 continue
-            for mb in marks:
+            for msh, mb in marks:
                 ix, iy = _inter_xy(tr, mb)
                 a = ix * iy
                 if a <= MIN_DIP * MIN_DIP:
                     continue
                 if a / ink_a >= CONTAINED:
                     continue                  # the label is ON the mark — ordinary, and correct
+                if not _drawn_in(msh, mb, tr) or msh._element in _under_cards(slide, tsh, tr):
+                    continue                  # an empty part of the mark's box, or a mark a card hides
                 txt = (tsh.text_frame.text or "").strip().replace("\n", " ")[:26]
                 # TWO different faults share this signature, and the message used to name only
                 # the first — which sent an author looking along the wrong axis. Measured on a

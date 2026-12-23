@@ -181,6 +181,12 @@ def _card_geometry_cases():
     na.polyline(s, [(2.0, 1.0), (4.2, 2.5), (2.1, 4.5)], "5B4A33", w=2.0)      # a curving stem
     na.poly(s, [(2.2, 2.0), (3.0, 2.0), (3.0, 2.6), (2.2, 2.6)], fill="5E7746")
     na.poly(s, [(3.1, 2.0), (3.9, 2.0), (3.9, 3.0), (3.1, 3.0)], fill="5E7746")
+    for under in (True, False):                                     # 11, 12: a title plate over a drawing; the plate alone, too short
+        s = slide()
+        if under:
+            na.poly(s, [(0.5, 0.5), (6.8, 0.7), (6.5, 2.2), (0.8, 2.0)], fill="C8B69C")   # the hill beneath it
+        dk.box(s, 1.0, 1.0, 4.0, 2.6 if under else 0.9, fill=card)
+        words(s, 1.2, 1.2, 3.6, 0.8, "one line of words\nand a second line\nand a third one too", 20)
     got = _lint_static(prs, "cards.pptx")
 
     def has(n, tag):
@@ -196,6 +202,8 @@ def _card_geometry_cases():
             (7, "TEXT PADDING", True, "a closed chalk-outline card with text past its foot still fires"),
             (8, "TEXT PADDING", True, "an outline-only rectangle card with text past its foot still fires"),
             (9, "TEXT PADDING", False, "text between a filled shape's separate parts is not on a card"),
+            (11, "TEXT PADDING", False, "a drawing hidden under the card the words sit on is not their card"),
+            (12, "TEXT PADDING", True, "the card the words do sit on still fires when it is too short"),
             (10, "UNEVEN CARD HEIGHTS", False, "leaves inside an open stem's extent stay parts of that drawing "
                                                 "(herbarium's covers, once the strokes left the row)")):
         (ok if has(n, tag) == want else bad).append(
