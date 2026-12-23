@@ -611,7 +611,18 @@ def _boxes(slide, sw, sh, slide_no=None, record=True):
                     # a page carrying one word read as half full. Classified here rather than in
                     # the coverage function because every fact it needs was already gathered.
                     "hollow": (not is_pic and fill_rgb is None and not fill_unk
-                               and not (s.has_text_frame and txt))})
+                               and not (s.has_text_frame and txt)),
+                    # SHEET: the paper, pad or board a visual language draws under its page (its own tag, no words,
+                    # half the slide or more). The deck statistics read it as the page, not as content on the page.
+                    "lang": bool(re.search(r"[-+]vl\.\w", str(getattr(s, "name", "") or "").split(":", 1)[0])),
+                    "sheet": False})
+        out[-1]["sheet"] = out[-1]["lang"] and not is_pic and not out[-1]["text"] and w * h >= 0.5 * sw * sh
+    # The author gave the title (deckkit.a11y_title, which every visual language's page sets): the words on the page
+    # that say it ARE the title. Without this a cover's title, below the top band, lost to the small line above it.
+    said = "".join((_a11y_title_text(slide) or "").split()).casefold()
+    shown = next((b for b in out if said and b["text"] and "".join(b["full"].split()).casefold() == said), None)
+    if shown is not None:
+        shown["title_ph"] = True
     return out
 
 
@@ -973,6 +984,16 @@ def _rbox_frame(t):
     elif an == MSO_ANCHOR.BOTTOM: rb = t["b"]; rt = rb - eh
     else:                       rt = t["t"] + 0.04; rb = rt + eh
     return rl, rt, rr, rb
+
+
+def _ink_trim(f):
+    """(above, below): how much of a text's first and last LINE is empty above its capitals and below its last letters,
+    in inches. The line box is what `_rbox_frame` returns; at 158pt it is an inch taller than the figures in it."""
+    em = f["size"] / 72.0
+    if _cjk(f):
+        return 0.15 * em, 0.15 * em
+    last = "".join(t for t, _sz in f["paras"][-1]) if f.get("paras") else ""
+    return 0.20 * em, (0.02 if re.search(r"[gjpqyQ,;()\[\]{}/_]", last) else 0.22) * em
 
 
 def _walk_runs(shapes):
@@ -2237,7 +2258,10 @@ def _edge_pairs(bx):
     # findings") and exempts same-group pairs; alignment needs the stronger form, because a
     # grouped label is not comparable to a free one in either direction. Measured: two labels
     # inside one composed diagram, 8px apart, were reported before this.
+    # Centred and right-aligned text shows no left edge: a timeline's labels, centred on one another in boxes of two
+    # widths, drew 24 reports on one deck.
     top = [b for b in bx if b["text"] and not b["bg"] and b.get("grp") is None
+           and b.get("align") not in (PP_ALIGN.CENTER, PP_ALIGN.RIGHT)
            and not _contained(b) and not _data_placed(b)]
     out = []
     for i, a in enumerate(top):
@@ -2268,7 +2292,20 @@ def _source_lines(slide):
     return n
 
 
+def _scenery(bx, sw):
+    """ids of the records that are a PICTURE made of shapes: a freeform with no words as wide as the page (a map's
+    lowest band, a range of hills) and the freeforms grouped with it."""
+    free = [b for b in bx if b["st"] == "FREEFORM" and not b["text"]]
+    wide = [b for b in free if b["w"] >= 0.92 * sw]
+    groups = {b["grp"] for b in wide if b["grp"] is not None}
+    return {id(b) for b in wide} | {id(b) for b in free if b["grp"] in groups}
+
+
 def _slide_stats(slide, bx, sw, sh):
+    # Counted as content, the sheet a language draws its page on put an empty page at 76-91% "occupancy" and called it
+    # a page of large cards (9 of 30 languages): the advice was to cut content that was not there.
+    bx = [dict(b, bg=True) if b.get("sheet") else b for b in bx]
+    scene = _scenery(bx, sw)                          # like a photograph, it fills the page without crowding it
     footer_y = sh - 0.6                                  # used by the half-occupancy checks below
     load = reading_load(slide, bx, sh)
     sizes = []                                                             # (pt, chars) for every explicit-size run
@@ -2357,9 +2394,11 @@ def _slide_stats(slide, bx, sw, sh):
         _lean_den += _a
     lean_x = ((_lean_num / _lean_den) - sw / 2.0) / (sw / 2.0) if _lean_den > 0 else 0.0
     # card-dominance input: how much of the canvas is covered by LARGE solid panels/cards (the
-    # greedy first-draft default). Small diagram nodes (<1.5in²) and pictures don't count.
+    # greedy first-draft default). Small diagram nodes (<1.5in²) and pictures don't count, nor do line drawings and
+    # curves (a chart's grid is one shape as wide as the chart) or the hardware a language draws (a pad's header board).
     boxy_area = sum(s["w"] * s["h"] for s in bx
-                    if s["solid"] and not s["bg"] and not s["pic"] and s["w"] * s["h"] >= 1.5)
+                    if s["solid"] and s.get("card", True) and id(s) not in scene and not (s.get("lang") and s.get("decor"))
+                    and not s["bg"] and not s["pic"] and s["w"] * s["h"] >= 1.5)
     boxy = boxy_area >= 0.25 * sw * sh
     # a visual language's STANDARD page: everything on it was drawn by the language's own page function (its tag)
     vl_page = re.match(r"vl\.(.+)", str(slide._element.cSld.get("name") or ""))
@@ -2389,7 +2428,7 @@ def _slide_stats(slide, bx, sw, sh):
         # neither one `bg`) scored the page at 99% occupancy and drew CROWDED on a composition that
         # holds two headlines and a key. Occupancy is meant to say "this page is FULL of things to
         # read"; a painted ground is what the things are read ON.
-        "ink_cov_nopic": _coverage([s for s in bx if not s["bg"] and not s["pic"]
+        "ink_cov_nopic": _coverage([s for s in bx if not s["bg"] and not s["pic"] and id(s) not in scene
                                     and not (s.get("motif") and not s["text"]
                                              and (s["w"] >= sw * 0.92 or s["h"] >= sh * 0.92))],
                                    sw, sh),
@@ -4147,7 +4186,10 @@ def lint(path, mode="presented", json_out=None, renders_dir=None, static_ok=Fals
                 finds.extend(_caption_align(im_v, bx, sw, sh))
 
         # 2) solid vs solid partial overlap (neither contained)
-        sol = [s for s in bx if s["solid"] and not s["bg"]]
+        #    An open freeform with no fill (a route, a trend line) is a LINE, as a connector is: its box is not ink, and
+        #    a station belongs on its route.
+        sol = [s for s in bx if s["solid"] and not s["bg"]
+               and not (s["hollow"] and s["st"].startswith("FREEFORM") and not s["card"])]
         for i in range(len(sol)):
             for j in range(i + 1, len(sol)):
                 a, b = sol[i], sol[j]
@@ -4386,9 +4428,12 @@ def lint(path, mode="presented", json_out=None, renders_dir=None, static_ok=Fals
         def _rpoly(t):
             if not t.get("rot"):
                 l_, t_, r_, b_ = _rbox(t)
-                return rotgeom.rect_poly(l_, t_, r_ - l_, b_ - t_)
+                up_, dn_ = _ink_trim(t)
+                return rotgeom.rect_poly(l_, t_ + up_, r_ - l_, b_ - t_ - up_ - dn_)
             f = _frame(t)
             l_, t_, r_, b_ = _rbox_frame(f)
+            up_, dn_ = _ink_trim(f)
+            t_, b_ = t_ + up_, b_ - dn_
             return rotgeom.rotate(rotgeom.rect_poly(l_, t_, r_ - l_, b_ - t_),
                                   f["l"] + f["w"] / 2.0, f["t"] + f["h"] / 2.0, t["rot"])
         _seen6f = set()
@@ -4399,11 +4444,12 @@ def lint(path, mode="presented", json_out=None, renders_dir=None, static_ok=Fals
                     continue
                 if frozenset((id(a), id(b))) in _seen6f:
                     continue                                     # the pair, from its other side
-                A_, _ = rotgeom.overlap(pa_, _rpoly(b))
-                # the same absolute floor as build-time TEXT_OVERLAP (overlap_tol=0.05in2): the
-                # ink boxes are ESTIMATES, and two vertical labels set at an ordinary line pitch
-                # overlapped by 0.02-0.04in2 of estimate on a real deck while their glyphs did not
-                if A_ > 0.05:
+                pb_ = _rpoly(b)
+                A_, _ = rotgeom.overlap(pa_, pb_)
+                # the same absolute floor as build-time TEXT_OVERLAP (overlap_tol=0.05in2), for the boxes are
+                # ESTIMATES; a fifth of the smaller text when that is less, or two 13pt labels printed over
+                # each other (0.045in2 of letters) would pass
+                if A_ > min(0.05, 0.2 * min(rotgeom.area(pa_), rotgeom.area(pb_))):
                     _seen6f.add(frozenset((id(a), id(b))))
                     finds.append(f"TEXT COLLISION: rotated '{a['txt']}' runs across '{b['txt']}' "
                                  f"({A_:.2f}in² of ink overlap) — move the label into the margin "

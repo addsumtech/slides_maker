@@ -349,8 +349,10 @@ class Kit:
         if self.name in NATIVE:                 # poster's colour field, drafting's drawing sheet
             import vl_native
             vl_native.paint_ground(self, s)
-        import vl_content
-        self.paper = vl_content.paper(self, s)  # inside the border just painted; k.frame() works it out again for its own sheet
+        self.paper = (0.0, 0.0, self.prs.slide_width / 914400.0, self.prs.slide_height / 914400.0)
+        if len(s.shapes):                       # inside the border just painted; k.frame() works it out again for its own sheet
+            import vl_content
+            self.paper = vl_content.paper(self, s)
         return s
 
 

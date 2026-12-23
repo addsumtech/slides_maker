@@ -908,6 +908,37 @@ def main():
     else:
         bad.append("the lint did not complete on the translucent-plus-text deck")
 
+    # A route, a trend line, a curve: an open freeform with no fill is a LINE, as a connector is, not a block the size of
+    # its box. On a drawn metro map every station on its own line was reported (58 findings on one deck). A filled
+    # freeform and a closed outline are still blocks.
+    import native_art as _na
+
+    def _free(sh):
+        sh.name = "freeform"                             # the author's own drawing, without the motif tag native_art writes
+        return sh
+
+    def _route(s):
+        _dk.box(s, 4.0, 1.0, 3.5, 3.0, fill="F3E3B0")                     # a field behind part of the line
+        p = [(1.0, 1.5), (3.0, 1.5), (5.0, 3.5), (8.5, 3.5)]
+        _free(_na.polyline(s, p, "0071BC", w=7))
+        for x, y in p:
+            _dk.disc(s, x - 0.17, y - 0.17, 0.34, fill="FFFFFF", line=_dk.DEEP, line_w=2)
+
+    o = _lint_nr(_ov(tmp / "ov_route.pptx", _route))
+    if "OVERLAP" in o or "layout finding(s)" not in o:
+        bad.append("a drawn route was read as a block the size of its box: its own stations and the field behind it "
+                   "reported as OVERLAP")
+    else:
+        ok.append("stations on their own drawn route, and a field behind it, are not an OVERLAP")
+    tri = [(3.0, 1.2), (6.0, 2.4), (3.0, 3.6)]
+    for tag, kw in (("filled", {"fill": "1F77C4"}), ("closed outline", {"line": "1F77C4", "line_w": 3})):
+        o = _lint_nr(_ov(tmp / "ov_free.pptx", lambda s: (
+            _dk.box(s, 1.0, 1.0, 3.2, 2.0, fill="C0362C"), _free(_na.poly(s, tri, **kw)))))
+        if "OVERLAP" in o:
+            ok.append("a %s freeform half over a card still fires" % tag)
+        else:
+            bad.append("OVERLAP stopped firing on a %s freeform half over a card" % tag)
+
     # ── text MEASUREMENT must never under-estimate ────────────────────────────
     # macOS ships a whole family as one .ttc, and matplotlib resolves bold and regular to
     # the SAME path; Pillow's truetype(path, size) with no index= then loads face 0, the

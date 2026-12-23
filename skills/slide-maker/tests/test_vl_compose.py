@@ -9,7 +9,7 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
-import deckkit as dk, visual_languages as vl
+import deckkit as dk, native_art as na, visual_languages as vl
 
 WORK = Path(tempfile.mkdtemp(prefix="vlcompose_"))
 ZH, EN = "四成五的缺货其实就在后仓", "Half of the empty shelves are already in the back room"
@@ -163,11 +163,42 @@ def stock_pages(L):
     return L, "standard", why
 
 
+def measured(L):
+    """The deck statistics read what is ON a language's page: the sheet the language draws its page on is the page,
+    and the title is the one the author gave, not a small line above it."""
+    import lint_deck
+    why = []
+    prs, k = _use(L, "light")
+    s = k.new_slide()
+    x, y, w, h = k.frame(s, title="The real title of the page", headline="none")
+    k.text(s, x, y, w, 0.4, "A SMALL LINE ABOVE", 16)
+    k.text(s, x, y + 0.6, w, 1.0, "The real title\nof the page", 40, bold=True, role="display")
+    st = lint_deck._slide_stats(s, lint_deck._boxes(s, 13.333, 7.5), 13.333, 7.5)
+    if st["ink_cov_nopic"] > 0.5 or st["boxy"]:
+        why.append("an empty page reads {:.0%} full, boxy {}".format(st["ink_cov_nopic"], st["boxy"]))
+    if " ".join(st["title_txt"].split()) != "The real title of the page":
+        why.append("the title was read as {!r}".format(st["title_txt"]))
+    dk.box(s, x, y + 1.8, w, h - 1.8, fill="446688")
+    st = lint_deck._slide_stats(s, lint_deck._boxes(s, 13.333, 7.5), 13.333, 7.5)
+    if not st["boxy"]:
+        why.append("the author's own large panel is no longer counted")
+    # a hill as wide as the page is a picture made of shapes; labels centred on one another show no left edge
+    s = k.new_slide()
+    na.poly(s, [(0, 7.5), (0, 4), (6, 2), (13.333, 5), (13.333, 7.5)], fill="88AA66")
+    for dx, dy, t in ((0, 0, "1854"), (-0.1, 0.55, "The Laws of Thought")):
+        k.text(s, 5 + dx, 0.9 + dy, 2 - 2 * dx, 0.4, t, 16, align="center")
+    st = lint_deck._slide_stats(s, lint_deck._boxes(s, 13.333, 7.5), 13.333, 7.5)
+    if st["ink_cov_nopic"] > 0.5 or st["boxy"] or st["edge_pairs"]:
+        why.append("a drawn hill read {:.0%} full, boxy {}; centred labels: {}".format(st["ink_cov_nopic"], st["boxy"], st["edge_pairs"]))
+    return L, "measured", why
+
+
 def main():
     ok = bad = 0
     with ProcessPoolExecutor(max_workers=min(4, os.cpu_count() or 1)) as ex:
         jobs = [ex.submit(job, (L, g)) for L in vl.LANGS for g in vl.VARIANTS[L]]
         jobs += [ex.submit(stock_pages, L) for L in vl.NATIVE]
+        jobs += [ex.submit(measured, L) for L in vl.LANGS]
         for L, g, why in (j.result() for j in jobs):
             if why:
                 bad += 1

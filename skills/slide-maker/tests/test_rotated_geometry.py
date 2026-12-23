@@ -410,6 +410,25 @@ with tempfile.TemporaryDirectory() as td:
     pf = [x for x in deck_findings(dpp).get(1, []) if "TEXT COLLISION: rotated" in x]
     check(len(pf) == 1, "6f should report the crossing pair once, got {}".format(len(pf)))
 
+# ── a tilted calendar leaf: a big numeral between two small lines. The letters are apart; only the empty top and
+#    foot of the numeral's line reach the small lines (30 at 158pt was reported at 0.69in2 of overlap) ───────────
+def _leaf(cy_day, cy_num=2.6):
+    prs_ = dk.blank_deck(13.333, 7.5)
+    s_ = dk.add_slide(prs_)
+    dk.slide_background(s_, dk.WHITE)
+    for words_, size_, cy_, h_ in (("FEBRUARY 1712", 19, 1.50, 0.45), ("30", 158, cy_num, 1.7), ("Friday", 21, cy_day, 0.45)):
+        t_ = dk.text(s_, 4.0, cy_ - h_ / 2, 3.6, h_, [[(words_, size_, INK, True, False)]], align=dk.PP_ALIGN.CENTER,
+                     anchor=dk.MSO_ANCHOR.MIDDLE)
+        t_.rotation = 2.0
+    with tempfile.TemporaryDirectory() as td_:
+        f_ = Path(td_) / "leaf.pptx"
+        prs_.save(str(f_))
+        return [x for x in deck_findings(f_).get(1, []) if "TEXT COLLISION: rotated" in x]
+
+
+check(not _leaf(3.75), "a tilted numeral clear of the lines above and below it was reported: {}".format(_leaf(3.75)[:1]))
+check(_leaf(2.95), "a tilted numeral printed over a small line was not reported")
+
 print("\n".join("FAIL " + f for f in fails) if fails else "", end="")
 print("[test_rotated_geometry] {}".format(
     "FAILED: {} problem(s)".format(len(fails)) if fails else "ok"))

@@ -60,6 +60,12 @@ section is a distilled summary — the full notes live on the
   laid over a drawing, were reported as touching it. On 24 finished decks 336 such reports became 90; the dropped ones on the six pages
   checked by eye were all false. A map that fills the page now stops at the language's border and leaves the border's line whole:
   `k.paper` is the inside of it from the moment `k.new_slide()` returns.
+- **The deck statistics read what is on the page**: the sheet a visual language draws its page on (a calendar pad, a receipt, a recipe
+  card: 9 of 30 languages) counted as content, so an empty page read 76-91% full and "all large cards". It is the page now, and a drawn
+  map or hill as wide as the slide is a picture. The title is the one the author gave, not a small line above it. A tilted large figure is
+  measured by its letters, not its line box. Centred text is no longer compared by its left edge.
+- A route, trend line or curve drawn as one open shape is read as a line, as a connector is: its own stations, or a field behind it, are no
+  longer an OVERLAP. A filled or closed shape half over a card still is.
 - Notes about our own checking left on a slide ("本次未核对", "not verified against the paper") are named in COPY TELLS.
 - The talk-time note says how long notes that fill the slot are.
 - `anim.Build.step(wipe="left")` draws an arrow, path or trend line in its own direction.
