@@ -450,6 +450,13 @@ check("versions, pages and quarters are left alone", labels(["v1", "v2", "v3", "
 
 s = dk.add_slide(dk.blank_deck()); tb = dk.equation_native(s, 1, 1, 4, .5, r"\lambda_i", size=20)
 check("a script is not shrunk a second time", {r.font.size.pt for r in tb.text_frame.paragraphs[0].runs} == {20.0})
+# a minus is a minus, not a hyphen: "(b - a)²" was drawn with the short dash of a compound word, beside a full-width plus
+s = dk.add_slide(dk.blank_deck()); tb = dk.equation_native(s, 1, 1, 6, .5, r"(b-a)^2 = x^{-1} - \mathrm{T1-w}", size=20)
+said = tb.text_frame.text
+check("a typed formula's minus is a minus sign", said.startswith("(b\u2212a)2 = x\u22121 \u2212"), said)
+check("a hyphen inside upright words stays a hyphen", said.endswith("T1-w"), said)
+om = dk.latex_to_omml(r"\frac{b-a}{2} - x^{-1} \mathrm{T1-w}")
+check("so it is in an editable equation", om.count("\u2212") == 3 and "T1-w" in om, om[-400:])
 check("the notes target is stated in the deck's language", "characters" in ctt.notes_target(20, 15, True)
       and "words" in ctt.notes_target(20, 15, False))
 

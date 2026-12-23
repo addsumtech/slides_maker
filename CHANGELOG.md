@@ -66,6 +66,8 @@ section is a distilled summary — the full notes live on the
   measured by its letters, not its line box. Centred text is no longer compared by its left edge.
 - A route, trend line or curve drawn as one open shape is read as a line, as a connector is: its own stations, or a field behind it, are no
   longer an OVERLAP. A filled or closed shape half over a card still is.
+- `equation_native` and `equation_omml` set a minus sign for `-`, as LaTeX does: "(b − a)²" was drawn with a hyphen. Hyphens inside
+  `\mathrm{}` and `\text{}` stay.
 - Notes about our own checking left on a slide ("本次未核对", "not verified against the paper") are named in COPY TELLS.
 - The talk-time note says how long notes that fill the slot are.
 - `anim.Build.step(wipe="left")` draws an arrow, path or trend line in its own direction.

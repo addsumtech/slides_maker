@@ -7976,6 +7976,7 @@ def _eq_resolve(s):
         if c in '{}': i += 1; continue
         if c == '|': out.append(('‖', False)); i += 1; continue
         if c == ' ': out.append((' ', False)); i += 1; continue
+        if c == '-': out.append(('−', False)); i += 1; continue       # a minus sign, as LaTeX sets it, not a hyphen
         out.append((c, c.isalpha())); i += 1
     return out
 
@@ -8143,7 +8144,7 @@ class _OmmlParser:
             self.i += 1
             if c.isalpha():
                 return [self.run(c)]
-            return [self.run(c, 'p')]
+            return [self.run('−' if c == '-' else c, 'p')]              # a minus sign, as LaTeX sets it, not a hyphen
         start = self.i
         name = self.cmd()
         if name in ('frac', 'dfrac', 'tfrac'):
