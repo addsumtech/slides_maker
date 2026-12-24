@@ -16,6 +16,7 @@ import re
 from pathlib import Path
 
 import deckkit as dk
+import line_words
 import native_art as na
 import rotgeom
 import visual_languages as vl
@@ -60,7 +61,9 @@ def _clause_break(k, f_, t, w, start):
             lines.append(c)
         else:
             lines[-1] += c
-    return ("\n".join(lines), (z if z < sz else None)) if len(lines) > 1 else (t, None)
+    if len(lines) < 2 or line_words.stub(lines):
+        return t, None
+    return "\n".join(lines), (z if z < sz else None)
 
 
 def _one_line_size(k, f_, t, w, start):

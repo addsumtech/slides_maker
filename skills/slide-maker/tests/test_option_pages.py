@@ -128,6 +128,9 @@ for d, words, size in (({"dna": "swiss"}, ZH, (13.333, 7.5)), (dict(DRAWN, name=
     n = len(list(Presentation(str(pptx)).slides))
     check(notes == [] and n == len(op.pages_of(words)), "{} builds {} pages at {}: {}".format(d, n, size, notes))
 
+pptx, _ = build(vl.direction("wayfinding"), dict(ZH, subtitle="工单量、三类高频问题与一张工单的处理路径"))
+sub_ = [[p.text for p in x.text_frame.paragraphs] for x in Presentation(str(pptx)).slides[0].shapes if x.has_text_frame and "工单量" in x.text_frame.text]
+check(sub_ and all(p != ["工单量、", "三类高频问题与一张工单的处理路径"] for p in sub_), "nor on a cover's sign: {}".format(sub_))
 for d in ({"vl": "tally"}, {"dna": "swiss"}):
     pptx, _ = build(op.complete([d])[0][0], dict(WORDS, chart=dict(WORDS["chart"], series=[["Tickets", [1680, 1720, 1730, 2610, 1840]]])))
     ch = next(x.chart for s in Presentation(str(pptx)).slides for x in s.shapes if x.has_chart)

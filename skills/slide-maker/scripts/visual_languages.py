@@ -1166,6 +1166,8 @@ def _phrase_lines(k, f, t, sz, w, min_size):
             last_ok = b
         if lines is not None:
             lines.append(t[start:].strip())
+            if dk.cjk_by_char(t) and line_words.stub(lines):
+                return None
             if len(lines) <= len(base):
                 return s, lines
     return None

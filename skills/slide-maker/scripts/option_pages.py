@@ -477,8 +477,9 @@ def drawing_faults(pages, size, words, other_way):
         out.append("{}: the same picture stands beside every item, so it says nothing. Let each show what its own words say: the "
                    "thing after THIS step, the part THIS point is about".format(" and ".join(same)))
     if light:
-        out.append("the drawing is small (its share of the page: {}). It carries the option, so let it fill the page or its window "
-                   "(scene.fit gives the camera for a window) and run off an edge".format(", ".join(light)))
+        out.append("the drawing is small (its share of the page: {}). It carries the option: draw what it stands in as well (the "
+                   "ground, the room, the sky) until its window is full and cut at an edge, and give it a window of its own "
+                   "proportions (scene.fit gives the camera). Blowing up its dots and labels only makes it coarse".format(", ".join(light)))
     return out
 
 

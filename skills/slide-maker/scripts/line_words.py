@@ -101,6 +101,11 @@ def faulty(lines):
     return False
 
 
+def stub(lines):
+    """Is one line under half its even share (工单量、 alone over sixteen characters)? A list's comma is not a phrase's end."""
+    return min(map(len, lines)) * len(lines) < 0.5 * sum(map(len, lines))
+
+
 def choose(text, n, width, limit, least=3):
     """`text` in exactly n lines, broken at its words and as even as they go, each at most `limit` wide by
     `width(piece)`; None when no such lines exist or one would hold fewer than `least` characters."""
