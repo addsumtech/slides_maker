@@ -138,6 +138,11 @@ check(plain_token[1] == [] and op.kind(plain_token[0][0]) == "structured", "a na
 import presets
 alike = [n for key, names in (("vl", vl.LANGS), ("dna", presets.PRESETS)) for n in names
          if dd.check(op.complete([{key: n}, dict(plain_token[0][0])])[0])["flagged"]]
+# one brand colour, two decks: the page drawn for the topic and the structured one; a second plain one in it is a recolouring
+ours = plain_token[0][0]
+drawn = dict(ours, name="Drawn", draw="x.py", cover="low-left", skeleton="full-bleed")
+check(not dd.check([drawn, ours])["flagged"] and dd.check([dict(drawn, draw=None), ours])["flagged"]
+      and dd.check([dict(ours, name="Same", draw="x.py"), ours])["flagged"], "a drawn option may share the brand colour, a recolouring may not")
 check(alike == [], "it can stand beside every ready-made look: {}".format(alike))
 icons = dict(ZH, points=dict(ZH["points"], icons=[str(png)] * len(ZH["points"]["items"])))
 pptx, notes = build(plain_token[0][0], icons)

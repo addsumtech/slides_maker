@@ -101,6 +101,7 @@ def _features(d):
         "type": (_face_class(disp), _face_class(body), _face_class(disp) == _face_class(body)),
         "density": str(d.get("density", "minimal")).strip().lower(),
         "comp": (_checked(d, "cover", _COVERS), _checked(d, "skeleton", _SKELETONS)),
+        "drawn": bool(d.get("draw")),
     }
 
 
@@ -120,9 +121,12 @@ def _pair(a, b):
         "composition": a["comp"] == b["comp"],
     }
     matched = [k for k, v in axes.items() if v]
+    # Pages drawn for the topic are not a recolouring of pages that are not: with a brand colour, the drawn option and the
+    # structured one share it, and a plain sans, and stay two different decks (2026-12-24). Same composition too: one look.
+    two_decks = a["drawn"] != b["drawn"] and not axes["composition"]
     return {"a": a["name"], "b": b["name"], "palette_distance": round(pal, 1),
             "same_mode": a["mode"] == b["mode"],
-            "matched_axes": matched, "too_similar": len(matched) >= 3,
+            "matched_axes": matched, "too_similar": len(matched) >= 3 and not two_decks,
             "a_comp": "/".join(a["comp"]), "b_comp": "/".join(b["comp"])}
 
 
