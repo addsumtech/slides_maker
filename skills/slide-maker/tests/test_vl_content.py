@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import deckkit as dk
 import visual_languages as vl
+import vl_content
 
 E = 914400
 SHORT = {
@@ -254,6 +255,23 @@ def main():
         ch = next(sh.chart for sh in s.shapes if getattr(sh, "has_chart", False) and sh.has_chart)
         check((ch.category_axis.tick_label_position == TL.LOW) == (min(vals) < 0) and ch.value_axis.maximum_scale != 0,
               "bars under zero do not cross the category names, and an all-zero chart keeps a real axis ({})".format(vals))
+    # a value over a column: on one line with its unit, clear of its neighbours, or carried by a value axis
+    from pptx.oxml.ns import qn
+    for shown, want in ((("0.0\" km/h\"", 113.3), "113.3 km/h"), (("0.0%", 0.256), "25.6%"), (("#,##0", 1234567), "1,234,567"),
+                        (("0.0,,\"M\"", 1234567), "1.2M"), ((None, 12.0), "12")):
+        check(vl_content._shown(shown[1], shown[0]) == want, "a number format is read as Excel prints it: {} -> {}".format(shown, want))
+    names, kmh = "Alpha Bravo Charlie Delta Echo Foxtrot Golf Hotel".split(), [113.3, 127.7, 146.4, 118.2, 131.5, 122.8, 140.1, 109.9]
+    for size, n, labels in (((13.333, 7.5), 8, True), ((7.5, 7.5), 6, True), ((7.5, 7.5), 8, False)):
+        with contextlib.redirect_stdout(io.StringIO()):
+            p2 = dk.blank_deck(*size); k2 = vl.use("interface", p2); s = k2.new_slide()
+            k2.chart(s, title="Speed at the bend", categories=names[:n], series=[("km/h", kmh[:n])], value_fmt='0.0" km/h"', lead=1,
+                     takeaway="Most drivers brake after the sign, not before it.")
+        gf = next(sh for sh in s.shapes if getattr(sh, "has_chart", False) and sh.has_chart)
+        dls = list(gf.chart._chartSpace.iter(qn("c:dLbls"))); slot = gf.width / E * 0.96 / n
+        wide = [vl_content.line_w("146.4 km/h", int(d.find(qn("c:txPr")).find(".//" + qn("a:defRPr")).get("sz")) / 100, k2.face("body")) for d in dls]
+        check(bool(dls) == labels and gf.chart.value_axis.visible != labels and all(w_ <= slot for w_ in wide),
+              "{} columns on a {:g}in page: values {} ({} in, {:.2f} apart)".format(n, size[0], "on the marks, clear of each other" if labels else "on an axis", wide, slot))
+        check(all(b_.get("wrap") == "none" for d in dls for b_ in d.iter(qn("a:bodyPr"))), "a value and its unit are one line")
     b = k.blocks(3, lead=0)
     check(len(b) == 3 and all(dk.contrast_ratio(i, f) >= 4.5 for f, _e, i in b), "k.blocks: every block carries an ink that reads on it")
     dk.set_theme(None)

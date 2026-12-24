@@ -392,7 +392,6 @@ def draw_chart(k, slide, rect, f, *, label_size=15.0, cat_size=14.0, gap_width=5
     ch.font.size = Pt(cat_size * s)
     ch.category_axis.tick_labels.font.size = Pt(cat_size * s)
     ch.value_axis.tick_labels.font.size = Pt(max(11.0, 12 * s))
-    _flat_labels(k, ch, cats, rect[2] * (0.9 if kind.startswith("line") else 0.96), cat_size * s, face, kind)
     if ch.has_legend:
         ch.legend.font.size = Pt(cat_size * s)
     plot = ch.plots[0]
@@ -402,30 +401,42 @@ def draw_chart(k, slide, rect, f, *, label_size=15.0, cat_size=14.0, gap_width=5
             plot.overlap = 0
     n_marks = len(cats) * len(series)
     direct = bars and "stacked" not in kind and n_marks <= 12
+    nface, size, lead_size = dk.numeral_face(face, fallback=face), label_size * s, label_size * 1.35 * s
+    if direct and kind.startswith("column"):
+        size, lead_size = _value_sizes(series, fmt, rect[2] * 0.96 / len(cats) / (len(series) + 0.45 if many else 1), size, nface)
+        if size is None:
+            direct = False
+            print("[visual_languages] {}.chart: the values and their unit are wider than the columns are apart, so a value axis "
+                  "carries them; kind=\"bar\" has room for them on the marks".format(k.name))
+    room = rect[2] * (0.9 if kind.startswith("line") else 0.96)
+    if kind.startswith("column") and not direct:              # a value axis takes its numbers' width from the names
+        room -= max([line_w(_shown(float(v), fmt), max(11.0, 12 * s), face) for _n, vs in series for v in vs if v is not None] or [0])
+    _flat_labels(k, ch, cats, room, cat_size * s, face, kind)
     if direct:
         ch.value_axis.visible = False
         ch.value_axis.has_major_gridlines = False
         # on the SERIES, not the plot: a label set on one point makes that series ignore the plot's labels
-        nface = dk.numeral_face(face, fallback=face)
         for i, ser in enumerate(ch.series):
             dl = ser.data_labels
             dl.show_value = True
             dl.position = XL_LABEL_POSITION.OUTSIDE_END
-            dl.font.size, dl.font.name = Pt(label_size * s), nface
+            dl.font.size, dl.font.name = Pt(size), nface
             dl.font.bold = many and i == lead
             dl.font.color.rgb = k.color("ink")
             if fmt:
                 dl.number_format, dl.number_format_is_linked = fmt, False
+            _one_line(dl._element)
         vals = [float(v) for _n, vs in series for v in vs if v is not None]
         if vals and min(vals) >= 0 and max(vals) > 0:
             ch.value_axis.maximum_scale = max(vals) * 1.12          # room for the label over the tallest mark
         if lead is not None and not many:
             p = ch.series[0].points[lead].data_label
-            p.font.size, p.font.bold, p.font.name = Pt(label_size * 1.35 * s), True, nface
+            p.font.size, p.font.bold, p.font.name = Pt(lead_size), True, nface
             p.font.color.rgb = dk._on_surface(lead_colour(), ground_colour())
             p.position = XL_LABEL_POSITION.OUTSIDE_END
             if fmt:                                           # a point's own label starts from "General"
                 _point_format(p._dLbl, fmt)
+            _one_line(p._dLbl)
     else:
         _few_gridlines(ch, series, kind)
     if not direct and kind.startswith("line") and many and len(series) <= 5:
@@ -483,6 +494,38 @@ def _point_format(dlbl, fmt):
     nf = parse_xml('<c:numFmt {} formatCode={} sourceLinked="0"/>'.format(nsdecls("c"), quoteattr(fmt)))
     after = [dlbl.find(qn(t)) for t in ("c:tx", "c:layout", "c:idx")]
     next(e for e in after if e is not None).addnext(nf)
+
+
+def _shown(v, fmt):
+    """What an Excel number format prints for `v`, near enough to measure it: literals, decimals, thousands, percent."""
+    f, words = str(fmt or "").split(";")[0], []
+    f = re.sub(r'"([^"]*)"|\\(.)', lambda m: words.append(m.group(1) or m.group(2) or "") or "\0", f)
+    m = re.search(r"[#0][#0,.]*", f)
+    if not m:
+        return "{:g}".format(v)
+    core = m.group(0).rstrip(",")
+    v = v * (100 if "%" in f else 1) / 1000.0 ** (len(m.group(0)) - len(core))
+    out = f[:m.start()] + "{:{}.{}f}".format(v, "," if "," in core else "", len(core.partition(".")[2])) + f[m.end():]
+    for w in words:
+        out = out.replace("\0", w, 1)
+    return out
+
+
+def _value_sizes(series, fmt, slot, size, face):
+    """(size, the lead's size) at which the values over a row of columns stay clear of each other, `slot` inches apart; no
+    smaller than 11pt: (None, None) when they still do not fit."""
+    wide = max([line_w(_shown(float(v), fmt), size, face) for _n, vs in series for v in vs if v is not None] or [0]) + 0.06
+    fit = size * min(1.0, slot / wide)
+    if fit < min(11.0, size):
+        return None, None
+    return fit, fit * min(1.35, max(1.0, 2 * slot / (wide * fit / size) - 1))
+
+
+def _one_line(label):
+    """A value and its unit stay on one line: LibreOffice wraps a label wider than a fifth of the chart's height
+    ("127.7 / km/h" on a low chart)."""
+    from pptx.oxml.ns import qn
+    label.find(qn("c:txPr")).find(qn("a:bodyPr")).set("wrap", "none")
 
 
 def _flat_labels(k, ch, cats, w, size, face, kind):
