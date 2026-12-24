@@ -156,10 +156,10 @@ four template choices:
      **Because the look is entirely yours to invent here, the direction gate RUNS BY
      DEFAULT on this branch — a 🔴 checkpoint-grade step, not an optional offer.**
      🔴 **Post it in the SAME turn that dispatches the Step-1 content planner, and collect the pick
-     at the CONTENT checkpoint** — do not stand still waiting for it. The directions page is
-     provably content-free (`archetypes_html.py` renders fixed sample copy; `build_directions_html`
-     takes only `deck_title`), so the planner consumes nothing the user is about to choose, and the
-     look is not consumed until Step 2 builds `style.py`. Two things the user does in parallel
+     at the CONTENT checkpoint** — do not stand still waiting for it. The directions page shows the
+     user's topic in draft words (a title, a few points and steps, one small chart), enough to choose a
+     look by; it is not the content plan and picking a look approves none of its words, so the planner
+     waits for nothing on it, and the look is not consumed until Step 2 builds `style.py`. Two things the user does in parallel
      therefore cost one wait instead of two. **What must NOT change: the gate is still a gate.** The
      design checkpoint still cannot be posted without its `direction gate:` line, and that line now
      carries the user's verbatim paste-back words (`references/checkpoint-convention.md`) precisely
@@ -176,39 +176,22 @@ four template choices:
      the best fit, and post the rendered images + pick as the FYI (mirror of the Q1(d)
      image-tool hero checkpoint) — the waiver removes the stop, never the artifact.
      - *Running the gate* → run **Gate A** of `references/collaborative-mode.md`. **The directions
-       are REAL STYLES — a named preset OR a bespoke register with its own motif — never three shades
-       of one palette.** ("Synthesised" is not the enemy; a *motif-less colourway* is. A bespoke
-       register you invent for this content is a real style and a first-class peer of a preset — often
-       the more daring answer, see the launchpad note below.) Fill the preset slots with the **best-fit design languages** for
-       THIS topic/audience — presets from the 18-preset library (read each preset's `when` field in
-       `scripts/presets.py` / `references/design-gallery.md`; e.g. a technical talk → blueprint /
-       dark_tech / swiss, a culture deck → memphis / risograph / editorial_paper, a Chinese-heritage
-       deck → ink_wash / eastern_traditional / museum_memorial), then
-       **`archetypes_html.preset_directions([names])`** turns them into direction tokens that carry
-       each preset's real **DNA** (its signature motif — Swiss's ghost numeral, Memphis's scattered
-       shapes, blueprint's schematic grid, ink_wash's seal chop), rendered by
-       `scripts/archetypes_html.py` into **ONE self-contained HTML page** showing them in the
-       **same** representative slides (cover / points+callout / diagram / data). This is the fix for
-       "the 3 options were just different colours": a preset is a whole visual language, and the
-       preview now SHOWS it — **and the DNA runs through every preview slide, not just the cover**
-       (the ambient register signature; `_dna_ambient`), so the user sees a style that carries the
-       whole deck.
-       - 🔴 **On this no-image-tool branch, offer FOUR rendered directions, not three:** the 3
-         directions A/B/C — **at least one of them a BESPOKE register invented for this topic, the
-         rest best-fit DNA presets** — **plus a 4th "colour-scheme" direction (D)** — one tasteful
-         palette+type combination for THIS topic with **no motif**, the classic clean look (this is
-         itself a legitimate style; a user asked for it to stay on the menu). Build all four in one
-         call: `preset_directions(["p1","p2","p3", {colour_token}])` — a **dict** is passed through
-         verbatim as a no-`dna` colour direction (name it e.g. *"Signal — pure palette + type"*).
-         The HTML labels A–D as the four options and **E — describe your own** as the fifth slot (the
-         own-letter is dynamic, so no collision). *(With an image tool it's the OTHER branch — Q1(d)'s
-         style gate — which stays at 3.)*
+       are REAL SLIDES in REAL STYLES, never three shades of one palette.** One command builds every
+       option as a .pptx in the user's own words, renders it and puts the pages on ONE HTML page
+       (`scripts/option_pages.py`; Gate A steps 1-4 say how). This is the fix for "the options were just
+       different colours", and for an invented option that could only show a cover ornament while its
+       points, steps and chart were the same drawn boxes as everyone's: it now shows its own pages, so it
+       can win.
+       - 🔴 **On this no-image-tool branch, offer FOUR options:** one or two **DRAWN for this topic**, one
+         **ready-made visual language** that fits (`{"vl": "<name>"}`), and the rest **quiet** — a best-fit
+         preset (`{"dna": "<name>"}`, e.g. a technical talk → blueprint / dark_tech / swiss, a
+         Chinese-heritage deck → ink_wash / eastern_traditional / museum_memorial) and/or one plain
+         palette-and-type look, the classic clean deck a user asked to keep on the menu. The page labels
+         them A–D and **E — describe your own** as the fifth slot (the own-letter is dynamic). *(With an
+         image tool it's the OTHER branch — Q1(d)'s style gate — which stays at 3.)*
        - 🔴 **AT LEAST ONE of the offered directions MUST be a bespoke register invented for THIS
-         topic — not a preset.** Presets are the FLOOR you beat, not the menu you satisfy. A bespoke
-         direction is a dict in the `preset_directions` list carrying its OWN `cover_motif` +
-         `ambient_motif`, so it renders real DNA rather than a motif-less colourway; with a named
-         motif + palette + type + its own guard + item-(q) all-pages carry it is a first-class peer
-         of any preset, and usually the bolder pick. Weigh it on every design-clean deck — it is a
+         topic — not a preset, and DRAWN as real pages** (`"draw": "<module>.py"`, started with
+         `option_pages.py --new`). Presets are the FLOOR you beat, not the menu you satisfy. It is a
          requirement, not a fallback for "a topic no preset fits". The library raises the floor;
          your job is still to beat it.
          **Why this became a MUST rather than a preference:** the previous wording ("PREFER a bespoke
@@ -234,17 +217,14 @@ four template choices:
          from three presets and a colourway. Neither finding reached the design checkpoint, because
          nothing required the script to be run.
        - 🔴 **The mechanical check enforces it — on BOTH failure directions:** `directions_diversity.py`
-         fails a set in which **no** direction carries `cover_motif`/`ambient_motif` (no bespoke), AND
-         a set carrying **more than one motif-less colourway** (`colourway_excess` — the "just different
-         colours" set). The branch is **3 real styles (best-fit DNA presets and/or a bespoke register,
-         TOPIC-ADAPTED) + 1 colour-scheme option**, so a preset-only set is the catalogue *and* a set of
-         bare colourways is under-designed — both exit 2, both with the same named-`direction gate:`
-         escape. Build the styled slots with `preset_directions([names])` (each stamps a real `dna`) or a
-         bespoke dict; a hand-written colour dict with neither `dna` nor a motif counts as a plain
-         colourway, and only ONE is allowed. *(This closed a measured hole: a `3 plain colourways + 1
-         bespoke` set passed every pairwise divergence test and the bespoke gate, yet was exactly the
-         mediocre "the options were just different colours" set the whole preset-driven gate exists to
-         prevent. The Codex delivery gate loads the SAME checker, so both paths reject it identically.)*
+         fails a set with **no** direction invented for the topic (`draw`, or the older
+         `cover_motif`/`ambient_motif`), AND a set carrying **more than one motif-less colourway**
+         (`colourway_excess` — the "just different colours" set); a hand-written colour dict counts as a
+         plain colourway, and only ONE is allowed. `option_pages.py` runs it, and leaves a `pages` record
+         in `directions.json` that both hand-off gates read: they refuse a set whose drawn option was never
+         built as real pages, one shown half in sketches, or one shown with a printed fault. The same named
+         `waived` escape applies to all of it. *(A `3 plain colourways + 1 bespoke` set once passed every
+         pairwise test and was exactly the mediocre set this gate exists to prevent.)*
          **The requirement is to OFFER one, never that it must win** — the user may well pick a
          preset, and that is a real choice made against a real alternative rather than a default.
          **Escape, same shape as the divergence check's:** if you genuinely cannot invent one, keep
@@ -295,10 +275,9 @@ four template choices:
        - **LOCK-AND-REDIRECT.** When the user or a brand fixes an axis (a mandated accent, "match our
          corporate look", a Q4 mimic), that axis LEAVES the divergence set and the ≥2 rule re-applies
          to the ones that remain. A constraint relocates variance; it never licenses convergence.
-       - 🔴 **Run the mechanical check before you post the link:**
-         `python3 "$SKILL/scripts/directions_diversity.py" directions.json --images photos|illustrations|none`
-         (`--images` = what `direction_gate.images` will record; it checks the two picture rules above on the
-         candidate set). It scores four axes — **palette
+       - 🔴 **The mechanical check runs inside `option_pages.py`** (alone:
+         `python3 "$SKILL/scripts/directions_diversity.py" directions.json --images photos|illustrations|none`;
+         `--images` = what `direction_gate.images` will record). It scores four axes — **palette
          mood** (a light/dark flip counts as a palette divergence, so mode is folded in) · **type
          pairing** · **density** · **composition** — and flags any pair matching on ≥3 of the 4. It ALSO
          fails a set with no bespoke direction (above). **Exit 2 is not an auto-kill, and it now
@@ -309,8 +288,8 @@ four template choices:
          `flagged` and `no_bespoke`.
          The check exists because the agent that writes the directions is the same agent that
          judges whether they differ; only an outside measurement catches several skins of one idea. **Hand the user the single `file://…
-       directions.html` link** to open in a browser, review side-by-side, and pick from — no
-       local pptx samples. Collect the pick + knobs. Present the pick as **A / B / C / D (the four
+       directions.html` link** to open in a browser, review side-by-side, and pick from.
+       Collect the pick + knobs. Present the pick as **A / B / C / D (the four
        rendered directions) plus a final "E — describe your own" option**: if the user picks E, they
        *type the look they have in mind* (a reference, a brand, a mood, a constraint) and you
        **synthesize a new direction from that description** — regenerate the HTML link and show it
@@ -322,12 +301,13 @@ four template choices:
        still owes one `signature move` this preset would not have made (`agents/slide-design.md` §1,
        self-verify (h)/(k); the critic's distinctiveness axis flags a faithful-preset-with-no-bespoke-move
        as template-with-extra-steps). On the
-       pick, the chosen token-set becomes the deck's `style.py` **including its composition — the
+       pick, a drawn option's module is the start of the deck (Gate A step 7), and the chosen token-set becomes the deck's `style.py` **including its composition — the
        `cover` token is BUILT as the cover's actual layout, and the `skeleton` token becomes the
        rhythm map's plurality skeleton (`collaborative-mode.md` Gate A step 7; a style.py that
        keeps the hexes and drops the composition has discarded half the pick)** — then **render ONE
        real slide in it to confirm fidelity** before building. **Once they pick, delete the throwaway
-       `_directions/` preview files + rejected token-sets** (keep only the chosen style), then
+       `_directions/` previews and rejected modules** (keep the chosen one, and `directions.json`, which the
+       hand-off gate reads), then
        build the full deck in it — don't leave demo files littering Downloads.
      - *Picks design-one (via a named carve)* → build a single look shaped to purpose, as above.
      The gate is the DEFAULT on this branch, skipped only via the named carves above — a

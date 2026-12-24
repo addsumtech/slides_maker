@@ -29,6 +29,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import deckkit as dk  # noqa: E402
+import line_words  # noqa: E402
 import register_surface as rs  # noqa: E402
 from pptx.enum.shapes import MSO_SHAPE  # noqa: E402
 from pptx.enum.text import MSO_ANCHOR  # noqa: E402
@@ -1170,6 +1171,27 @@ def _phrase_lines(k, f, t, sz, w, min_size):
     return None
 
 
+def _word_lines(k, f, t, sz, w, floor=0.0, keep=None):
+    """(size, lines) for a Chinese or Japanese title whose plain break leaves a widow, cuts a word or parts a number from
+    its unit: the same number of lines broken between its words instead (line_words), up to 15% smaller where a whole word
+    needs the room. None when the plain break is fine, when nothing better fits, or where the East-Asian face is a stand-in
+    (as _set_lines). `keep`: words that may not be split."""
+    if not dk.cjk_by_char(t) or "\n" in t:
+        return None
+    if dk._font_substituted(k.ea_face(TYPE[k.name][f][1], t) or k.face(TYPE[k.name][f][1])):
+        return None
+    ls = _break_lines(k, f, t, sz, w)
+    if len(ls) < 2 or not (line_words.faulty(ls) or _widowed(k, f, t, sz, w)):
+        return None
+    for z in (sz, 0.95 * sz, 0.9 * sz, 0.85 * sz):
+        if z < floor:
+            break
+        got = line_words.choose(t, len(ls), lambda s: _line_width(k, f, s, z, italic=False, whole=t) or 0, 0.97 * w - _INSET)
+        if got and all(_one_line(k, f, l_, z, w) for l_ in got) and (not keep or any(keep in l_ for l_ in got)):
+            return z, got
+    return None
+
+
 def _balanced_width(k, f, t, sz, w, widowed=_widowed):
     """A narrower measure at which the same text has no widow (text-wrap: balance), or None."""
     import display_type as dt
@@ -1388,6 +1410,11 @@ def _flow(k, slide, page, col, items, *, anchor, align, underlay=None, start=Non
     for f, t in items:
         if f in phrased or f in whole:                    # the author's own breaks are kept as given
             continue
+        if f == "step_head":                              # a step's name: words stay whole, its size and lines do not move
+            by_word = _word_lines(k, f, t, sizes[f], w, sizes[f])
+            if by_word is not None:
+                phrased[f] = by_word[1]
+                continue
         if f not in _NO_WIDOW:                            # body text keeps its size and its line count: the measure moves
             if fheight(f, t, sizes[f], w) > 1.8 * sizes[f] / 72.0 and alone(k, f, t, sizes[f], w):
                 widths[f] = _balanced_width(k, f, t, sizes[f], w, alone) or w
@@ -1398,6 +1425,10 @@ def _flow(k, slide, page, col, items, *, anchor, align, underlay=None, start=Non
         fit = _phrase_lines(k, f, t, sizes[f], w, max(floors[f], 0.85 * sizes[f]))
         if fit is not None:
             sizes[f], phrased[f] = fit
+            continue
+        by_word = _word_lines(k, f, t, sizes[f], w, floors[f])
+        if by_word is not None:
+            sizes[f], phrased[f] = by_word
             continue
         if not _widowed(k, f, t, sizes[f], w):
             continue

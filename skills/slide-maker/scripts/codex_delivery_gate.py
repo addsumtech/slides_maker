@@ -2370,6 +2370,9 @@ def check_design(
                 _natf = _dd.native_fault(_dg.get("images"), _c, _dg.get("native_fit"))   # same rule as render_deck.py
                 if _natf:
                     _f.append(_natf)
+                _pagf = _dd.pages_fault(_c)                              # same rule as render_deck.py
+                if _pagf:
+                    _f.append(_pagf)
                 if _f and not str(_dg.get("waived", "")).strip():
                     errors.append("design.direction_gate does not hold up when re-scored: "
                                   + "; ".join(_f) + " — rediverge, or record `waived`")

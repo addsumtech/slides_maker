@@ -459,11 +459,17 @@ def apply(name):
     # TEAL the secondary. A register's accents are ordered by intent, so they map straight on; a
     # register with fewer accents reuses its primary rather than inventing a hue.
     _acc = list(p["accents"]) or [p["ink"]]
+    # A register's Chinese body face may exist on neither macOS nor Windows (Noto Sans/Serif CJK): Swiss, a sans register,
+    # was set in Songti. Its display face, when that is installed and of the same class, is the one meant (2026-12-24).
+    _ea = p["ea"]
+    if dk._font_substituted(_ea) and not dk._font_substituted(p["ea_display"]) \
+            and dk._serif_face(_ea) == dk._serif_face(p["ea_display"]):
+        _ea = p["ea_display"]
     dk.set_palette(deep=p["ink"], slate=p["muted"], accents=list(p["accents"]),
                    magenta=_acc[0], blue=_acc[1 % len(_acc)], teal=_acc[2 % len(_acc)],
                    tint=panel(name),
                    font=p["font"], display=p["display"], mono=p["mono"],
-                   eafont=p["ea"], eadisplay=p["ea_display"])
+                   eafont=_ea, eadisplay=p["ea_display"])
     dk.set_geometry(radius=p["radius"], rule_w=p["rule_w"])
     dk.set_ground(ground(name))
     return p

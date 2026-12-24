@@ -36,15 +36,15 @@ direction*; the single real render confirms *fidelity*.
 > branch it runs BY DEFAULT (SKILL.md Q1(c); named carves there), because that is the one
 > branch where the look is invented from nothing and the user has seen no options.
 1. From the interview (purpose/audience/style) offer **differentiated directions** — distinct design
-   *languages* (a named preset **or** a bespoke register invented for THIS content), never three shades
-   of one idea. **Default: >=1 BESPOKE register invented for this topic, plus the best-fit REAL
-   DESIGN LANGUAGES** for it — best-fit
-   presets from the 18-preset library (read each preset's `when` field in `scripts/presets.py`) **and/or
-   a bespoke register you invent when the content has a look of its own** — built into direction tokens
-   with **`archetypes_html.preset_directions([names])`** (a bespoke direction is a **dict** in that list,
-   carrying its OWN motif so it too renders real DNA, not just palette). "REAL STYLE" means *a language
-   with its own motif* — a preset **or** a bespoke register both qualify; the thing being ruled out is
-   three colourways of one layout, NOT synthesis itself.
+   *languages*, never three shades of one idea. **The user picks from REAL SLIDES**: every option is
+   built as a .pptx in the user's own words and rendered, by one command that is the same for every
+   agent (`scripts/option_pages.py`, step 3). It shows four options:
+   - **one or two DRAWN for this topic** (`"draw"`): you draw the topic's own object and compose all
+     four pages round it. This is the option at the level of the ready-made templates; give it the
+     work. Two only when they are two different things, not one thing in two palettes;
+   - **one ready-made visual language that fits** (`"vl"`), more when the topic suits two;
+   - **the rest quiet**: a preset (`"dna"`, read each `when` in `scripts/presets.py`) and/or one plain
+     palette-and-type look. Not every occasion wants a rich deck, so always keep a quiet one.
    - **Presets are the FLOOR you beat, not the menu you satisfy.** The library exists so a rushed deck
      never looks defaulted — but whenever this content has a register the library doesn't quite reach
      (a subject with its own visual world — deep-sea sonar, a manuscript archive, a specific brand
@@ -54,12 +54,9 @@ direction*; the single real render confirms *fidelity*.
      (q)) is as legitimate as any preset, and is often the stronger, more daring answer. The "describe
      your own" slot is the *user*-initiated path; this is the *agent*-initiated one — reach for it when
      the content earns it.
-   - **The DNA runs through EVERY preview slide, not just the cover.** `preset_directions` marks each
-     token with its `dna`; the cover shows the loud hero motif (`_dna_cover`) and every interior
-     archetype slide carries a quiet **ambient register signature** (`_dna_ambient` — a corner mark,
-     an edge rule, a faint grid/scanline). This is deliberate: a user reported a style that lived only on the first and last page. The gate must SHOW the register carrying the whole
-     deck, and the built `style.py` must do the same — see step 7 and `agents/slide-design.md`
-     (register-signature self-verify).
+   - **The look runs through EVERY page, not just the cover** — a user reported a style that lived only
+     on the first and last page. That is why an option is four pages, and why the built `style.py` must
+     do the same (step 7 and `agents/slide-design.md`, register-signature self-verify).
    🔴 **The rule is PAIRWISE and checkable: any two directions must differ on ≥2 of
    {palette mood · type attitude · density/scale · COMPOSITION ENVELOPE}.** Light-vs-dark and
    warm-vs-cool are *knobs on one design*; the composition envelope — WHERE the ink sits — is the
@@ -71,14 +68,9 @@ direction*; the single real render confirms *fidelity*.
    *Corporate* — light, crisp, institutional). Each direction is a **style module** with
    the standard interface (see `references/examples/style_example.py`).
    - **How many — the count rule is set by whether an image tool is in play:**
-     - *"design a clean one" / no image tool* (this gate's recommended-default home) → **4**
-       rendered directions: **>=1 bespoke register + best-fit DNA presets** + **1 pure colour-scheme direction**
-       (a tasteful palette+type combo for the topic, NO motif — the classic clean look, itself a
-       legitimate style the user asked to keep on the menu). Build all four in one call —
-       `preset_directions(["p1","p2","p3", {colour_token}])`, where the 4th arg is a **dict**
-       passed through verbatim as a no-`dna` direction. Rendered as A/B/C/D; **describe-your-own is
-       the next slot (E)** — the own-letter is dynamic in `build_directions_html`, so a 4th rendered
-       direction never collides with it.
+     - *"design a clean one" / no image tool* (this gate's recommended-default home) → **4** options, as
+       above, shown as A/B/C/D; **describe-your-own is the next slot (E)** — the own-letter is dynamic,
+       so a 4th rendered direction never collides with it.
      - *"generate a template with an image tool"* → the look runs through Q1(d)'s **style gate**
        (generated-template.md), which shows **3** best-fit image-backed styles, not this HTML gate.
      - The lighter "unsure / brand-defining" opt-in offer → **2–3** is fine.
@@ -90,44 +82,46 @@ direction*; the single real render confirms *fidelity*.
    and **`skeleton`** (the 8 canonical `statement | split | island | band | rail | dashboard |
    full-bleed | gallery` — five render faithfully, the other three map to a nearest representative
    FOR THE PREVIEW while the real token passes through unchanged) — the last two are the composition
-   axis, and an unknown value is a hard error rather than a silent fallback, so the gate can never
-   claim a composition it did not render. When a token comes from `preset_directions` it also carries
-   a **`dna`** marker (the preset name) that drives the cover hero motif + the ambient register on
-   every interior slide. Two dict cases matter for INVENTED directions: a **pure colour-scheme
-   direction** simply omits any motif field (its consistency is palette+type); a **BESPOKE REGISTER**
-   invented for the content supplies its OWN motif — **`cover_motif`** (raw, inline-styled HTML for the
-   loud hero motif on the cover) and **`ambient_motif`** (the quiet register signature echoed on every
-   interior slide) — so it renders real DNA and is a first-class peer of a preset, not a motif-less
-   colourway. This is the mechanism that makes agent-invented bespoke a genuine gate option, not just a
-   palette. Keep the **fonts portable** (Georgia, Arial/Helvetica, 'Times New Roman', Consolas, Verdana — present on
+   axis, and an unknown value is a hard error rather than a silent fallback. A ready-made option needs
+   only its name: `{"vl": "broadsheet"}` or `{"dna": "swiss"}`, and option_pages.py fills in the rest.
+   The option drawn for the topic adds `"draw": "<module>.py"` (step 3); the plain one omits it.
+   (`cover_motif` / `ambient_motif`, raw HTML motifs, still mark a direction as invented where no real
+   page can be rendered.)    palette. Keep the **fonts portable** (Georgia, Arial/Helvetica, 'Times New Roman', Consolas, Verdana — present on
    macOS+Windows) so the preview and the eventual pptx agree. This same token set seeds the chosen
    direction's `style.py` later, so there's **one source of truth** and no HTML→pptx drift. Write the
    2–4 directions to a `directions.json` in a disposable `_directions/` subfolder of the deck folder.
-3. 🔴 **Check the divergence mechanically BEFORE building the link:**
-   `python3 scripts/directions_diversity.py directions.json --images photos|illustrations|none`. Exit 2
-   means a pair matched on ≥3 of the four axes, OR the set contains no bespoke direction (at least one
-   candidate must be a register invented for THIS topic, carrying its own `cover_motif`/`ambient_motif`
-   — see `references/interview-protocol.md` Q1(c)), OR it breaks a picture rule. **`--images` is what
-   `direction_gate.images` will record, and it is not optional prose:** a deck WITH pictures (the
-   user's, generated or fetched) offers at least one visual language among its directions, and a deck
-   with **NO pictures (`none`) offers at least one NATIVE visual language** — the drawn languages that
-   need no pictures (ink, poster, drafting, journal, … — the list and the per-topic fit live in
-   `references/interview-protocol.md` → "A native visual language when the deck has no pictures"),
-   with the pick's reason recorded later as `direction_gate.native_fit`. Both hand-off gates hold
-   both rules; checking here catches a miss before the user picks from the set, not after. Without
-   `--images` the script prints `[pictures] NOT CHECKED`. Read the output; `--json` separates `flagged` from
-   `no_bespoke`. Either way: fix it, or keep it and record the reason on the checkpoint's
-   `direction gate:` line. This is not distrust of the pick; it is that the agent writing the three
-   directions and the agent judging their difference are the same mind, and that mind's failure
-   mode is confident, well-argued sameness.
-4. Build the **one comparison link** with `python3 scripts/archetypes_html.py
-   directions.json _directions/directions.html "Deck Title"`. It renders the **same four
-   archetype slides per direction** — cover, bullets+callout, diagram pipeline, data/figure
-   — into a single self-contained HTML page: same content, only the style differs, so the
-   comparison is apples-to-apples and shows how the user's *real* slide types will look, not
-   just a pretty cover. (The page already bakes in the instructions and the "describe your
-   own" prompt, which is auto-lettered to the slot AFTER the rendered directions — **D** on a 3-up
-   gate, **E** on the 4-up no-image-tool gate.)
+3. 🔴 **Build the options as real pages, in the deck's `_directions/` folder:**
+   - **`words.json`**: the words every option shares, taken from the user's request and material — a
+     title and subtitle, 2-4 points, 3-5 steps, and one small chart (`option_pages.py --help` prints the
+     shape). They are a draft to choose a look by, not the content plan. **Never invent a figure**: with
+     no real numbers yet leave `chart` out, or set `"sample": true` and the page says so itself.
+   - **`python3 scripts/option_pages.py _directions --new "<Name>"`** writes the start of a drawn option.
+     Read `references/examples/option_drawn_example.py` first (the same four pages, finished, for another
+     topic; take the method, not the look). In short: find the ONE thing a stranger would recognise this
+     topic by, look up its real shape and proportions, draw it once as a `scene.World` that takes a
+     state, then let it do each page's work — the cover shows it at its most striking, each point sits on
+     the part it is about, each step is the thing a little further on, the numbers take its material.
+     A topic with no object of its own still has a place, a document or an instrument (a queue, a
+     ledger, a ward board).
+   - **`python3 scripts/option_pages.py _directions --images photos|illustrations|none`** builds and
+     renders all of them, about ten seconds, and prints every fault with a ✗: an option that did not
+     build, a "drawn" one that is only boxes or repeats the plain layout, words missing from a page, a
+     layout fault, and everything `directions_diversity.py` checks — a pair matching on ≥3 of the four
+     axes, no option invented for the topic, and the picture rules. **`--images` is what
+     `direction_gate.images` will record:** a deck WITH pictures (the user's, generated or fetched)
+     offers at least one visual language, and a deck with **NO pictures (`none`) at least one NATIVE**
+     one (the list and per-topic fit: `references/interview-protocol.md` → "A native visual language
+     when the deck has no pictures"), with the pick's reason recorded as `direction_gate.native_fit`.
+     Fix each ✗ and run it again. Both hand-off gates read the `pages` record it leaves in
+     `directions.json`. This is not distrust of the pick; it is that the agent writing the directions and
+     the agent judging their difference are the same mind, and that mind's failure mode is confident,
+     well-argued sameness.
+4. **Look at the pages yourself** (`_directions/pages/A-1.jpg` …) at full size before the user does:
+   words crossing a line of the drawing, a thing cut at an edge, an empty half, a drawing nobody would
+   recognise. Then the page is ready: `_directions/directions.html` shows the four pages of each option
+   side by side in the same words, so only the design differs. *(No LibreOffice on this machine:
+   `python3 scripts/archetypes_html.py directions.json _directions/directions.html "Deck Title"` still
+   draws HTML sketches; record why in `direction_gate.waived`.)*
 5. **Give the user the link** — the `file://…/directions.html` path to copy into a browser.
    Each direction has a **"Pick this one"** button (and a describe-your-own textarea); the
    page copies a short **paste-back line** to the clipboard — `I pick direction B — Keynote`, or
@@ -146,8 +140,7 @@ direction*; the single real render confirms *fidelity*.
      the page to show inline too — but the link is the deliverable the user reviews.)*
 6. Apply knobs — or a describe-your-own free-text intention (the own-letter slot: **E** on the 4-up
    no-image-tool gate, D on a 3-up) — by editing the **token-set** and re-running
-   `archetypes_html.py` (a tweak = change a constant + regenerate the page — cheap, instant,
-   no LibreOffice) until the user consents.
+   `option_pages.py` (seconds) until the user consents.
 7. On consent: **the pick fixes the REGISTER (palette · type · composition · the interior register
    signature), not the DARING — it is a launchpad, not a finished design.** The gate chose a
    *language*; the deck still has to say something in it. So the slide-design boldness/signature-move
@@ -172,11 +165,11 @@ direction*; the single real render confirms *fidelity*.
    profile's Notes can carry what the vetted deck proved** (the Step-6 "save this look?"
    offer IS this persist — one save, one owner, on an explicit yes; the chosen `style.py`
    survives the (c) cleanup, so nothing is lost by deferring; `references/user-taste.md`
-   §"Consented-look mining"); then **(c) delete the throwaway preview artifacts** — the whole
-   `_directions/` folder (`directions.json` + `directions.html`) and the *rejected* directions'
-   token-sets — keeping only the chosen `style.py` (and the registry copy, if persisted). The
-   previews were scaffolding for the choice; don't leave demo files littering the user's
-   Downloads. Then continue to Gates B–D and build the **full** deck in the chosen style.
+   §"Consented-look mining"); then **(c) clear up**: a DRAWN pick is the start of the deck, not a
+   sample — move its module next to `style.py`, keep its object as the deck's own world and redraw its
+   pages with the approved content. Keep `directions.json` (the hand-off gate reads it) and delete the
+   rest of `_directions/` (the page, `pages/`, the rejected modules): don't leave demo files littering
+   the user's Downloads. Then continue to Gates B–D and build the **full** deck in the chosen style.
 
 ### Gate B — Content plan (the Step 1 CONTENT checkpoint)
 This gate **is the content checkpoint surfaced as a gate** — present the **content-planner's**

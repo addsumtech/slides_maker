@@ -7334,6 +7334,8 @@ def native_chart(slide, x, y, w, h, categories, series, *, kind="line_markers",
     _theme_chart(ch, series, palette=palette, dark=dark, font=font, highlight=highlight,
                  legend=legend, value_fmt=value_fmt, smooth=smooth, kind=kind,
                  categories=categories)
+    if not kind.startswith("bar"):
+        fit_sequence_labels(ch, categories, w, 10)
     # honest magnitude: a column/bar's LENGTH must encode value, so pin the axis to 0 (a non-zero
     # auto-min makes a bar encode value−min — the 'cropped-axis drama' that misreads magnitude).
     if zero_base and kind in ("column", "bar", "column_stacked", "bar_stacked"):
@@ -7364,6 +7366,35 @@ def native_chart(slide, x, y, w, h, categories, series, *, kind="line_markers",
     return ch
 
 
+def fit_sequence_labels(ch, categories, w, size):
+    """Label every n-th tick when a long SEQUENCE (clock times, dates, years, numbered steps) is wider than its axis.
+
+    Forty-nine half-hour labels on one axis were broken into three-line shreds or turned on their side in every render
+    (2026-12-24). Only a sequence is thinned — more than 12 categories, each with a digit — because its missing labels can
+    be read off their neighbours; a dropped NAME cannot. `w` is the chart's width in inches, `size` the labels' points. True when it thinned them."""
+    cats = [str(c) for c in categories or []]
+    if len(cats) <= 12 or not all(any(ch_.isdigit() for ch_ in c) for c in cats):
+        return False
+    each = max(sum(1.0 if ord(q) > 0x2E7F else 0.56 for q in c) for c in cats) * size / 72.0 + 0.14
+    skip = int(-(-len(cats) * each // max(0.5, w - 0.7)))
+    if skip < 2:
+        return False
+    ax = ch.category_axis._element
+    # the angle stays automatic: with the skip PowerPoint and Keynote set the row level. LibreOffice ignores the skip and
+    # slants it, each label still on its own tick — forced level it breaks every label into shreds, and any other angle near
+    # zero puts the row half a label to the right of its points (both measured 2026-12-24).
+    props = ax.find(qn("c:txPr"))
+    if props is not None:
+        props.find(qn("a:bodyPr")).set("rot", "-60000000"); props.find(qn("a:bodyPr")).set("vert", "horz")
+    for tag in ("c:tickLblSkip", "c:tickMarkSkip"):
+        for old in ax.findall(qn(tag)):
+            ax.remove(old)
+        el = ax.makeelement(qn(tag), {"val": str(skip)})
+        later = [e for e in ax if e.tag in (qn("c:tickMarkSkip"), qn("c:noMultiLvlLbl"), qn("c:extLst"))]
+        later[0].addprevious(el) if later else ax.append(el)            # schema order: …, tickLblSkip, tickMarkSkip, noMultiLvlLbl
+    return True
+
+
 def _theme_chart(ch, series, *, palette, dark, font, highlight, legend, value_fmt, smooth, kind,
                  categories=None):
     from pptx.enum.chart import XL_LEGEND_POSITION
@@ -7372,6 +7403,8 @@ def _theme_chart(ch, series, *, palette, dark, font, highlight, legend, value_fm
     muted = _th("axis", RGBColor(0x8A, 0x93, 0xA6) if dark else RGBColor(0xB8, 0xBE, 0xCC))
     # a visual language's series (padded apart when it designs fewer than the chart has), not its text accents
     pal = [_as_rgb(c) for c in (palette or (theme_series(max(1, len(series))) if THEME else ACCENTS))]
+    if len(pal) < len(series):              # a one-accent register drew two series in one red: ink and grey tell them apart
+        pal += [c for c in (ink, muted) if c not in pal]
     fname = font or EAFONT or FONT          # the deck's script font → non-Latin labels render (no tofu)
     # Lining figures inside the chart. lint_deck's OLDSTYLE_FIGURES warn is structurally blind here
     # (a chart is a GraphicFrame — has_text_frame is False), so this is the "prevented at the source"

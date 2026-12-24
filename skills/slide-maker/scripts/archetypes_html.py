@@ -78,6 +78,7 @@ _DEFAULTS = {
     "ambient_motif": None,      # raw HTML: its quiet register signature for interior slides
     "vl": None,          # a curated visual language (visual_languages.direction)
     "sample": None,      # its bundled style sample, a data:image/ URI
+    "pages": None,       # {"made": "drawn|language|plain", "files": [jpg, …]} — its REAL slides (option_pages.py)
 }
 
 _COVERS = ("centred", "low-left", "split-vertical", "full-bleed-type")
@@ -581,7 +582,71 @@ def _swatches(S):
     return "".join(out)
 
 
-def _direction_block(S, idx, deck_title="Deck Title"):
+# ── the page's own words, in the deck's language ─────────────────────────────────────────────────────────────
+_UI = {
+    "en": {"head": "Choose a direction", "pick": "Pick this one", "say": "I pick direction {} — {}",
+           "real": "Every option shows <strong>the same pages, with your topic</strong>, as real slides: what you see is what "
+                   "gets built. The words are a first draft; judge the design. Click a page to enlarge it.",
+           "sketch": "Each direction below shows the <strong>same four slide types</strong> (cover, content, diagram, "
+                     "results), so only the <em>style</em> differs. These are sketches: once you pick, one real slide is "
+                     "rendered in that style to confirm before the full deck is built.",
+           "how": "Review {}, then press <strong>“{}”</strong> (<span class=\"pick\">or describe your own — “{}”</span> at the "
+                  "bottom). Your pick is copied as a short line; <strong>paste it back into the chat</strong>.",
+           "drawn": "Drawn for this topic", "language": "Ready-made template", "plain": "Plain and clean",
+           "whole": "See a finished deck in it",
+           "stand_in": "The pictures are stand-ins for yours",
+           "own": "describe your own", "own_p": "None quite right? Type the look you have in mind — a reference deck or site, a "
+                  "brand, a mood, a colour, a constraint (“like our website”, “warmer”, “B's palette with A's serif”). It "
+                  "will be built and brought back.", "own_eg": "e.g. darker than B, a warm serif headline, one teal accent…",
+           "own_btn": "Use my own description", "own_say": "I pick {} (my own): ", "copied": "Copied — paste into the chat:",
+           "copy": "Copy", "hint": "Paste this line back into the chat. (If copying did not work, click the box to select it, "
+                                   "then ⌘/Ctrl-C.)", "selected": "selected"},
+    "zh": {"head": "选一个设计方向", "pick": "选这个", "say": "我选方案 {} — {}",
+           "real": "每个方案都用<strong>你的主题、同样的几页内容</strong>做成了真实的 PPT 页，看到的就是会做出来的样子。"
+                   "文字只是初稿，请看设计。点一下页面可以放大。",
+           "sketch": "下面每个方案都用<strong>同样四种页面</strong>（封面、内容、流程、数据）展示，只有风格不同。"
+                     "这些是示意草图，选定之后会先渲染一页真实的 PPT 给你确认，再做整套。",
+           "how": "看完 {}，点<strong>“{}”</strong>（<span class=\"pick\">也可以选“{}”自己描述</span>，在最下面）。"
+                  "你的选择会复制成一句话，<strong>粘贴回对话里</strong>就行。",
+           "drawn": "为这个主题专门设计", "language": "现成模板", "plain": "简洁款", "whole": "看它做成的整套 PPT",
+           "stand_in": "图片是占位图，会换成你的",
+           "own": "自己描述", "own_p": "都不太合适？写下你想要的样子：参考的 PPT 或网站、品牌、氛围、颜色、限制"
+                                     "（“像我们官网”“再暖一点”“用 B 的配色和 A 的字体”），做好后再给你看。",
+           "own_eg": "例如：比 B 再深一点，标题用宋体，只用一个青色做强调……", "own_btn": "用我的描述",
+           "own_say": "我选 {}（自己描述）：", "copied": "已复制，粘贴到对话里：", "copy": "复制",
+           "hint": "把这句话粘贴回对话里。（如果没有复制成功，点一下输入框全选，再按 ⌘/Ctrl-C。）", "selected": "已选"},
+}
+
+
+_SAMPLE_DECK = "https://slides.addsumtech.com/deck.html?deck={}"     # one finished deck per visual language
+
+
+def _ui(deck_title):
+    t = str(deck_title or "")
+    kana_hangul = re.search(r"[\u3040-\u30ff\uac00-\ud7af]", t)
+    return _UI["zh" if re.search(r"[\u4e00-\u9fff]", t) and not kana_hangul else "en"]
+
+
+def _page_images(S, base):
+    """The option's real pages (option_pages.py) as data URIs, or [] for a sketch. Only a picture file inside `base`
+    is read: directions.json is written while reading the user's sources, so a path in it is not to be trusted."""
+    import base64
+    rec, out = S.get("pages"), []
+    for rel in (rec.get("files") or []) if isinstance(rec, dict) else []:
+        p = os.path.realpath(os.path.join(base, str(rel)))
+        root = os.path.realpath(base)
+        if os.path.commonpath([p, root]) != root or not os.path.isfile(p):
+            raise ValueError("direction {!r}: page {!r} is not a file inside {}".format(S["name"], rel, base))
+        with open(p, "rb") as f:
+            raw = f.read()
+        if raw[:3] != b"\xff\xd8\xff":
+            raise ValueError("direction {!r}: page {!r} is not a JPEG".format(S["name"], rel))
+        out.append("data:image/jpeg;base64," + base64.b64encode(raw).decode("ascii"))
+    return out
+
+
+def _direction_block(S, idx, deck_title="Deck Title", base=".", ui=None):
+    ui = ui or _UI["en"]
     letter = chr(ord("A") + idx)
     name = S["name"]
     rat = f' — <span class="rat">{_esc(S["rationale"])}</span>' if S["rationale"] else ""
@@ -590,20 +655,33 @@ def _direction_block(S, idx, deck_title="Deck Title"):
     # each slide is laid out at ONE design size (560x315) and scaled to its cell — like a picture — so the page shows
     # the same composition at every window width; with px type and %-placed motifs, a narrow cell had moved the
     # motifs onto the words (tests/test_direction_cover_legibility.py probes two widths)
-    slides = "".join('<div class="slide-cell"><div class="slide-stage">{}</div></div>'.format(x) for x in (
-        _slide_cover(S, deck_title), _slide_bullets(S), _slide_diagram(S), _slide_data(S)))
+    shots = _page_images(S, base)
+    tag = ""
+    if shots:
+        slides = "".join('<div class="slide-cell shot"><img src="{}" alt="{}, {}" onclick="zoom(this)"></div>'.format(
+            src, _esc(name), i + 1) for i, src in enumerate(shots))
+        made = S["pages"].get("made")
+        tag = '<span class="tag tag-{}">{}</span>'.format(_esc(made), _esc(ui.get(made, ""))) if made in ui else ""
+        if made == "language":
+            tag += '<a class="tag" target="_blank" rel="noopener" href="{}">{} &nearr;</a>'.format(
+                _esc(_SAMPLE_DECK.format(S["vl"])), _esc(ui["whole"]))
+        if S["pages"].get("stand_in"):
+            tag += '<span class="tag">{}</span>'.format(_esc(ui["stand_in"]))
+    else:
+        slides = "".join('<div class="slide-cell"><div class="slide-stage">{}</div></div>'.format(x) for x in (
+            _slide_cover(S, deck_title), _slide_bullets(S), _slide_diagram(S), _slide_data(S)))
     # Per-direction font scoping via a wrapper class + inline custom props.
     return f'''<section class="dir" id="dir-{letter}" style="--fd:{S['font_display']};--fb:{S['font_body']}">
       <div class="dir-head">
         <div class="dir-name"><span class="badge" style="background:{S['accent']}">{letter}</span>
-          {_esc(name)}{rat}</div>
+          {_esc(name)}{tag}{rat}</div>
         <div class="dir-meta"><span class="swatches">{_swatches(S)}</span>{fonts}</div>
       </div>
       <div class="grid">{slides}</div>
       <div class="dir-foot">
         <button class="pick-btn" style="--ac:{S['accent']}"
-          data-letter="{letter}" data-name="{_esc(name)}"
-          onclick="pick('{letter}', this.dataset.name)">&#10003; Pick this one &mdash; {letter}</button>
+          data-letter="{letter}" data-name="{_esc(name)}" data-done="{ui["selected"]}"
+          onclick="pick('{letter}', this.dataset.name)">&#10003; {ui["pick"]} &mdash; {letter}</button>
       </div>
     </section>'''
 
@@ -759,7 +837,18 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-s
 .pick-btn:hover{background:var(--ac);color:#fff}
 .dir.selected{outline:2.5px solid #ffd479;outline-offset:3px}
 .dir.selected .pick-btn{background:var(--ac);color:#fff;border-color:var(--ac)}
-.dir.selected .pick-btn::after{content:" ✓ selected";font-weight:700;opacity:.95}
+.dir.selected .pick-btn::after{content:" ✓ " attr(data-done);font-weight:700;opacity:.95}
+
+/* an option shown as real slides */
+.tag{font-size:12px;font-weight:600;color:#cfd3d9;border:1px solid #444a53;border-radius:99px;padding:3px 10px;margin-left:4px;
+  white-space:nowrap;text-decoration:none}
+a.tag:hover{border-color:#ffd479;color:#ffd479}
+.tag-drawn{color:#1b1d21;background:#ffd479;border-color:#ffd479}
+.shot{aspect-ratio:auto;line-height:0}
+.shot img{width:100%;height:auto;cursor:zoom-in}
+.zoomed{position:fixed;inset:0;z-index:60;background:rgba(12,13,15,.94);display:flex;align-items:center;justify-content:center;
+  cursor:zoom-out}
+.zoomed img{max-width:96vw;max-height:94vh}
 
 /* describe-your-own (dynamic letter — E on the 4-up gate, D on a 3-up) */
 .dsec{max-width:1180px;margin:0 auto 34px;background:#212429;border:1px dashed #3a3f46;
@@ -913,46 +1002,41 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-s
 def build_directions_html(directions, out_path, deck_title="Your Deck"):
     """Render 2–4 directions into ONE self-contained HTML file. Returns out_path.
 
+    A direction with a `pages` record (scripts/option_pages.py) shows its REAL slides, read from beside `out_path`;
+    one without is sketched from its tokens. The page speaks the deck title's language (Chinese or English).
+
     The "describe your own" letter is the NEXT letter after the rendered directions (E when 4 are
     shown, D when 3) — so a 4th rendered direction (the no-AI gate's colour-scheme option) never
     collides with the own-your-own slot."""
     styles = [_norm(d) for d in directions]
     letters = ", ".join(chr(ord("A") + i) for i in range(len(styles)))
     own = chr(ord("A") + len(styles))     # dynamic: the slot after the last rendered direction
-    blocks = "\n".join(_direction_block(S, i, deck_title) for i, S in enumerate(styles))
+    ui, base = _ui(deck_title), os.path.dirname(os.path.abspath(out_path))
+    blocks = "\n".join(_direction_block(S, i, deck_title, base, ui) for i, S in enumerate(styles))
+    intro = ui["real" if all(isinstance(S.get("pages"), dict) and S["pages"].get("files") for S in styles) else "sketch"]
     doc = f'''<!doctype html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="{'zh' if ui is _UI['zh'] else 'en'}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Choose a direction — {_esc(deck_title)}</title>
+<title>{ui["head"]} — {_esc(deck_title)}</title>
 <style>{_CSS}</style></head>
 <body>
   <div class="page-head">
-    <h1>Choose a direction — {_esc(deck_title)}</h1>
-    <p>Each direction below shows the <strong>same four slide types</strong> (cover, content,
-    diagram, results) so the comparison is apples-to-apples — only the <em>style</em> differs, and
-    each style runs through <em>every</em> slide, not just the cover. Review {letters}, then hit
-    <strong>“Pick this one”</strong>
-    (<span class="pick">or describe your own — “{own}”</span> at the bottom). Your pick is copied to
-    the clipboard as a short line — <strong>paste it back to Claude</strong>. These are taste
-    previews; once you pick, Claude renders one real slide in that style to confirm before
-    building the full deck.</p>
+    <h1>{ui["head"]} — {_esc(deck_title)}</h1>
+    <p>{intro} {ui["how"].format(letters, ui["pick"], own)}</p>
   </div>
   {blocks}
   <div class="dsec">
-    <h2>{own} — describe your own</h2>
-    <p>None quite right? Type the look you have in mind — a reference deck/site, a brand, a mood,
-    a colour, a constraint ("like our website", "warmer", "a serif on dark", "B's palette with A's
-    serif"). Claude will build it and bring it back.</p>
-    <textarea id="ownText" placeholder="e.g. darker than B, a warm serif headline, one teal accent…"></textarea>
-    <button class="ownbtn" onclick="pickOwn()">Use my own description &rarr;</button>
+    <h2>{own} — {ui["own"]}</h2>
+    <p>{ui["own_p"]}</p>
+    <textarea id="ownText" placeholder="{ui["own_eg"]}"></textarea>
+    <button class="ownbtn" onclick="pickOwn()">{ui["own_btn"]} &rarr;</button>
   </div>
   <div class="cbar" id="cbar">
     <div class="cbar-in">
-      <span class="lab" id="cbarLab">Copied!</span>
+      <span class="lab" id="cbarLab"></span>
       <input id="cbarText" readonly onclick="this.select()">
-      <button class="copy" onclick="copyAgain()">Copy</button>
-      <span class="hint">Paste this line back into your chat with Claude. (If copy didn't work,
-        click the box to select it, then ⌘/Ctrl-C.)</span>
+      <button class="copy" onclick="copyAgain()">{ui["copy"]}</button>
+      <span class="hint">{ui["hint"]}</span>
     </div>
   </div>
   <script>
@@ -970,7 +1054,7 @@ def build_directions_html(directions, out_path, deck_title="Your Deck"):
   }}
   function copyAgain(){{ copyText(document.getElementById('cbarText').value); }}
   function fitSlides(){{
-    document.querySelectorAll('.slide-cell').forEach(function(f){{
+    document.querySelectorAll('.slide-cell:not(.shot)').forEach(function(f){{
       var s = f.firstElementChild; if (s) s.style.transform = 'scale(' + (f.clientWidth / 560) + ')';
     }});
   }}
@@ -979,14 +1063,21 @@ def build_directions_html(directions, out_path, deck_title="Your Deck"):
     document.querySelectorAll('.dir').forEach(function(d){{ d.classList.remove('selected'); }});
     var el = document.getElementById('dir-' + letter);
     if (el) el.classList.add('selected');
-    show('Copied — paste to Claude:', 'I pick direction ' + letter + ' — ' + name);
+    show({json.dumps(ui["copied"], ensure_ascii=False)}, {json.dumps(ui["say"], ensure_ascii=False)}.replace('{{}}', letter).replace('{{}}', name));
   }}
   function pickOwn(){{
     var t = (document.getElementById('ownText').value || '').trim();
     if (!t) {{ document.getElementById('ownText').focus(); return; }}
     document.querySelectorAll('.dir').forEach(function(d){{ d.classList.remove('selected'); }});
-    show('Copied — paste to Claude:', 'I pick {own} (my own): ' + t);
+    show({json.dumps(ui["copied"], ensure_ascii=False)}, {json.dumps(ui["own_say"].format(own), ensure_ascii=False)} + t);
   }}
+  function zoom(img){{
+    var z = document.createElement('div'); z.className = 'zoomed'; z.appendChild(img.cloneNode());
+    z.onclick = function(){{ z.remove(); }}; document.body.appendChild(z);
+  }}
+  document.addEventListener('keydown', function(e){{
+    if (e.key === 'Escape') document.querySelectorAll('.zoomed').forEach(function(z){{ z.remove(); }});
+  }});
   </script>
 </body></html>'''
     with open(out_path, "w", encoding="utf-8") as f:

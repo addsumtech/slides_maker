@@ -1719,6 +1719,13 @@ jobs:
           grep -qE "\\] ok$" /tmp/vl_number_disc.log || {
             echo "::error::test_vl_number_disc did not run to completion"; exit 1; }
 
+      - name: The direction options are real slides, one of them drawn for the topic (both gates)
+        run: |
+          set -o pipefail
+          python tests/test_option_pages.py | tee /tmp/option_pages.log
+          grep -qE "\\] ok$" /tmp/option_pages.log || {
+            echo "::error::test_option_pages did not run to completion"; exit 1; }
+
       - name: A deck with pictures offers a visual language among its directions (both gates)
         run: |
           set -o pipefail

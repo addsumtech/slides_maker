@@ -548,6 +548,11 @@ interview answer at all — each reads the built file itself):
    chose from three presets and a colourway. If the set genuinely stands, record
    `"waived": "<why>"` beside it.
 
+   It also reads the `pages` record that `python3 "$SKILL/scripts/option_pages.py" _directions --images …`
+   leaves in `directions.json`: the user picks from REAL slides, one option drawn for the topic by you
+   (`--new "<Name>"` starts it; `references/examples/option_drawn_example.py` is a finished one). The steps are
+   Gate A 1-4 of `references/collaborative-mode.md`, the same for every agent; run the printed `NEXT` line each time.
+
 3c. **Every CONTENT IMAGE is sourced by the REFERENT RULE, and the plan says so in
    `design.image_sources` — the delivery gate BLOCKS without it.** This step exists because the
    gate got the requirement before this runbook did: `codex_delivery_gate.py` refuses a plan whose

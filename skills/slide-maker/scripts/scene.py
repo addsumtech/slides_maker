@@ -14,6 +14,7 @@ world become one continuous push, pull or pan in PowerPoint (Morph), with a fade
     w.rect("win_1", 28.2, 11.4, 0.3, 0.3, fill="E9A79F", lod=0.08)   # appears only up close
     w.text("label_1", 27, 21, 4, 1, [[("街谷困住热量", 9, dk.DEEP, True, False, None, "Songti SC")]], lod=2.5)
     w.line("curve", [(0, 9), (30, 6), (60, 9)], "1E2329", 1.6)
+    w.poly("roof", [(27.6, 11), (28.8, 10), (30, 11)], fill="8E2A20")  # any outline: a hull, a leaf, a gate, a wing
 
     s = dk.add_slide(prs)
     T = w.shoot(s, cx=30, view_w=26, ground=(20, 5.2))   # world y=20 lands 5.2 in from the top
@@ -73,6 +74,14 @@ class World:
 
     def disc(self, key, x, y, d, fill=None, line=None, line_w=1.0, lod=0.0, bleed=False, decor=False):
         self._add("disc", key, (x, y, d, d), dict(fill=fill, line=line, lw=line_w, bleed=bleed, decor=decor), lod)
+
+    def poly(self, key, pts, fill=None, line=None, line_w=1.0, lod=0.0, bleed=False, decor=False):
+        """Any outline, as its corner points (a curve: enough of them). The frame cuts it like everything else."""
+        xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+        if len(pts) < 3:
+            raise ValueError("scene poly %r needs three points" % key)
+        self._add("poly", key, (min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)),
+                  dict(pts=list(pts), fill=fill, line=line, lw=line_w, bleed=bleed, decor=decor), lod)
 
     def text(self, key, x, y, w, h, runs, lod=0.0, align=None):
         """`runs` as for dk.text(); each run's SIZE is in world points and scales with the camera."""
@@ -155,6 +164,12 @@ class World:
                     continue                                # a circle cannot be clipped; it stays whole or out
                 shp = dk.disc(slide, X, Y, ww, fill=a["fill"], line=a["line"],
                               line_w=a["lw"] * min(max(s, 1.0), 3.0))
+            elif kind == "poly":
+                pts = _clip_polygon([T(*q) for q in a["pts"]], L, U, R, B)
+                if len(pts) < 3:
+                    continue
+                import native_art as na
+                shp = na.poly(slide, pts, fill=a["fill"], line=a["line"], line_w=a["lw"] * min(max(s, 1.0), 3.0))
             elif kind == "pic":
                 cx0, cy0, cx1, cy1 = max(X, L), max(Y, U), min(X + ww, R), min(Y + hh, B)
                 shp = slide.shapes.add_picture(a["path"], Inches(cx0), Inches(cy0), Inches(cx1 - cx0),
@@ -169,6 +184,25 @@ class World:
                 shp = _polyline(slide, runs, a["color"], a["width"] * min(max(s, 0.6), 2.0), a["dash"])
             shp.name = "!!" + key + (_DECOR if a.get("decor") else _CROP)   # the same on every camera
         return T
+
+
+def _clip_polygon(q, x0, y0, x1, y1):
+    """The part of polygon `q` inside the frame (each edge in turn)."""
+    for axis, lim, sign in ((0, x0, 1), (0, x1, -1), (1, y0, 1), (1, y1, -1)):
+        out = []
+        for a, b in zip(q, q[1:] + q[:1]):
+            ia, ib = sign * (a[axis] - lim) >= 0, sign * (b[axis] - lim) >= 0
+            if ia != ib:
+                t = (lim - a[axis]) / (b[axis] - a[axis])
+                m = [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]
+                m[axis] = lim
+                out.append(tuple(m))
+            if ib:
+                out.append(b)
+        q = out
+        if len(q) < 3:
+            return []
+    return q
 
 
 def _canvas(slide):

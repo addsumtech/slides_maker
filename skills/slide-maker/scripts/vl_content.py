@@ -411,7 +411,7 @@ def draw_chart(k, slide, rect, f, *, label_size=15.0, cat_size=14.0, gap_width=5
     room = rect[2] * (0.9 if kind.startswith("line") else 0.96)
     if kind.startswith("column") and not direct:              # a value axis takes its numbers' width from the names
         room -= max([line_w(_shown(float(v), fmt), max(11.0, 12 * s), face) for _n, vs in series for v in vs if v is not None] or [0])
-    _flat_labels(k, ch, cats, room, cat_size * s, face, kind)
+    thinned = _flat_labels(k, ch, cats, room, cat_size * s, face, kind)
     if direct:
         ch.value_axis.visible = False
         ch.value_axis.has_major_gridlines = False
@@ -453,8 +453,11 @@ def draw_chart(k, slide, rect, f, *, label_size=15.0, cat_size=14.0, gap_width=5
             col = led[i][1] if led else dk._as_rgbc(dk.theme_series(len(series))[i])
             fr.color.rgb = dk._on_surface(col, ground_colour())
             lab.position = XL_LABEL_POSITION.RIGHT
+            _one_line(lab._dLbl)
+        slant = 0.71 * max(line_w(str(c), cat_size * s, face) for c in cats) + 0.15 * s if thinned else 0.0
+        _part_end_names(ch, series, rect[3], cat_size * s, 0.93 - slant / rect[3] if thinned else 0.82)
         widest = max(line_w(str(n_), cat_size * s, face, True) for n_, _v in series)
-        _plot_inset(ch, right=min(0.4, (widest + 0.25 * s) / rect[2]))
+        _plot_inset(ch, right=min(0.4, (widest + 0.25 * s) / rect[2]), labels_inside=thinned)
     if k.ea_face("body", names):
         _east_asian(ch, k.ea_face("body", names))
     dk.set_alt(slide.shapes[-1], "{}: {}".format(text_of(f, "title"), "; ".join(
@@ -525,17 +528,47 @@ def _one_line(label):
     """A value and its unit stay on one line: LibreOffice wraps a label wider than a fifth of the chart's height
     ("127.7 / km/h" on a low chart)."""
     from pptx.oxml.ns import qn
-    label.find(qn("c:txPr")).find(qn("a:bodyPr")).set("wrap", "none")
+    label.find(".//" + qn("a:bodyPr")).set("wrap", "none")
+
+
+def _part_end_names(ch, series, h, size, share):
+    """The names at the ends of lines that finish close together are moved apart, half each way: PowerPoint draws them on top
+    of one another (two gauges 8 cm apart after a storm, 2026-12-24). `share`: the plot's part of the chart's height."""
+    from pptx.oxml import parse_xml
+    from pptx.oxml.ns import nsdecls, qn
+    ends = sorted((float([v for v in vs if v is not None][-1]), i) for i, (_n, vs) in enumerate(series))
+    vals = [float(v) for _n, vs in series for v in vs if v is not None]
+    ax = ch.value_axis
+    lo = ax.minimum_scale if ax.minimum_scale is not None else min(vals + [0.0])
+    hi = ax.maximum_scale if ax.maximum_scale is not None else max(vals + [0.0])
+    plot, need = share * h, 1.3 * size / 72.0
+    at = [plot * (v - lo) / ((hi - lo) or 1.0) for v, _i in ends]      # inches up the plot, lowest first
+    want = list(at)
+    for _ in range(40):
+        for a in range(len(want) - 1):
+            short = need - (want[a + 1] - want[a])
+            if short > 1e-4:
+                want[a], want[a + 1] = want[a] - short / 2, want[a + 1] + short / 2
+    for (_v, i), was, now in zip(ends, at, want):
+        if abs(now - was) > 0.01:
+            d = ch.series[i]._element.findall(".//" + qn("c:dLbl"))[-1]
+            for old in d.findall(qn("c:layout")):
+                d.remove(old)
+            d.find(qn("c:idx")).addnext(parse_xml('<c:layout {}><c:manualLayout><c:x val="0"/><c:y val="{:.4f}"/></c:manualLayout>'
+                                                  '</c:layout>'.format(nsdecls("c"), (was - now) / h)))
 
 
 def _flat_labels(k, ch, cats, w, size, face, kind):
     """Category labels stay level: a name wider than its slot is set smaller, down to 11pt, then wraps — PowerPoint and
     LibreOffice both turn a row of long names 45 degrees otherwise. A Chinese name that would leave one character on its
-    second line ("ConvS2S 集 / 成") is set a little smaller too, when that keeps it whole."""
+    second line ("ConvS2S 集 / 成") is set a little smaller too, when that keeps it whole. True when a long sequence was
+    thinned instead (deckkit.fit_sequence_labels)."""
     from pptx.util import Pt
     from pptx.oxml.ns import qn
     if kind.startswith("bar"):
-        return
+        return False
+    if dk.fit_sequence_labels(ch, cats, w, size):
+        return True
     slot = w / max(1, len(cats)) - 0.12
     widest = max(max(line_w(p_, size, face) for p_ in (re.split(r"\s+", str(c)) or [""])) for c in cats)
     if widest > slot:
@@ -548,19 +581,23 @@ def _flat_labels(k, ch, cats, w, size, face, kind):
     ch.category_axis.tick_labels.font.size = Pt(round(size, 1))
     bp = ch.category_axis._element.find(qn("c:txPr")).find(qn("a:bodyPr"))
     bp.set("rot", "0"); bp.set("vert", "horz")
+    return False
 
 
-def _plot_inset(ch, *, left=0.07, top=0.05, right=0.2, bottom=0.13):
-    """A manual inner plot area, so a name set at the end of a line has room inside the chart."""
+def _plot_inset(ch, *, left=0.07, top=0.05, right=0.2, bottom=0.13, labels_inside=False):
+    """A manual plot area, so a name set at the end of a line has room inside the chart. `labels_inside`: it holds the axis
+    labels too — LibreOffice slants a thinned row, and cut it to its first character ("11:50" was "1") under an inner one."""
+    if labels_inside:
+        left = bottom = 0.02
     from pptx.oxml import parse_xml
     from pptx.oxml.ns import nsdecls, qn
     pa = ch._chartSpace.xpath(".//c:plotArea")[0]
     for old in pa.findall(qn("c:layout")):
         pa.remove(old)
     pa.insert(0, parse_xml(
-        '<c:layout {}><c:manualLayout><c:layoutTarget val="inner"/><c:xMode val="edge"/><c:yMode val="edge"/>'
+        '<c:layout {}><c:manualLayout><c:layoutTarget val="{}"/><c:xMode val="edge"/><c:yMode val="edge"/>'
         '<c:x val="{:.4f}"/><c:y val="{:.4f}"/><c:w val="{:.4f}"/><c:h val="{:.4f}"/></c:manualLayout></c:layout>'.format(
-            nsdecls("c"), left, top, 1 - left - right, 1 - top - bottom)))
+            nsdecls("c"), "outer" if labels_inside else "inner", left, top, 1 - left - right, 1 - top - bottom)))
 
 
 # ─────────────────────────────────────────── the table ───────────────────────────────────────────

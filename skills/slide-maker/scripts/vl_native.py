@@ -315,6 +315,8 @@ def display(k, slide, rect, text, field, *, highlight=None, caps=True, ink=None,
         fit = vl._phrase_lines(k, field, t, sz, wm, max(fl, min(0.7 * sz, sz2)))
         if fit is not None and (hi is None or any(hi.upper() in l_.upper() for l_ in fit[1])):
             sz2, lines = fit                       # a highlight is never split across a clause break
+        elif (by_word := vl._word_lines(k, field, t, sz, wm, fl, hi)) is not None:
+            sz2, lines = by_word
         elif widowed(sz2, wm):
             sz2 = sz
             bw = vl._balanced_width(k, field, t, sz, wm) or wm

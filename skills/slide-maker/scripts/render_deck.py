@@ -1612,6 +1612,9 @@ def _direction_gate(design, deck_dir):
     _natf = directions_diversity.native_fault(dg.get("images"), cands, dg.get("native_fit"))   # no pictures -> native
     if _natf:
         faults.append(_natf)
+    _pagf = directions_diversity.pages_fault(cands)                # real pages, one option drawn for the topic
+    if _pagf:
+        faults.append(_pagf)
     if faults and not str(dg.get("waived", "")).strip():
         die("the direction competition does not hold up when re-scored:\n    - "
             + "\n    - ".join(faults)

@@ -9,6 +9,16 @@ section is a distilled summary — the full notes live on the
 
 ## [Unreleased]
 
+- **The options you pick from are real slides**: when there is no template, the options page used to draw every look with the same HTML boxes,
+  so the look invented for your topic could show a cover ornament and a colour, never its own pages. Each of the four options is now built
+  as a real .pptx in your own words and rendered: one or two drawn for the topic (its own object, on the cover, under the points, through
+  the steps), one ready-made visual language with a link to a finished deck in it, and quiet ones. One command does it for every agent
+  (`option_pages.py`), it names an option that is only boxes, and both hand-off gates read its record. The option you pick is the start of the deck.
+- **A Chinese or Japanese title breaks between its words**: it was broken wherever the lines came out even ("海水涨到三 / 米的那一夜"), on fourteen of
+  the thirty visual languages with one test title. The breaks now come from the system's own word list (ICU), never between a number and its unit.
+- **Long axes stay readable**: a sequence of more than twelve times, dates or years is labelled every n-th tick; 49 half hours were three-line shreds.
+  Names at the ends of lines that finish close together no longer sit on one another, and a second series never takes the first one's colour.
+- `scene.World.poly()` draws any outline (a hull, a leaf, a gate) in the thing's own units; the camera cuts it at the frame.
 - **Notation stays right**: `text()` and `table()` set QKᵀ, dₖ, CO₂, 10⁻³ (and `d_{model}`) as real super/subscripts. The lint names a
   symbol that is flattened elsewhere in the deck, typed-out `d_k`, and text that runs under opaque shapes drawn after it. Addresses, file
   names and code keep their braces. The √ beside Chinese text takes a face whose root sign sits against its symbol.

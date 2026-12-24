@@ -84,6 +84,8 @@ in code:
   built from a `directions.json` the agent wrote while reading your material. Text was always
   escaped; colour and font values are now validated against a strict pattern before they reach a
   `style="…"` attribute, and a rejected value is replaced and reported on stderr.
+- `option_pages.py` runs the `"draw"` modules **you** wrote, as every build script is run, and only from inside the
+  deck's own `_directions/` folder. The page shows the rendered JPEGs from that folder alone.
 - `cover_motif` / `ambient_motif` are **raw HTML on purpose** — a bespoke register draws its own
   signature and the direction-gate structure check requires it. They are sanitised rather than
   escaped: `script`/`style`/`iframe`/`object`/`embed`/`form` elements are removed with their

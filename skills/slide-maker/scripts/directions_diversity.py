@@ -129,8 +129,10 @@ def _pair(a, b):
 def _bespoke(d):
     """A direction is BESPOKE when it carries its own motif HTML rather than borrowing a
     preset's `dna`. That is the only machine-visible difference between "a register invented
-    for this content" and "a preset with the serial number filed off"."""
-    return bool(d.get("cover_motif") or d.get("ambient_motif"))
+    for this content" and "a preset with the serial number filed off". `draw` is the same thing as real
+    slides: a module that draws this topic's own pages (option_pages.py) — on a visual language it is that
+    language's page, not a look of its own."""
+    return bool((d.get("draw") and not d.get("vl")) or d.get("cover_motif") or d.get("ambient_motif"))
 
 
 _DRAWS = re.compile(r"<\s*(svg|circle|rect|path|polygon|polyline|line|ellipse|canvas)\b", re.I)
@@ -286,6 +288,38 @@ def native_fault(images, directions, fit=None):
         return ('record direction_gate.native_fit: {"language": "<the native language offered>", "why": "<why it '
                 'fits this topic>"} — offered: ' + ", ".join(offered))
     return None
+
+
+def pages_fault(directions):
+    """The user picks from REAL pages, and at least one option was DRAWN for this topic — held by both runtimes' gates.
+
+    The invented option used to be shown as a motif on generic HTML boxes, so it always looked weaker than a
+    ready-made template and than the deck it would become (the user, 2026-12-24). option_pages.py builds every option
+    as slides and writes the `pages` record read here. Returns the fault, or None."""
+    ds = [d for d in (directions or []) if isinstance(d, dict)]
+    pages = {d.get("name", "?"): d.get("pages") if isinstance(d.get("pages"), dict) else {} for d in ds}
+    how = " — build the set with scripts/option_pages.py <_directions folder> (references/collaborative-mode.md, Gate A)"
+    if not any(p.get("made") == "drawn" and p.get("files") for p in pages.values()):
+        return "no option was drawn for this topic as real pages; the user chose from sketches" + how
+    left = [n for n, p in pages.items() if not p.get("files")]
+    if left:
+        return "shown as a sketch beside real pages: " + ", ".join(left) + how
+    broken = ["{} ({})".format(n, "; ".join(map(str, p["faults"]))[:200]) for n, p in pages.items() if p.get("faults")]
+    return "shown with faults option_pages.py had printed: " + " | ".join(broken) if broken else None
+
+
+def set_faults(r, directions, images=None):
+    """Everything check() and the picture rules found, one sentence each (option_pages.py prints them)."""
+    out = ["{} and {} read as one idea (same {}): change palette, type, density or composition in one of them".format(
+        p["a"], p["b"], ", ".join(p["matched_axes"])) for p in r["flagged"]]
+    if r["no_bespoke"]:
+        out.append("no option was invented for this topic: start one with option_pages.py <folder> --new \"<Name>\"")
+    if r["colourway_excess"]:
+        out.append("more than one option is only a palette and type: " + ", ".join(r["plain"])
+                   + " — make all but one a preset, a visual language or a drawn option")
+    if images:
+        out += [f for f in (images_fault(images, directions), native_offer_fault(images, directions)) if f]
+    return out
 
 
 def check(directions):
