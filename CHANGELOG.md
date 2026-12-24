@@ -19,11 +19,12 @@ section is a distilled summary — the full notes live on the
   needs a name and an accent colour, and it shows on the options page what such a deck will look like (it was words and hairlines).
 - **The checks no longer argue with a classic page**: step numbers 1 2 3 4 are not a row of dashboard figures, and icons that each stand over
   their own name are not unnamed marks. `palette_audit --scheme` gives each block an icon-disc tone that stands out on the block itself. The
-  lone-glyph warning measures “ ” in the Chinese face they are drawn in and wraps inside the box's insets; it missed “为什么被退出登 / 录”.
-- **A Chinese or Japanese title breaks between its words**: it was broken wherever the lines came out even ("海水涨到三 / 米的那一夜"), on fourteen of
+  lone-glyph warning measures “ ” in the Chinese face they are drawn in and wraps inside the box's insets; it missed a quoted question whose
+  last character stood alone on a second line.
+- **A Chinese or Japanese title breaks between its words**: it was broken wherever the lines came out even, in the middle of "three metres", on fourteen of
   the thirty visual languages with one test title. The breaks now come from the system's own word list (ICU), never between a number and its unit, and a
-  list's first comma no longer leaves three characters on a line of their own. A herbarium page with no words of its own says 图版 in a
-  Chinese deck, not PL.
+  list's first comma no longer leaves three characters on a line of their own. A herbarium page with no words of its own says "plate" in
+  Chinese in a Chinese deck, not PL.
 - **Long axes stay readable**: a sequence of more than twelve times, dates or years is labelled every n-th tick; 49 half hours were three-line shreds.
   Names at the ends of lines that finish close together no longer sit on one another, and a second series never takes the first one's colour.
 - `scene.World.poly()` draws any outline (a hull, a leaf, a gate) in the thing's own units; the camera cuts it at the frame.
@@ -100,7 +101,7 @@ section is a distilled summary — the full notes live on the
   `\mathrm{}` and `\text{}` stay.
 - Vertical text (a Chinese title or label set in columns) is measured down its column at build time, as the delivery lint already did. Read as
   one line per character it came out a third too long, and a rule that started below the label stopped the save.
-- Notes about our own checking left on a slide ("本次未核对", "not verified against the paper") are named in COPY TELLS.
+- Notes about our own checking left on a slide ("not verified against the paper", and the like in Chinese) are named in COPY TELLS.
 - The talk-time note says how long notes that fill the slot are.
 - `anim.Build.step(wipe="left")` draws an arrow, path or trend line in its own direction.
 - **Brand step from a website** (#10): the pin moves from `easybrandkit@0.4.0` to `easybrandkit@0.5.0`, a security release. It no
