@@ -35,6 +35,7 @@ WORDS = {"title": "The night the doors swung shut", "subtitle": "How a storm-sur
 ZH = {"title": "海水涨到三米的那一夜", "subtitle": "一座挡潮闸怎样关上",
       "points": {"title": "平时你注意不到它，要紧时它自己关门", "items": [["平时不挡船", "门停在船坞里"], ["到三米自动关", "没有人下命令"]]},
       "steps": {"title": "关上它，要从四小时前开始", "items": [["提前 4 小时", "通知船只"], ["用半小时", "门浮起来"], ["再用两小时", "沉到河底"]]}}
+NUM = dict(ZH, points=dict(ZH["points"], icons=[]))                            # the user wants no icons: numbers stand there
 DRAWN = {"name": "Doors", "bg": "#F6F5F0", "ink": "#1F2E35", "accent": "#2E7C93", "font_display": "Arial", "font_body": "Arial",
          "cover": "low-left", "skeleton": "full-bleed"}
 
@@ -122,11 +123,42 @@ _, notes = build(dict(vl.direction("broadsheet"), draw="steps_only.py"))
 check(notes == [], "a template with one page drawn on it builds: {}".format(notes))
 _, notes = build(dict(vl.direction("broadsheet"), draw="forgets.py"))
 check(any("not on the page" in n and "Float out" in n for n in notes), "words left off a drawn page are named: {}".format(notes))
-for d, words, size in (({"dna": "swiss"}, ZH, (13.333, 7.5)), (dict(DRAWN, name="Quiet", font_display="Georgia"), ZH, (7.5, 13.333)),
+for d, words, size in (({"dna": "swiss"}, ZH, (13.333, 7.5)), ({"name": "Structured", "rationale": "r", "accent": "2E7C93"}, NUM, (7.5, 13.333)),
                        ({"vl": "tally"}, WORDS, (10, 7.5))):
     pptx, notes = build(op.complete([d])[0][0], words, size)
     n = len(list(Presentation(str(pptx)).slides))
     check(notes == [] and n == len(op.pages_of(words)), "{} builds {} pages at {}: {}".format(d, n, size, notes))
+
+# the structured option: one icon and one colour per point, kept from the cover to the points page
+from PIL import Image
+png = td / "i.png"
+Image.new("RGBA", (64, 64), (255, 255, 255, 255)).save(png)
+plain_token = op.complete([{"name": "Structured", "rationale": "r", "accent": "#7A4E9E"}])
+check(plain_token[1] == [] and op.kind(plain_token[0][0]) == "structured", "a name and an accent are enough: {}".format(plain_token[1]))
+icons = dict(ZH, points=dict(ZH["points"], icons=[str(png)] * len(ZH["points"]["items"])))
+pptx, notes = build(plain_token[0][0], icons)
+slides = list(Presentation(str(pptx)).slides)
+fills = [[str(x.fill.fore_color.rgb) for x in s.shapes if x.shape_type == 1 and x.width > 1800000 and x.height > 900000] for s in slides[:2]]
+n = len(ZH["points"]["items"])
+check(notes == [] and all(sum(x.shape_type == 13 for x in s.shapes) == n for s in slides[:2]), "an icon for every point, on both pages: {}".format(notes))
+check(fills[0] == fills[1] and len(set(fills[0])) == n, "each point keeps a colour of its own from page to page: {}".format(fills))
+_, notes = build(plain_token[0][0], ZH)
+check(any("icons" in x for x in notes), "words without icons are named: {}".format(notes))
+_, notes = build(plain_token[0][0], dict(ZH, points=dict(ZH["points"], icons=[str(png)])))
+check(any("1 icons for" in x for x in notes), "and a wrong number of them: {}".format(notes))
+import icons as icon_lib
+from urllib.error import HTTPError, URLError
+keep = icon_lib.icon_png
+for cause, faults in ((HTTPError("u", 404, "Not Found", None, None), True), (URLError("offline"), False)):
+    def gone(*_a, _cause=cause, **_k):
+        raise RuntimeError("could not fetch") from _cause
+    icon_lib.icon_png = gone
+    _, notes = build(plain_token[0][0], icons)
+    check(bool(notes) is faults, "a name nobody has is a fault, no network is not: {}".format(notes))
+icon_lib.icon_png = keep
+dark, _ = build(dict(plain_token[0][0], bg="#16202A", ink="#F3F1EA"), dict(NUM, chart=WORDS["chart"]))
+ch = next(x.chart for s in Presentation(str(dark)).slides for x in s.shapes if x.has_chart)
+check(sum(ch.category_axis.tick_labels.font.color.rgb) > 500, "a chart on a dark ground has light labels")
 
 pptx, _ = build(vl.direction("wayfinding"), dict(ZH, subtitle="工单量、三类高频问题与一张工单的处理路径"))
 sub_ = [[p.text for p in x.text_frame.paragraphs] for x in Presentation(str(pptx)).slides[0].shapes if x.has_text_frame and "工单量" in x.text_frame.text]

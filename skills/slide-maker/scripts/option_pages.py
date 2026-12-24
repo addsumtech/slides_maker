@@ -16,20 +16,23 @@ Now each option is built as a .pptx, rendered, and shown as it really is:
              "<module>.py" the pages you draw on it yourself (steps first) replace its own, each taking the kit as a third
              argument: def steps(s, w, k): x, y, width, height = k.frame(s, title=w["title"]). That also counts as an
              option drawn for the topic, and is the safer one when the topic has no object of its own to carry four pages.
-  plain      a preset ("dna") or a palette-and-type token — quiet, clean pages, built here. Nothing to write.
+  structured a palette and type with none of the above: the deck most people expect. Soft blocks, one icon family, numbered
+             steps, the chart with its message beside it. `accent` is all it needs. Keep one in every set.
+  plain      a preset ("dna"): quiet pages in its register. Nothing to write.
 
 The folder holds two files. `directions.json`, the options in the order they are shown (a ready-made one needs only its name):
 
     [{"name": "Tide gauge", "draw": "tide_gauge.py", "rationale": "...", "bg": "#F6F5F0", "ink": "#1F2E35",
       "accent": "#2E7C93", "font_display": "Arial", "font_body": "Arial", "cover": "low-left", "skeleton": "full-bleed"},
      {"vl": "broadsheet"}, {"dna": "swiss"},
-     {"name": "Quiet", "rationale": "...", "bg": "#FFFFFF", ... the same fields, no "draw"}]
+     {"name": "Structured", "rationale": "...", "accent": "#2E7C93"}]     any of the fields above may be set too
 
 and `words.json`, the words every option shares:
 
     {"title": "...", "subtitle": "...",
-     "points": {"title": "...", "items": [["head", "one line"], ...]},                       2-4 of them
-     "steps":  {"title": "...", "items": [["head", "one line"], ...]},                       3-5 of them
+     "points": {"title": "...", "items": [["head", "one line"], ...],                        2-4 of them
+                "icons": ["tabler:ship", ...]},                                              one per item (tabler.io/icons)
+     "steps":  {"title": "...", "items": [["head", "one line"], ...]},                       3-5 of them; "icons" optional
      "chart":  {"title": "...", "categories": [...], "series": [["name", [1, 2]], ...],
                 "takeaway": "...", "source": "..."}}
 
@@ -56,6 +59,8 @@ sys.path.insert(0, str(HERE))
 
 PAGES = ("cover", "points", "steps", "chart")
 SMALL_DRAWING = .20                      # finished ones cover 31-100 % of a page; the ones that read as clip art, 6-17 %
+STRUCTURED = {"bg": "#FFFFFF", "ink": "#1E2A33", "mute": "#5B6770", "font_display": "Arial", "font_body": "Arial",
+              "cover": "split-vertical", "skeleton": "band"}
 SAMPLE_NOTE = {"han": "示意数据，不是真实数字", None: "Sample data, not real figures"}
 
 
@@ -116,6 +121,8 @@ def complete(ds):
         else:
             if not d.get("bg") and (d.get("vl") or d.get("dna")):
                 d = dict(vl.direction(d["vl"]) if d.get("vl") else ah.preset_directions([d["dna"]])[0], **d)
+            elif kind(d) == "structured":
+                d = dict(STRUCTURED, **d)
             d = {k: v for k, v in d.items() if k != "sample"}   # a language's sketch picture, 400 KB: the real pages replace it
             for k in ("bg", "ink", "grey", "mute", "line", "light", "accent", "accents"):
                 vals = d.get(k) if isinstance(d.get(k), list) else [d.get(k)]
@@ -153,7 +160,7 @@ def _source(words):
 
 
 def kind(d):
-    return "language" if d.get("vl") else "drawn" if d.get("draw") else "plain"
+    return "language" if d.get("vl") else "drawn" if d.get("draw") else "plain" if d.get("dna") else "structured"
 
 
 # ── plain options: a preset, or a palette and a pair of faces ─────────────────────────────────────────────────
@@ -212,12 +219,14 @@ class _Plain:
             band = rs.ground(s, self.reg, role=role, index=index)
         return (s,) + tuple(band)
 
+    even = False                                                 # body text broken by hand too: no lone last word in a narrow card
+
     def put(self, s, x, y, w, words, size, color=None, bold=False, face=None, align=None, h=None):
         dk, size, face, head = self.dk, size * self.u, face or self.dk.FONT, face == self.head
         if any(c.isdigit() for c in words):
             face = dk.numeral_face(face, fallback=face)          # figures stand on one line: never old-style
         lines = [words]
-        if bold:                                                 # a heading breaks between its words, and evenly
+        if bold or self.even:                                    # a heading breaks between its words, and evenly
             import line_words
             lines = line_words.fit(words, w - dk.TEXT_INSET_LR, size, face, dk.EADISPLAY if head else None, bold)
         need = sum(dk.measure_text([(ln, bold)], w, size, font=face) for ln in lines) + 0.06
@@ -298,17 +307,200 @@ class _Plain:
         many = len(page["categories"]) > 8
         dk.native_chart(s, x - 0.08 * u, top, w - side - (0.3 * u if side else 0), y + h - foot - low - top,
                         page["categories"], [(n, v) for n, v in page["series"]], kind="line" if many else "column",
-                        legend=len(page["series"]) > 1, smooth=False, value_fmt=_value_fmt(page))
+                        legend=len(page["series"]) > 1, smooth=False, value_fmt=_value_fmt(page),
+                        dark=dk.GROUND is not None and dk.contrast_ratio(dk.GROUND, dk.WHITE) > 7)
         if side:
-            self.rule(s, x + w - side, top + 0.2 * u, side, self.accent, 0.03)
-            self.put(s, x + w - side, top + 0.36 * u, side, say, 22, bold=True, face=self.head)
+            self.aside(s, x + w - side, top + 0.2 * u, side, say)
         elif low:
-            self.put(s, x, y + h - foot - low + 0.2 * u, w, say, 22, bold=True, face=self.head)
+            self.aside(s, x, y + h - foot - low + 0.2 * u, w, say)
         self.put(s, x, y + h - 0.28 * u, w, source, 12, dk.MUTE)
 
 
-def build_plain(prs, d, words, folder=None):
-    p = _Plain(prs, d, words)
+    def aside(self, s, x, y, w, say):
+        if self.wide:
+            self.rule(s, x, y, w, self.accent, 0.03)
+            y += 0.16 * self.u
+        self.put(s, x, y, w, say, 22, bold=True, face=self.head)
+
+
+class _Structured(_Plain):
+    """The deck most people expect: one soft block per kind of thing, one icon family, a process that reads as one, the
+    chart's message beside it. The colours are the default scheme of a deck built from nothing (palette_audit.scheme):
+    a neutral ground, the lead for the subject, a pale hue per kind that the thing keeps from page to page."""
+
+    even = True
+
+    def __init__(self, prs, d, words, icons):
+        import palette_audit as pa
+        super().__init__(prs, d, words)
+        n, lead = len(words["points"]["items"]), _hex(d.get("accent"), "2E6F8E")
+        hues, used = [], [pa._hue(lead)[0]]
+        for c in [_hex(a, lead) for a in d.get("accents") or []] + [pa._oklch(.6, .12, h) for h in (80, 250, 20, 150, 300, 200)]:
+            h, chroma = pa._hue(c)
+            if chroma >= .03 and all(abs((h - o + 180) % 360 - 180) >= 38 for o in used):
+                hues.append(c)
+                used.append(h)
+        sch = pa.scheme([lead] + hues[:n])
+        self.lead, self.kinds, self.on = sch["lead"], sch["kinds"], sch["ink"]
+        self.names, self.icons = [i[0] for i in words["points"]["items"]], icons
+
+    def block(self, s, x, y, w, h, fill, round=True):
+        self.dk.box(s, x, y, w, h, fill=fill, round=round, r=0.14 * self.u if round else None)
+
+    def mark(self, s, x, y, size, page, i, colour):
+        """The item's icon on a disc of its own colour; its number where the words come without icons."""
+        png = (self.icons.get(page) or {}).get(i)
+        if png:
+            self.dk.icon_tile(s, x, y, size, str(png), fill=colour, glyph="FFFFFF")
+        else:
+            self.dk.disc(s, x, y, size, fill=colour)
+            pt = 32 * size / self.u
+            self.put(s, x, y + size / 2 - pt * 0.0115 * self.u, size, str(i + 1), pt, "FFFFFF", True, self.head, self.dk.PP_ALIGN.CENTER)
+
+    def tall_as(self, w, words, size, bold=False):
+        import line_words
+        dk, face = self.dk, self.head if bold else self.dk.FONT
+        lines = line_words.fit(words, w - dk.TEXT_INSET_LR, size * self.u, face, dk.EADISPLAY if bold else None, bold)
+        return sum(dk.measure_text([(ln, bold)], w, size * self.u, font=face) for ln in lines) + 0.06
+
+    def cover(self, words):
+        dk, u, W, H = self.dk, self.u, self.W, self.H
+        s, n = dk.add_slide(self.prs), len(self.names)
+        m, strip = 0.075 * W, not self.wide or (self.d.get("cover") in ("centred", "full-bleed-type"))
+        side = 0 if strip else 0.36 * W                         # what the talk holds, in the colours it keeps
+        low = (0.44 if not self.wide else 0.30) * H if strip else 0
+        mid = dk.PP_ALIGN.CENTER if strip and self.wide else None
+        tw = W - side - 2 * m
+        size = 50 if self.tall_as(tw, words["title"], 50, True) < 2.6 * u else 40
+        th, sh = self.tall_as(tw, words["title"], size, True), self.tall_as(tw, words["subtitle"], 20)
+        top = (H - low - th - sh - 0.3 * u) / 2 + 0.1 * u
+        self.rule(s, (W - 0.9 * u) / 2 if mid is not None else m, top - 0.34 * u, 0.9 * u, self.accent, 0.06)
+        b = self.put(s, m, top, tw, words["title"], size, bold=True, face=self.head, align=mid)
+        self.put(s, m, b + 0.3 * u, tw, words["subtitle"], 20, dk.MUTE, align=mid)
+        for i, (name, k) in enumerate(zip(self.names, self.kinds)):
+            if strip and self.wide:
+                bx, by, bw, bh = i * W / n, H - low, W / n, low
+            else:
+                bw, bh = side or W, (low or H) / n
+                bx, by = W - bw, H - (n - i) * bh
+            self.block(s, bx, by, bw, bh, k["fill"], round=False)
+            d = min(0.95 * u, 0.56 * bh)
+            ix = bx + (0.45 * u if self.wide else m)
+            self.mark(s, ix, by + (bh - d) / 2, d, "points", i, k["mark"])
+            room = bx + bw - ix - d - 0.45 * u
+            self.put(s, ix + d + 0.2 * u, by + (bh - self.tall_as(room, name, 22, True)) / 2, room, name, 22, self.on, True, self.head)
+
+    def points(self, page):
+        u = self.u
+        s, x, y, w, h = self.slide("content", 1)
+        top, n = self.title(s, x, y, w, page["title"]) + 0.1 * u, len(page["items"])
+        gap, pad, d = 0.28 * u, 0.36 * u, (1.3 if self.wide else 1.05) * u
+        if self.wide:
+            bw = (w - gap * (n - 1)) / n
+            room, size = bw - 2 * pad, 25 if n < 4 else 22
+            heads = max(self.tall_as(room, a, size, True) for a, _b in page["items"])
+            lines = max(self.tall_as(room, b, 18) for _a, b in page["items"])
+            bh = max(pad + d + 0.4 * u + heads + 0.1 * u + lines + pad, 0.86 * (y + h - top))
+            for i, ((head, line), k) in enumerate(zip(page["items"], self.kinds)):
+                bx, ty = x + i * (bw + gap), top + bh - pad - lines - 0.1 * u - heads
+                self.block(s, bx, top, bw, bh, k["fill"])
+                self.mark(s, bx + pad, top + pad, d, "points", i, k["mark"])
+                self.put(s, bx + pad, ty, room, head, size, self.on, True, self.head)
+                self.put(s, bx + pad, ty + heads + 0.1 * u, room, line, 18, self.on)
+        else:
+            bh = min((y + h - top - gap * (n - 1)) / n, 2.4 * u)
+            for i, ((head, line), k) in enumerate(zip(page["items"], self.kinds)):
+                by, room = top + i * (bh + gap), w - 2 * pad - d - 0.3 * u
+                a, b = self.tall_as(room, head, 23, True), self.tall_as(room, line, 18)
+                self.block(s, x, by, w, bh, k["fill"])
+                self.mark(s, x + pad, by + (bh - d) / 2, d, "points", i, k["mark"])
+                ty = by + (bh - a - b - 0.06 * u) / 2
+                self.put(s, x + pad + d + 0.3 * u, ty, room, head, 23, self.on, True, self.head)
+                self.put(s, x + pad + d + 0.3 * u, ty + a + 0.06 * u, room, line, 18, self.on)
+
+    def steps(self, page):
+        from pptx.enum.shapes import MSO_SHAPE
+        from pptx.util import Inches
+        dk, u = self.dk, self.u
+        s, x, y, w, h = self.slide("content", 2)
+        top, n = self.title(s, x, y, w, page["title"]) + 0.1 * u, len(page["items"])
+
+        def tone(i):                                            # the lead gathers strength towards the last step
+            return dk._blend(dk._as_rgb(self.lead["field"]), dk._as_rgb(self.lead["fill"]), i / (n - 1.0))
+        if self.wide:
+            tall, bw = 1.5 * u, w / n
+            room = bw - 0.4 * u
+            below = max(self.tall_as(room, a, 25, True) + self.tall_as(room, b, 18) for a, b in page["items"]) + 0.46 * u
+            yy = top + max(0, 0.42 * (y + h - top - tall - below))
+            for i, (head, line) in enumerate(page["items"]):
+                bx = x + i * bw
+                c = dk._flat(s.shapes.add_shape(MSO_SHAPE.CHEVRON if i else MSO_SHAPE.PENTAGON, Inches(bx - (0.30 * u if i else 0)),
+                                                Inches(yy), Inches(bw + (0.24 * u if i else -0.06 * u)), Inches(tall)))
+                c.adjustments[0] = 0.24
+                c.fill.solid()
+                c.fill.fore_color.rgb = tone(i)
+                c.line.fill.background()
+                has = (self.icons.get("steps") or {}).get(i)
+                self.put(s, bx + 0.22 * u, yy + tall / 2 - 0.42 * u, 0.7 * u, str(i + 1), 40, self.on, True, self.head)
+                if has:
+                    self.mark(s, bx + bw - 1.42 * u, yy + tall / 2 - 0.42 * u, 0.84 * u, "steps", i, self.lead["text"])
+                b = self.put(s, bx + 0.12 * u, yy + tall + 0.34 * u, room, head, 25, bold=True, face=self.head)
+                self.put(s, bx + 0.12 * u, b + 0.1 * u, room, line, 18, dk.MUTE)
+        else:
+            gap, d = 0.42 * u, 0.9 * u
+            bh = min((y + h - top - gap * (n - 1)) / n, 1.9 * u)
+            for i, (head, line) in enumerate(page["items"]):
+                by, room = top + i * (bh + gap), w - d - 0.95 * u
+                a, b = self.tall_as(room, head, 22, True), self.tall_as(room, line, 17)
+                self.block(s, x, by, w, bh, tone(i))
+                self.mark(s, x + 0.3 * u, by + (bh - d) / 2, d, "steps", i, self.lead["text"])
+                self.put(s, x + d + 0.6 * u, by + (bh - a - b) / 2, room, head, 22, self.on, True, self.head)
+                self.put(s, x + d + 0.6 * u, by + (bh - a - b) / 2 + a, room, line, 17, self.on)
+                if i < n - 1:
+                    dk.arrow(s, x + 0.3 * u + d / 2 - 0.13 * u, by + bh + 0.08 * u, 0.26 * u, gap - 0.16 * u, dk._as_rgb(self.lead["mark"]), "down")
+
+    def aside(self, s, x, y, w, say):
+        pad = 0.26 * self.u
+        self.block(s, x, y, w, self.tall_as(w - 2 * pad, say, 22, True) + 2 * pad, self.lead["wash"])
+        self.put(s, x + pad, y + pad, w - 2 * pad, say, 22, self.lead["text"], True, self.head)
+
+
+def _icons(words, out):
+    """({page: {item: png}}, faults). A name the library does not have is a fault; no network is not: the numbers stand in."""
+    import urllib.error
+    from icons import icon_png
+    got, bad = {}, []
+    for page in ("points", "steps"):
+        names = words[page].get("icons")
+        if names is None and page == "points":
+            bad.append('words.json: `points` has no "icons". Name one per item from one family ("tabler:ship"; the names are on '
+                       'tabler.io/icons), or write "icons": [] if the user wants none')
+        elif names and len(names) != len(words[page]["items"]):
+            bad.append("words.json: `{}` has {} icons for {} items".format(page, len(names), len(words[page]["items"])))
+            continue
+        for i, name in enumerate(names or []):
+            try:
+                got.setdefault(page, {})[i] = icon_png(str(name), str(out / "{}-{}.png".format(page, i + 1)), color="FFFFFF", px=320)
+            except ValueError as e:
+                bad.append(str(e))
+            except RuntimeError as e:
+                if isinstance(e.__cause__, urllib.error.HTTPError) and e.__cause__.code == 404:
+                    bad.append("no icon is called {}: look its name up on the library's site (tabler.io/icons)".format(name))
+                else:
+                    print("[options] {}: the icon could not be fetched, so the number stands there ({})".format(name, str(e)[:90]))
+        if len(got.get(page, {})) not in (0, len(words[page]["items"])):
+            got.pop(page)                                       # half a row of icons reads as a mistake
+    return got, bad
+
+
+def build_structured(prs, d, words, out):
+    icons, bad = _icons(words, out)
+    build_plain(prs, d, words, page=_Structured(prs, d, words, icons))
+    return bad
+
+
+def build_plain(prs, d, words, folder=None, page=None):
+    p = page or _Plain(prs, d, words)
     p.cover(words)
     p.points(words["points"])
     p.steps(words["steps"])
@@ -508,7 +700,10 @@ def build_one(folder, index, out, size):
     d = json.loads((folder / "directions.json").read_text(encoding="utf-8"))[index]
     words = json.loads((folder / "words.json").read_text(encoding="utf-8"))
     prs, what, notes = dk.blank_deck(*size), kind(d), []
-    own = {"drawn": build_drawn, "language": build_language, "plain": build_plain}[what](prs, d, words, folder)
+    if what == "structured":
+        notes += build_structured(prs, d, words, out)
+    else:
+        own = {"drawn": build_drawn, "language": build_language, "plain": build_plain}[what](prs, d, words, folder)
     issues = dk.lint_layout(prs, verbose=False)
     pptx = out / "option.pptx"
     prs.save(str(pptx))

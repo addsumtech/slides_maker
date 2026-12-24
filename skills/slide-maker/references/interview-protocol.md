@@ -183,10 +183,10 @@ four template choices:
        points, steps and chart were the same drawn boxes as everyone's: it now shows its own pages, so it
        can win.
        - 🔴 **On this no-image-tool branch, offer FOUR options:** one or two **DRAWN for this topic**, one
-         **ready-made visual language** that fits (`{"vl": "<name>"}`), and the rest **quiet** — a best-fit
-         preset (`{"dna": "<name>"}`, e.g. a technical talk → blueprint / dark_tech / swiss, a
-         Chinese-heritage deck → ink_wash / eastern_traditional / museum_memorial) and/or one plain
-         palette-and-type look, the classic clean deck a user asked to keep on the menu. The page labels
+         **ready-made visual language** that fits (`{"vl": "<name>"}`), always one **STRUCTURED** (a name and an
+         `accent`: soft blocks, icons, numbered steps — the classic deck a user asked to keep on the menu), and
+         the rest **quiet** — a best-fit preset (`{"dna": "<name>"}`, e.g. a technical talk → blueprint /
+         dark_tech / swiss, a Chinese-heritage deck → ink_wash / eastern_traditional / museum_memorial). The page labels
          them A–D and **E — describe your own** as the fifth slot (the own-letter is dynamic). *(With an
          image tool it's the OTHER branch — Q1(d)'s style gate — which stays at 3.)*
        - 🔴 **AT LEAST ONE of the offered directions MUST be a bespoke register invented for THIS

@@ -78,7 +78,7 @@ _DEFAULTS = {
     "ambient_motif": None,      # raw HTML: its quiet register signature for interior slides
     "vl": None,          # a curated visual language (visual_languages.direction)
     "sample": None,      # its bundled style sample, a data:image/ URI
-    "pages": None,       # {"made": "drawn|language|plain", "files": [jpg, …]} — its REAL slides (option_pages.py)
+    "pages": None,       # {"made": "drawn|language|structured|plain", "files": [jpg, …]} — its REAL slides (option_pages.py)
 }
 
 _COVERS = ("centred", "low-left", "split-vertical", "full-bleed-type")
@@ -592,7 +592,7 @@ _UI = {
                      "rendered in that style to confirm before the full deck is built.",
            "how": "Review {}, then press <strong>“{}”</strong> (<span class=\"pick\">or describe your own — “{}”</span> at the "
                   "bottom). Your pick is copied as a short line; <strong>paste it back into the chat</strong>.",
-           "drawn": "Drawn for this topic", "language": "Ready-made template", "on": "Ready-made template, with pages drawn for this topic", "plain": "Plain and clean",
+           "drawn": "Drawn for this topic", "language": "Ready-made template", "on": "Ready-made template, with pages drawn for this topic", "plain": "Plain and clean", "structured": "Structured: blocks, icons, steps",
            "whole": "See a finished deck in it",
            "stand_in": "The pictures are stand-ins for yours",
            "own": "describe your own", "own_p": "None quite right? Type the look you have in mind — a reference deck or site, a "
@@ -608,7 +608,7 @@ _UI = {
                      "这些是示意草图，选定之后会先渲染一页真实的 PPT 给你确认，再做整套。",
            "how": "看完 {}，点<strong>“{}”</strong>（<span class=\"pick\">也可以选“{}”自己描述</span>，在最下面）。"
                   "你的选择会复制成一句话，<strong>粘贴回对话里</strong>就行。",
-           "drawn": "为这个主题专门设计", "language": "现成模板", "on": "现成模板，有几页为这个主题专门画", "plain": "简洁款", "whole": "看它做成的整套 PPT",
+           "drawn": "为这个主题专门设计", "language": "现成模板", "on": "现成模板，有几页为这个主题专门画", "plain": "简洁款", "structured": "常规结构：色块、图标、流程", "whole": "看它做成的整套 PPT",
            "stand_in": "图片是占位图，会换成你的",
            "own": "自己描述", "own_p": "都不太合适？写下你想要的样子：参考的 PPT 或网站、品牌、氛围、颜色、限制"
                                      "（“像我们官网”“再暖一点”“用 B 的配色和 A 的字体”），做好后再给你看。",

@@ -47,8 +47,11 @@ direction*; the single real render confirms *fidelity*.
      language that fits and draw one or two of its pages for this topic, the steps first
      (`--new "<Name>" --on <look>`). The template carries the rest, so this is also the safer one;
    - **one ready-made visual language that fits** (`"vl"`), more when the topic suits two;
-   - **the rest quiet**: a preset (`"dna"`, read each `when` in `scripts/presets.py`) and/or one plain
-     palette-and-type look. Not every occasion wants a rich deck, so always keep a quiet one.
+   - **always one STRUCTURED** (`{"name": …, "rationale": …, "accent": "#…"}`, nothing else needed): the deck
+     most people expect of PowerPoint. Soft blocks, one icon family, numbered steps, the chart with its message
+     beside it. Many occasions want exactly this, so it is a full option, not the leftover: recommend it for a
+     routine report, a review, a class with much to explain; a launch, a story or a culture topic leans to the first two;
+   - **the rest quiet**: a preset (`"dna"`, read each `when` in `scripts/presets.py`).
    - **Presets are the FLOOR you beat, not the menu you satisfy.** The library exists so a rushed deck
      never looks defaulted — but whenever this content has a register the library doesn't quite reach
      (a subject with its own visual world — deep-sea sonar, a manuscript archive, a specific brand
@@ -88,7 +91,7 @@ direction*; the single real render confirms *fidelity*.
    FOR THE PREVIEW while the real token passes through unchanged) — the last two are the composition
    axis, and an unknown value is a hard error rather than a silent fallback. A ready-made option needs
    only its name: `{"vl": "broadsheet"}` or `{"dna": "swiss"}`, and option_pages.py fills in the rest.
-   The option drawn for the topic adds `"draw": "<module>.py"` (step 3); the plain one omits it.
+   The option drawn for the topic adds `"draw": "<module>.py"` (step 3); the structured one has none of the three.
    (`cover_motif` / `ambient_motif`, raw HTML motifs, still mark a direction as invented where no real
    page can be rendered.) Keep the **fonts portable** (Georgia, Arial/Helvetica, 'Times New Roman',
    Consolas, Verdana — present on macOS+Windows) so the preview and the eventual pptx agree. This same token set seeds the chosen
@@ -96,8 +99,8 @@ direction*; the single real render confirms *fidelity*.
    2–4 directions to a `directions.json` in a disposable `_directions/` subfolder of the deck folder.
 3. 🔴 **Build the options as real pages, in the deck's `_directions/` folder:**
    - **`words.json`**: the words every option shares, taken from the user's request and material — a
-     title and subtitle, 2-4 points, 3-5 steps, and one small chart (`option_pages.py --help` prints the
-     shape). They are a draft to choose a look by, not the content plan. **Never invent a figure**: with
+     title and subtitle, 2-4 points with an icon each, 3-5 steps, and one small chart (`option_pages.py --help`
+     prints the shape). They are a draft to choose a look by, not the content plan. **Never invent a figure**: with
      no real numbers yet leave `chart` out, or set `"sample": true` and the page says so itself.
    - **`python3 scripts/option_pages.py _directions --new "<Name>"`** writes the start of a drawn option.
      Read `references/examples/option_drawn_example.py` first (the same four pages, finished, for another
@@ -173,7 +176,9 @@ direction*; the single real render confirms *fidelity*.
    survives the (c) cleanup, so nothing is lost by deferring; `references/user-taste.md`
    §"Consented-look mining"); then **(c) clear up**: a DRAWN pick is the start of the deck, not a
    sample — move its module next to `style.py`, keep its object as the deck's own world and redraw its
-   pages with the approved content. Keep `directions.json` (the hand-off gate reads it) and delete the
+   pages with the approved content. A STRUCTURED pick goes the usual way: the soft blocks keep its hues, one per kind
+   of thing; its icon family marks the categories; the layouts change with the content; pictures and one page in full
+   colour come where the content earns them. Keep `directions.json` (the hand-off gate reads it) and delete the
    rest of `_directions/` (the page, `pages/`, the rejected modules): don't leave demo files littering
    the user's Downloads. Then continue to Gates B–D and build the **full** deck in the chosen style.
 

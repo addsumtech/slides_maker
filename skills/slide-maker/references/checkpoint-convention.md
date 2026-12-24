@@ -146,7 +146,7 @@ that no longer blocks is a gate that can quietly become self-attested — "picke
 coordinator can write without any user having chosen anything, whereas a quoted paste-back line is
 evidence a person acted. Under the AUTO WAIVER write `said: auto-pick (waiver)` — the waiver removes
 the stop, never the record.
-— **4 options as real slides (one or two drawn for the topic, a ready-made visual language, the rest quiet), E = describe-your-own**;
+— **4 options as real slides (one or two drawn for the topic, a ready-made visual language, one structured, the rest quiet), E = describe-your-own**;
 the mechanical-check verdict rides on the same line, so a collapsed set cannot be posted as a
 choice without the collapse being spoken — or the named carve (e.g. `carve: user said just-go` /
 `carve: Mode-A mimic`). Branch (d): `picked <X> of 3 (gallery: <path>)`, **or**, when Auto/你决定

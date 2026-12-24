@@ -15,6 +15,8 @@ section is a distilled summary — the full notes live on the
   the steps), one ready-made visual language with a link to a finished deck in it, and quiet ones. One command does it for every agent
   (`option_pages.py`), it names an option that is only boxes, and both hand-off gates read its record. The option you pick is the start of the deck.
   An option can also take a ready-made look and draw one or two of its pages for the topic (`--new "<Name>" --on <look>`).
+  One option is always the classic structured deck: soft blocks, one icon family, numbered steps, the chart with its message beside it. It
+  needs a name and an accent colour, and it shows on the options page what such a deck will look like (it was words and hairlines).
 - **A Chinese or Japanese title breaks between its words**: it was broken wherever the lines came out even ("海水涨到三 / 米的那一夜"), on fourteen of
   the thirty visual languages with one test title. The breaks now come from the system's own word list (ICU), never between a number and its unit, and a
   list's first comma no longer leaves three characters on a line of their own. A herbarium page with no words of its own says 图版 in a
