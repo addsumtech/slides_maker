@@ -2,7 +2,7 @@
 """Deferred minors from P0-P2, fixed or pinned: function defaults restored with the palette, a slot id without plan= says so, the overflow message leads with the total, a photo is not a cut-out, mark()'s size error, the seam space off a highlight, frosted_panel's .alpha."""
 from __future__ import annotations
 import _hermetic  # noqa: F401,E402 — never read the user's own taste.md / taste ledger
-import sys, tempfile
+import gc, os, sys, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -27,6 +27,23 @@ check(dk.DEEP != before_deep or dict(dk.scorecard.__kwdefaults__ or {}) != befor
 dk._state_restore(snap)
 check(dict(dk.scorecard.__kwdefaults__ or {}) == before_kw and dk.DEEP == before_deep,
       "the snapshot restores globals AND function keyword defaults")
+# a file nobody closed, found by the collector while the snapshot reads the module, raises a ResourceWarning; Python then adds
+# __warningregistry__ to the module, and a loop over its live names stopped with "dictionary changed size" (2026-12-24)
+crashed = 0
+for n in range(40):
+    dk.__dict__.pop("__warningregistry__", None)
+    gc.collect(); gc.disable()
+    loop: list = []
+    loop += [loop, open(os.devnull)]
+    del loop
+    gc.enable(); gc.set_threshold(20 + n)
+    try:
+        dk._state_snapshot()
+    except RuntimeError:
+        crashed += 1
+    finally:
+        gc.set_threshold(700)
+check(not crashed, "the snapshot survives a warning raised while it reads the module ({} of 40 stopped)".format(crashed))
 smoke = (ROOT / "scripts" / "smoke_deckkit.py").read_text(encoding="utf-8")
 check("_state_restore" in smoke, "smoke restores state through the helper that covers keyword defaults")
 # P2 #M3: a slot id with no plan= says how to pass one

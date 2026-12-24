@@ -956,9 +956,10 @@ def _state_snapshot():
     in place. Restoring only the globals left 38 function defaults on the previous palette (smoke's examples ran
     in each other's look)."""
     import types as _types
-    g = {k: v for k, v in globals().items() if k.isupper() and not k.startswith("_")}
+    here = dict(globals())      # a copy: a warning raised while the collector runs adds __warningregistry__ to the live one
+    g = {k: v for k, v in here.items() if k.isupper() and not k.startswith("_")}
     fn = {n: (dict(f.__kwdefaults__) if f.__kwdefaults__ else None, f.__defaults__)
-          for n, f in globals().items() if isinstance(f, _types.FunctionType)}
+          for n, f in here.items() if isinstance(f, _types.FunctionType)}
     return g, fn
 
 
