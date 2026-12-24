@@ -371,7 +371,8 @@ def _legs(k, slide, x0, x1, y_top, y_bot, w):
     braces = []
     if y_bot - y_top > 0.9 * s:                      # a cross brace between the posts
         yb = y_top + (y_bot - y_top) * 0.45
-        braces = [[(x0, yb - 0.025 * s), (x1, yb - 0.025 * s), (x1, yb + 0.025 * s), (x0, yb + 0.025 * s)]]
+        a, b = x0 + w / 2.0, x1 - w / 2.0            # from post to post: laid over them it would cut holes in them
+        braces = [[(a, yb - 0.025 * s), (b, yb - 0.025 * s), (b, yb + 0.025 * s), (a, yb + 0.025 * s)]]
     sh = na.multipoly(slide, polys + braces, k.P["post"])
     _decl(sh, "the posts that hold the board up; part of the stadium, nothing to read",
           "the posts run up behind the board they hold: layered by design")

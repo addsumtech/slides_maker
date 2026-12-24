@@ -205,9 +205,10 @@ def _pawn(k, slide, cx, base_y, h, *, fill=None):
           "the pawn's shadow on the board; nothing to read", alpha=0.22, overlap=True)
     right = [(cx + hw * h, base_y - t * h) for t, hw in _PAWN]
     left = [(cx - hw * h, base_y - t * h) for t, hw in reversed(_PAWN)]
-    hy = base_y - 0.835 * h
-    piece = _mpoly(slide, [right + left, _circle(cx, hy, 0.165 * h, 32)], c,
-                   "a drawn pawn: a game piece, nothing to read", overlap=True)
+    hy, r, a = base_y - 0.835 * h, 0.165 * h, math.acos(0.135 / 0.165)     # the head meets the collar's top at angle a
+    head = [(cx + r * math.sin(a + (math.tau - 2 * a) * i / 32), hy + r * math.cos(a + (math.tau - 2 * a) * i / 32))
+            for i in range(33)]
+    piece = _poly(slide, right + head + left, c, "a drawn pawn: a game piece, nothing to read", overlap=True)
     if piece is not None:
         _gradient(piece, [(0.0, cl), (0.30, c), (0.62, c), (1.0, cd)])
     _poly(slide, _circle(cx - 0.055 * h, hy - 0.055 * h, 0.045 * h, 16), cl, "light catching the pawn's head",

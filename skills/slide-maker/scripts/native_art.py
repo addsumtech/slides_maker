@@ -138,7 +138,8 @@ def poly(slide, pts, *, fill=None, alpha=None, line=None, line_w=0.75):
 def multipoly(slide, polys, fill, *, alpha=None, box=None):
     """Many closed straight-edged polygons as ONE editable shape (a stripe colour, a stamp's perforations, a barcode's
     bars) — a hundred shapes would be a hundred objects to select. None when there is nothing to draw. Not clipped:
-    keep the polygons on the page (or declare the shape's bleed). `box` (x, y, w, h) names the shape's box when it is
+    keep the polygons on the page (or declare the shape's bleed). Polygons must not partly overlap: the renderers cut
+    a hole where two do (even-odd fill). `box` (x, y, w, h) names the shape's box when it is
     larger than the polygons (one colour layer of a sprite): an outline of no area drawn to stretch it is a hairline in
     some PDF viewers."""
     polys = [p for p in polys if len(p) >= 3]

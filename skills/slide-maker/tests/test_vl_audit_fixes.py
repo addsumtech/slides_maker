@@ -688,6 +688,37 @@ try:
 finally:
     _bg._lint_foot = _foot0
 
+# ── one shape of several outlines has no hole where two of them overlap: PowerPoint and LibreOffice fill by the
+# even-odd rule. The board game's pawn showed the board between its head and its collar, and the scoreboard's brace a
+# dark square on each post (deck 26 at a large size, 2026-12-24) ──
+def _holes(sh):
+    """Points of the shape that lie in two (four, …) of its outlines: drawn as holes."""
+    from pptx.oxml.ns import qn as _q
+    rings, cur = [], []
+    for e in sh._element.iter(_q("a:moveTo"), _q("a:lnTo"), _q("a:close")):
+        if e.tag == _q("a:close"):
+            rings.append(cur); cur = []
+        else:
+            cur.append(tuple(int(e[0].get(c)) for c in "xy"))
+    top = max(max(p) for r in rings for p in r)
+    def inside(x, y, r):
+        return sum((a[1] > y) != (b[1] > y) and x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0]
+                   for a, b in zip(r, r[1:] + r[:1])) % 2
+    pts = [((i + 0.5) * top / 160, (j + 0.5) * top / 160) for i in range(160) for j in range(160)]
+    n = [sum(inside(x, y, r) for r in rings) for x, y in pts]
+    return sum(1 for v in n if v and v % 2 == 0), sum(1 for v in n if v)
+
+
+for _ln, _draw in (("boardgame", lambda m, k, s, h: m._pawn(k, s, 5.0, 6.0, h)),
+                   ("scoreboard", lambda m, k, s, h: m._legs(k, s, 3.0, 3.0 + 2 * h, 6.0 - h, 6.0, 0.05 * h))):
+    for _h in (1.0, 4.0):
+        _prs, _k = use(_ln, 10.0, 7.5, "light")
+        _s = _k.new_slide(); _n0 = len(_s.shapes)
+        _draw(_vll.load()[_ln], _k, _s, _h)
+        _hs = [_holes(sh) for sh in list(_s.shapes)[_n0:]]
+        check(_hs and all(a > 200 for _b, a in _hs[:1]) and not any(b for b, _a in _hs),
+              "{} at {} in: no hole where two outlines of one shape overlap ({})".format(_ln, _h, _hs))
+
 # ── C1 (2026-10-22): a line that mixes CJK and Latin is measured as LibreOffice sets it ──
 # calendar on 10x5.625 measured "用 GPT-5 做 3 件事" (31.5pt bold, Times New Roman + Songti SC) at 3.67in in a 3.79in
 # measure and planned one line; LibreOffice set 4.04in and put 事 alone on a second line. Measured (a PDF read back with
