@@ -78,7 +78,7 @@ def number_lines(slide, num):
             runs = [r for p in sh.text_frame.paragraphs for r in p.runs if r.font.size]
             if "".join(t.split()) == "".join(num.split()) and runs:
                 sz, face = max(r.font.size.pt for r in runs), runs[0].font.name
-                return t.split("\n"), max(dk._natural_width_in([(q, bool(runs[0].font.bold))], sz, face) for q in t.split("\n")) - sh.width / E
+                return t.split("\n"), max(dk._natural_width_in([(q, bool(runs[0].font.bold))], sz, face) for q in t.split("\n")) - sh.width / E, sz, face
     return None
 
 
@@ -98,7 +98,10 @@ for name in vl.LANGS:
             if got is None:
                 fails.append("{}: the number's box was not found whole".format(tag))
             else:
-                check(len(got[0]) == 1 and got[1] <= 0.0, "{}: the number and its unit stand on one line, got {} ({:+.2f}in)".format(tag, got[0], got[1]))
+                # A number is shrunk until it stands on one line, down to its smallest size and no further. The real faces never get
+                # there with these numbers; a wider STAND-IN does (the ubuntu runner: DejaVu, "120 km/h" on 10 x 7.5, four languages).
+                least = dk._font_substituted(got[3]) and got[2] <= max(9.0, vl.TYPE[name]["number"][-1] * min(W, H) / 7.5) + 0.05
+                check(least or (len(got[0]) == 1 and got[1] <= 0.0), "{}: the number and its unit stand on one line, got {} ({:+.2f}in, {:.1f}pt)".format(tag, *got[:3]))
 
 print("\n".join("FAIL " + f for f in fails) if fails else "", end="")
 print("[test_vl_number_disc] {}".format("FAILED: {} problem(s)".format(len(fails)) if fails else "ok"))
