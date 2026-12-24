@@ -173,19 +173,17 @@ def _layers(rows):
 
 def _paint(k, slide, rows, cmap, x, y, px, reason, *, alpha=None):
     """Draw pixel rows at (x, y), each pixel px inches: ONE multipoly per colour. Every layer spans the whole sprite's
-    box (a zero-area sliver from corner to corner): its colours are one picture, and layers of different extents
-    starting on one row read to the delivery lint as a row of uneven cards (a hero's skin and outline layers,
-    2026-10-22). Returns the drawn box."""
+    box: its colours are one picture, and layers of different extents starting on one row read to the delivery lint as
+    a row of uneven cards (a hero's skin and outline layers, 2026-10-22). Returns the drawn box."""
     bw, bh = max(len(r_) for r_ in rows) * px, len(rows) * px
     for ch, rects in _layers(rows).items():
         polys = [[(x + c * px, y + r * px), (x + (c + w) * px, y + r * px), (x + (c + w) * px, y + (r + h) * px),
                   (x + c * px, y + (r + h) * px)] for c, r, w, h in rects]
-        polys.append([(x, y), (x + bw, y + bh), (x, y)])
-        sh = na.multipoly(slide, polys, k.P[cmap[ch]], alpha=alpha)
+        sh = na.multipoly(slide, polys, k.P[cmap[ch]], alpha=alpha, box=(x, y, bw, bh))
         if sh is not None:
             dk.decorative(sh, reason)
             dk.overlap_intent(sh, _OVER)
-    return (x, y, max(len(r_) for r_ in rows) * px, len(rows) * px)
+    return (x, y, bw, bh)
 
 
 NPC = {"H": "npc_hair", "C": "npc_shirt", "F": "npc_scarf"}   # the quote's speaker: the hero, palette-swapped

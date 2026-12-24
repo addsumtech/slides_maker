@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """native_art: every primitive draws ON the page, in range, deterministically, on any canvas."""
 import _hermetic  # noqa: F401,E402 — never read the user's own taste.md / taste ledger
-import sys, tempfile
+import contextlib, io, sys, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -163,6 +163,46 @@ def chalk_xml(seed):
     na.chalk_box(s, 1, 1, 3, 2, "F2D16B", seed=seed)
     return "".join(sh._element.xml for sh in s.shapes)
 check(chalk_xml(4) == chalk_xml(4) and chalk_xml(4) != chalk_xml(5), "chalk strokes are deterministic for a seed")
+
+# many polygons as one shape: the box is the polygons' own, or the one the caller names (a pixel sprite's colour layers
+# share one box). It used to be stretched with an outline of no area from corner to corner, and that outline is a
+# hairline across the sprite in PDF viewers built on poppler (2026-12-24; MuPDF draws nothing).
+prs = dk.blank_deck(13.333, 7.5); s = dk.add_slide(prs)
+SQ = [(2.0, 2.0), (2.5, 2.0), (2.5, 2.5), (2.0, 2.5)]
+def _box_pts(sh):
+    b = [round(v / 914400.0, 3) for v in (sh.left, sh.top, sh.width, sh.height)]
+    return b, [(round(b[0] + int(p.get("x")) / na.U * b[2], 2), round(b[1] + int(p.get("y")) / na.U * b[3], 2))
+               for p in sh._element.iter(dk.qn("a:pt"))]
+check(_box_pts(na.multipoly(s, [SQ], "2438F0"))[0] == [2.0, 2.0, 0.5, 0.5], "multipoly: the box is the polygons' own")
+_b, _p = _box_pts(na.multipoly(s, [SQ], "2438F0", box=(1.0, 1.5, 3.0, 2.0)))
+check(_b == [1.0, 1.5, 3.0, 2.0] and _p == SQ, "multipoly(box=): the shape has that box, the polygon stays put ({} {})".format(_b, _p))
+try:
+    na.multipoly(s, [SQ], "2438F0", box=(2.2, 1.5, 3.0, 2.0)); check(False, "multipoly(box=): a polygon outside the box is refused")
+except ValueError:
+    check(True, "multipoly(box=): a polygon outside the box is refused")
+import visual_languages as vl
+def _flat_rings(slide):
+    """Filled outlines that enclose nothing: some PDF viewers draw each one as a stray hairline."""
+    n = 0
+    for sp in slide._element.iter(dk.qn("p:spPr")):
+        for path in ([] if sp.find(dk.qn("a:noFill")) is not None else sp.iter(dk.qn("a:path"))):
+            rings = [[]] if path.get("fill") != "none" else []
+            for el in path if rings else ():
+                if el.tag == dk.qn("a:moveTo") and rings[-1]:
+                    rings.append([])
+                rings[-1] += [(int(p.get("x")), int(p.get("y"))) for p in el.iter(dk.qn("a:pt"))]
+            for r in rings:
+                a = abs(sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(r, r[1:] + r[:1]))) / 2.0
+                n += bool(r) and a < 1e-6 * na.U * na.U
+    return n
+for _g in vl.VARIANTS["pixel"]:
+    prs = dk.blank_deck(13.333, 7.5)
+    with contextlib.redirect_stdout(io.StringIO()):
+        k = vl.use("pixel", prs, ground=_g)
+    for _page, _kw in vl.REGISTRY["pixel"]["samples"]["copy"]:
+        getattr(k, _page)(k.new_slide(), **_kw)
+    _n = [_flat_rings(s) for s in prs.slides]
+    check(not any(_n), "pixel {}: no sprite carries an outline of no area, a hairline from corner to corner ({})".format(_g, _n))
 
 for line in ok:
     print("  ok   " + line)
