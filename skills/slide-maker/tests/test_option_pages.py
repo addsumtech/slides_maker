@@ -46,6 +46,7 @@ check(len(bad) >= 5 and any("subtitle" in b for b in bad) and any("points" in b 
 check(any("source" in b for b in op.word_faults(dict(WORDS, chart=dict(WORDS["chart"], sample=False)))), "figures need a source, or say they are a sample")
 ds, wrong = op.complete([{"vl": "broadsheet"}, {"dna": "swiss", "name": "Mine"}])
 check(not wrong and ds[0]["bg"] and ds[1]["name"] == "Mine" and ds[1]["bg"], "a ready-made option needs only its name: {} {}".format(wrong, [d.get("name") for d in ds]))
+check(len(json.dumps(ds)) < 5000, "and the list stays small enough to read: {}".format(len(json.dumps(ds))))
 check(len(op.complete([{"vl": "nope"}, {"dna": "nope"}, {"name": "q"}])[1]) == 3, "an unknown name, and a token without its fields, are each named")
 ds, wrong = op.complete([dict(DRAWN, bg="F6F5F0", accents=["2E7C93", "#D9602B"])])
 check(not wrong and ds[0]["bg"] == "#F6F5F0" and ds[0]["accents"] == ["#2E7C93", "#D9602B"], "a colour without its # is the same colour: {}".format(ds))
@@ -127,6 +128,11 @@ for d, words, size in (({"dna": "swiss"}, ZH, (13.333, 7.5)), (dict(DRAWN, name=
     n = len(list(Presentation(str(pptx)).slides))
     check(notes == [] and n == len(op.pages_of(words)), "{} builds {} pages at {}: {}".format(d, n, size, notes))
 
+for d in ({"vl": "tally"}, {"dna": "swiss"}):
+    pptx, _ = build(op.complete([d])[0][0], dict(WORDS, chart=dict(WORDS["chart"], series=[["Tickets", [1680, 1720, 1730, 2610, 1840]]])))
+    ch = next(x.chart for s in Presentation(str(pptx)).slides for x in s.shapes if x.has_chart)
+    check("#,##0" in ch._chartSpace.xml, "thousands carry their separator ({})".format(d))
+
 # 3. both hand-off gates read the record
 real = lambda made, **kw: dict({"made": made, "files": ["pages/A-1.jpg"], "faults": []}, **kw)      # noqa: E731
 drawn, quiet = dict(DRAWN, draw="doors.py"), dict(DRAWN, name="Quiet")
@@ -154,6 +160,9 @@ lw.word_starts.cache_clear()
 check(lw.faulty(["海水涨到三", "米的那一夜"]) and lw.choose("海水涨到三米的那一夜", 2, unit, 8), "without ICU the grammar rules still hold")
 lw._icu = real_icu
 lw.word_starts.cache_clear()
+got = lw.choose("工单量、三类高频问题与一张工单的处理路径", 2, unit, 17)
+check(got and len(got[0]) > 5 and not lw.faulty(got), "a comma after three characters does not make a line of its own: {}".format(got))
+check(lw.choose("关上它，要从四小时前开始", 2, unit, 9) == ["关上它，", "要从四小时前开始"], "a clause of its own still does")
 check(lw.choose("internationalisation", 2, unit, 6) is None, "a Latin word is never cut")
 check(" ".join(lw.fit("How the harbour closed in one night", 4.0, 40, "Arial", bold=True)) == "How the harbour closed in one night",
       "fit() returns the same words in lines")

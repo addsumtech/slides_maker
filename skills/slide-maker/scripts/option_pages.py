@@ -116,7 +116,7 @@ def complete(ds):
         else:
             if not d.get("bg") and (d.get("vl") or d.get("dna")):
                 d = dict(vl.direction(d["vl"]) if d.get("vl") else ah.preset_directions([d["dna"]])[0], **d)
-            d = dict(d)
+            d = {k: v for k, v in d.items() if k != "sample"}   # a language's sketch picture, 400 KB: the real pages replace it
             for k in ("bg", "ink", "grey", "mute", "line", "light", "accent", "accents"):
                 vals = d.get(k) if isinstance(d.get(k), list) else [d.get(k)]
                 odd = [v for v in vals if v and not re.fullmatch(r"#?[0-9A-Fa-f]{6}", str(v))]
@@ -139,6 +139,12 @@ def pages_of(words):
 def _script(words):
     import deckkit as dk
     return "han" if dk.script_of(words["title"] + words["points"]["title"]) == "han" else None
+
+
+def _value_fmt(page):
+    """Whole numbers of a thousand and more carry their separator, as they do in the user's own sentences beside them."""
+    vals = [v for _n, vs in page["series"] for v in vs]
+    return "#,##0" if all(float(v).is_integer() for v in vals) and max(map(abs, vals)) >= 1000 else None
 
 
 def _source(words):
@@ -292,7 +298,7 @@ class _Plain:
         many = len(page["categories"]) > 8
         dk.native_chart(s, x - 0.08 * u, top, w - side - (0.3 * u if side else 0), y + h - foot - low - top,
                         page["categories"], [(n, v) for n, v in page["series"]], kind="line" if many else "column",
-                        legend=len(page["series"]) > 1, smooth=False)
+                        legend=len(page["series"]) > 1, smooth=False, value_fmt=_value_fmt(page))
         if side:
             self.rule(s, x + w - side, top + 0.2 * u, side, self.accent, 0.03)
             self.put(s, x + w - side, top + 0.36 * u, side, say, 22, bold=True, face=self.head)
@@ -330,7 +336,7 @@ def build_language(prs, d, words, folder):
         "steps": lambda s: k.process(s, title=words["steps"]["title"], steps=[tuple(i) for i in words["steps"]["items"]]),
         "chart": lambda s: k.chart(s, title=c["title"], categories=c["categories"], series=[(n, v) for n, v in c["series"]],
                                    lead=0 if len(c["series"]) > 1 else None, takeaway=c.get("takeaway") or None,
-                                   source=_source(words))}
+                                   source=_source(words), value_fmt=_value_fmt(c))}
     mod = load_drawing(folder, d) if d.get("draw") else None
     drawn = {}                                                  # page -> how many shapes the template had put there first
     for name in pages_of(words):
@@ -366,7 +372,8 @@ def build_drawn(prs, d, words, folder):
     mod = load_drawing(folder, d)
     missing = [p for p in pages_of(words) if not callable(getattr(mod, p, None))]
     if missing:
-        raise SystemExit("{} has no {}() — draw every page".format(d["draw"], "(), ".join(missing)))
+        raise SystemExit("{} has no {}(): draw every page, or give the option a ready-made look (\"vl\": \"<name>\"), which composes "
+                         "the pages you leave out".format(d["draw"], "(), ".join(missing)))
     dk.set_palette(eafont=_ea(d.get("font_body"), words), eadisplay=_ea(d.get("font_display"), words))
     if callable(getattr(mod, "setup", None)):
         mod.setup(prs)

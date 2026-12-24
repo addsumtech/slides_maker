@@ -112,12 +112,17 @@ def choose(text, n, width, limit, least=3):
         return seen[(i, j)]
     whole = max(wide(0, size), 1e-6)
 
+    def uneven(i, j):
+        """How far a line is from its even share; a stub (工单量、 over a line four times as long) costs as much as a phrase cut."""
+        share = wide(i, j) / whole * n
+        return abs(share - 1.0) / n + (0.6 if share < 0.5 else 0.0)
+
     def solve(i, left):
         if (i, left) not in best:
             out = None
             if left == 1:
                 if size - i >= least and wide(i, size) <= limit:
-                    out = (abs(wide(i, size) / whole - 1.0 / n), [size])
+                    out = (uneven(i, size), [size])
             else:
                 for j in range(i + least, size):
                     c = cut_cost(text, j)
@@ -127,7 +132,7 @@ def choose(text, n, width, limit, least=3):
                         break
                     rest = solve(j, left - 1) if c < 2.0 else None
                     if rest is not None:
-                        c += abs(wide(i, j) / whole - 1.0 / n) + rest[0]
+                        c += uneven(i, j) + rest[0]
                         if out is None or c < out[0]:
                             out = (c, [j] + rest[1])
             best[(i, left)] = out
