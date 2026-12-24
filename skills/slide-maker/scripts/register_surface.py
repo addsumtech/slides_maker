@@ -515,14 +515,14 @@ def _brutalist(slide, role, index):
 
 
 def _consulting(slide, role, index):
-    """The management-consulting page: a semantic gradient rule on top, a status stamp at the foot."""
+    """The management-consulting page: a semantic gradient rule on top, a hairline at the foot. It printed CONFIDENTIAL
+    there, a claim about the document that nobody had made; a status stamp is the user's to give (deckkit.status_stamp)."""
     W, H = _canvas(slide)
     _grad_rule(slide, 0.0, 0.0, W, dk.BLUE, dk.TEAL, h=0.11)
     _text(slide, 0.62, 0.26, W - 1.24, 0.26,
             [[(("EXECUTIVE SUMMARY" if role in ("cover", "section")
                 else "SECTION {:02d}".format(index + 1)), 9.5, _mute(), True, False)]])
     _hrule(slide, 0.62, H - 0.62, W - 1.24, _blend(dk.GROUND, dk.DEEP, 0.25))
-    _text(slide, 0.62, H - 0.55, 3.0, 0.28, [[("CONFIDENTIAL", 8.5, _mute(), True, False)]])
     return (0.62, 0.66, W - 1.24, H - 0.66 - 0.78)
 
 

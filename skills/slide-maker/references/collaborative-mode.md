@@ -39,9 +39,13 @@ direction*; the single real render confirms *fidelity*.
    *languages*, never three shades of one idea. **The user picks from REAL SLIDES**: every option is
    built as a .pptx in the user's own words and rendered, by one command that is the same for every
    agent (`scripts/option_pages.py`, step 3). It shows four options:
-   - **one or two DRAWN for this topic** (`"draw"`): you draw the topic's own object and compose all
-     four pages round it. This is the option at the level of the ready-made templates; give it the
-     work. Two only when they are two different things, not one thing in two palettes;
+   - **one or two DRAWN for this topic** (`"draw"`), at the level of the ready-made templates; give
+     them the work. Two ways, and a set may hold one of each:
+     *a look of its own*, when the topic has an object a stranger would recognise (a gate, a hive, an
+     engine): you draw it and compose all four pages round it;
+     *on a ready-made look*, when it has not (a quarterly review, a policy, a budget): take the visual
+     language that fits and draw one or two of its pages for this topic, the steps first
+     (`--new "<Name>" --on <look>`). The template carries the rest, so this is also the safer one;
    - **one ready-made visual language that fits** (`"vl"`), more when the topic suits two;
    - **the rest quiet**: a preset (`"dna"`, read each `when` in `scripts/presets.py`) and/or one plain
      palette-and-type look. Not every occasion wants a rich deck, so always keep a quiet one.
@@ -86,8 +90,8 @@ direction*; the single real render confirms *fidelity*.
    only its name: `{"vl": "broadsheet"}` or `{"dna": "swiss"}`, and option_pages.py fills in the rest.
    The option drawn for the topic adds `"draw": "<module>.py"` (step 3); the plain one omits it.
    (`cover_motif` / `ambient_motif`, raw HTML motifs, still mark a direction as invented where no real
-   page can be rendered.)    palette. Keep the **fonts portable** (Georgia, Arial/Helvetica, 'Times New Roman', Consolas, Verdana — present on
-   macOS+Windows) so the preview and the eventual pptx agree. This same token set seeds the chosen
+   page can be rendered.) Keep the **fonts portable** (Georgia, Arial/Helvetica, 'Times New Roman',
+   Consolas, Verdana — present on macOS+Windows) so the preview and the eventual pptx agree. This same token set seeds the chosen
    direction's `style.py` later, so there's **one source of truth** and no HTML→pptx drift. Write the
    2–4 directions to a `directions.json` in a disposable `_directions/` subfolder of the deck folder.
 3. 🔴 **Build the options as real pages, in the deck's `_directions/` folder:**
@@ -97,16 +101,18 @@ direction*; the single real render confirms *fidelity*.
      no real numbers yet leave `chart` out, or set `"sample": true` and the page says so itself.
    - **`python3 scripts/option_pages.py _directions --new "<Name>"`** writes the start of a drawn option.
      Read `references/examples/option_drawn_example.py` first (the same four pages, finished, for another
-     topic; take the method, not the look). In short: find the ONE thing a stranger would recognise this
+     topic; take the method, not the look). `--on <look>` starts pages on a ready-made look instead, with the
+     steps page already composed round a `thing()` you draw. In short: find the ONE thing a stranger would recognise this
      topic by, look up its real shape and proportions, draw it once as a `scene.World` that takes a
      state, then let it do each page's work — the cover shows it at its most striking, each point sits on
      the part it is about, each step is the thing a little further on, the numbers take its material.
-     A topic with no object of its own still has a place, a document or an instrument (a queue, a
-     ledger, a ward board).
+     Boxes, straight lines and dots are not a drawing, however they are made, and neither is one picture
+     repeated beside every item.
    - **`python3 scripts/option_pages.py _directions --images photos|illustrations|none`** builds and
-     renders all of them, about ten seconds, and prints every fault with a ✗: an option that did not
-     build, a "drawn" one that is only boxes or repeats the plain layout, words missing from a page, a
-     layout fault, and everything `directions_diversity.py` checks — a pair matching on ≥3 of the four
+     renders all of them, about ten seconds (a deck that is not 16:9 adds `--size WxH` in inches, such as
+     `--size 7.5x13.333`), and prints every fault with a ✗: an option that did not build, a drawn page
+     that holds no drawing, a small one (under a fifth of the page) or the same one for every item, a
+     drawn option laid out like the plain one, words missing from a page, a layout fault, and everything `directions_diversity.py` checks — a pair matching on ≥3 of the four
      axes, no option invented for the topic, and the picture rules. **`--images` is what
      `direction_gate.images` will record:** a deck WITH pictures (the user's, generated or fetched)
      offers at least one visual language, and a deck with **NO pictures (`none`) at least one NATIVE**

@@ -16,7 +16,6 @@ boxes round text, three or four soft hues each meaning one thing (sea, river, la
 import math
 
 import deckkit as dk
-import display_type as dt
 import line_words
 import native_art as na
 import scene as sc
@@ -86,21 +85,18 @@ def points(s, w):
     parts = [(-560, -70), (-215, 262), (-5, -JOINT), (0, 0)]                    # the part each point is about: ship, door, joint
     places = [(.75, 2.75, 3.1), (3.4, 6.0, 4.0), (9.9, 2.9, 2.9), (9.9, 4.6, 2.9)]
     for (head, line), part, (x, y, wide) in zip(w["items"], parts, places):
-        px, py = T(*part)
-        tip = x + dt.line_width(head, 22, dk.FONT, dk.EAFONT, True) + .2         # the leader starts where the words end
-        if tip < px:
-            na.polyline(s, [(tip, y + .22), (px, py)], SIGNAL, w=1.25)
-        na.disc(s, px, py, .1, SIGNAL)
-        say(s, x, say(s, x, y, wide, head, 22, INK, True) + .04, wide, line, 16)
+        sc.callout(s, T, part, x, y, head, line, w=wide, size=22)                # the words, and a line from them to the part
 
 
 def steps(s, w):
     say(s, .7, .55, 11.8, w["title"], 30, INK, True)
     n = len(w["items"])
     wide = (13.333 - 1.4 - .17 * (n - 1)) / n
+    shut = [max(0, i - 1) / (n - 2) for i in range(n)]                          # the first two moves happen before the doors stir
+    camera = sc.fit([barrier(v, DAY) for v in shut], (wide, 3.9), only=("door", "joint"))      # one camera that holds every state
     for i, (head, line) in enumerate(w["items"]):
-        x, state = .7 + i * (wide + .17), max(0, i - 1) / (n - 2)                # the first two moves happen before the doors stir
-        barrier(state, DAY, ships=[(-330, -60)] if i == 0 else ()).shoot(s, cx=-110, view_w=140 * wide, cy=0, window=(x, 1.5, wide, 3.9))
+        x = .7 + i * (wide + .17)
+        barrier(shut[i], DAY, ships=[(-330, -60)] if i == 0 else ()).shoot(s, window=(x, 1.5, wide, 3.9), **camera)
         say(s, x, say(s, x, 5.62, wide, head, 22, SIGNAL if i == n - 1 else INK, True) + .05, wide - .1, line, 16)
 
 

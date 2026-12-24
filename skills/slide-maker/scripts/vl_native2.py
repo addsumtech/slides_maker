@@ -155,15 +155,17 @@ def lang_of(*texts, k=None, f=None):
     """The language a structural label is set in: the script of the label's own words (Hangul, kana, Han), else en.
     Kanji alone is Chinese OR Japanese, so a Han verdict asks the rest of the page (`f`) and the deck (`k`: its
     remembered words and every slide's text): kana or Hangul there wins (final review, 2026-10-09: a Japanese
-    cover's sidebar read 本期, a figure 图 1)."""
-    scr = dk.script_of("".join(t for t in texts if t))
-    if scr == "han" and (k is not None or f):
+    cover's sidebar read 本期, a figure 图 1). A label on a page with no words of its own yet (an ordinary page's plate
+    number) takes the deck's language the same way: a Chinese deck went 图版 1, 图版 2, PL. 3 (2026-12-24)."""
+    own = "".join(t for t in texts if t)
+    scr = dk.script_of(own)
+    if (scr == "han" or not own.strip()) and (k is not None or f):
         more = [v for v in (f or {}).values() if isinstance(v, str)]
         if k is not None:
             more += [v for v in k.memo.values() if isinstance(v, str)]
             more += [sh.text_frame.text for sl in k.prs.slides for sh in sl.shapes if getattr(sh, "has_text_frame", False)]
         wider = dk.script_of("".join(more))
-        if wider in ("kana", "hangul"):
+        if wider in ("kana", "hangul") or not own.strip():
             scr = wider
     return {"han": "zh", "kana": "ja", "hangul": "ko"}.get(scr, "en")
 

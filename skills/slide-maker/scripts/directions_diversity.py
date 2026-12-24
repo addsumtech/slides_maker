@@ -130,9 +130,9 @@ def _bespoke(d):
     """A direction is BESPOKE when it carries its own motif HTML rather than borrowing a
     preset's `dna`. That is the only machine-visible difference between "a register invented
     for this content" and "a preset with the serial number filed off". `draw` is the same thing as real
-    slides: a module that draws this topic's own pages (option_pages.py) — on a visual language it is that
-    language's page, not a look of its own."""
-    return bool((d.get("draw") and not d.get("vl")) or d.get("cover_motif") or d.get("ambient_motif"))
+    slides: a module that draws this topic's own pages (option_pages.py), in a look of its own or on a ready-made
+    one — the safer of the two where the topic has no object to carry four pages (the user, 2026-12-24)."""
+    return bool(d.get("draw") or d.get("cover_motif") or d.get("ambient_motif"))
 
 
 _DRAWS = re.compile(r"<\s*(svg|circle|rect|path|polygon|polyline|line|ellipse|canvas)\b", re.I)
@@ -299,7 +299,7 @@ def pages_fault(directions):
     ds = [d for d in (directions or []) if isinstance(d, dict)]
     pages = {d.get("name", "?"): d.get("pages") if isinstance(d.get("pages"), dict) else {} for d in ds}
     how = " — build the set with scripts/option_pages.py <_directions folder> (references/collaborative-mode.md, Gate A)"
-    if not any(p.get("made") == "drawn" and p.get("files") for p in pages.values()):
+    if not any((p.get("made") == "drawn" or p.get("drawn")) and p.get("files") for p in pages.values()):
         return "no option was drawn for this topic as real pages; the user chose from sketches" + how
     left = [n for n, p in pages.items() if not p.get("files")]
     if left:

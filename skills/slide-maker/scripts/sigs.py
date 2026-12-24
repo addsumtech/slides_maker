@@ -34,7 +34,7 @@ sys.path.insert(0, HERE)
 # supply the geometry". Leaving the surface kits out of it therefore did worse than hide them — it
 # told anyone asking for `halftone` or `starburst` to hand-roll the thing that had just been built.
 MODULES = ("deckkit", "designed_charts", "register_surface", "citations", "ornaments", "image_fx",
-           "image_series", "display_type", "visual_languages", "native_art", "sci_figs")
+           "image_series", "display_type", "visual_languages", "native_art", "sci_figs", "scene", "line_words")
 
 # The three call-shape errors that actually cost round-trips on a real build. They are properties of
 # the API that no single signature line states, so they are printed with every lookup rather than
@@ -922,13 +922,15 @@ def placed_example(name, lang, ground=None):
 # these and was told "no helper named" (audit 2026-10-09).
 _PREFIX = {"dk": "deckkit", "dc": "designed_charts", "rs": "register_surface", "vl": "visual_languages",
            "na": "native_art", "orn": "ornaments", "ims": "image_series", "dt": "display_type",
-           "k": "Kit", "kit": "Kit", "Kit": "Kit", "sf": "sci_figs"}
+           "k": "Kit", "kit": "Kit", "Kit": "Kit", "sf": "sci_figs", "sc": "scene"}
 _PREFIX.update({m: m for m in MODULES})
 
 
 def _canon(name, reg):
     """The registry key for a name as a build script writes it: `vl.use` -> `use`, `rs.ground` -> `ground`,
     `k.cover` / `vl.cover` -> `Kit.cover`. A helper an earlier module shadows is registered as `<module>.<name>`."""
+    if name in ("scene.World", "sc.World"):
+        return "World"
     if name in reg or "." not in name:
         return name
     pre, _, base = name.partition(".")
@@ -974,6 +976,11 @@ def load():
         for name, fn in vars(_vl.Kit).items():
             if not name.startswith("_") and inspect.isfunction(fn):
                 out.setdefault("Kit." + name, ("visual_languages", fn))
+        import scene as _sc                          # the drawing: World() and what it can hold (an agent looked it up, 2026-12-24)
+        out.setdefault("World", ("scene", _sc.World))
+        for name, fn in vars(_sc.World).items():
+            if not name.startswith("_") and inspect.isfunction(fn):
+                out.setdefault("World." + name, ("scene", fn))
     except Exception as e:
         print(f"sigs: cannot list the visual-language kit ({type(e).__name__}: {e})", file=sys.stderr)
     return out

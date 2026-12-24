@@ -19,6 +19,7 @@ world become one continuous push, pull or pan in PowerPoint (Morph), with a fade
     s = dk.add_slide(prs)
     T = w.shoot(s, cx=30, view_w=26, ground=(20, 5.2))   # world y=20 lands 5.2 in from the top
     sc.callout(s, T, (29, 15), 9.3, 5.4, "城市几何", "街谷困住热量、挡风")
+    w.shoot(s, window=(6, 1, 6, 5), **sc.fit(w, (6, 5), only="tower"))   # the camera that makes the towers fill that window
     sc.morph_in(s)                                         # Morph from the previous camera
 
 World units are inches at zoom 1. `view_w` is how many world inches the slide's width shows; smaller
@@ -54,7 +55,8 @@ def _rgb(c):
 
 
 class World:
-    """Items in world inches. Keys must be unique: they are the Morph identity across slides."""
+    """Items in world inches (or any unit of the thing's own): rect, disc, poly, line, text, picture; then shoot().
+    Keys must be unique: they are the Morph identity across slides."""
 
     def __init__(self):
         self.items = []
@@ -233,21 +235,59 @@ def _polyline(slide, runs, color, width_pt, dash):
     return shp
 
 
-def callout(slide, T, point, tx, ty, head, body=None, color=None, w=2.6, font=None, ea=None):
-    """A label at (tx, ty) on the slide with a hairline to `point` in the WORLD (mapped through T, the
-    camera shoot() returned) — the museum-plate annotation: the text sits in clear space, the line
-    reaches into the drawing. Returns the text box."""
+def fit(worlds, frame, only=None, margin=0.05):
+    """The camera that shows the drawing as LARGE as `frame` (width, height in inches) allows:
+
+        w.shoot(s, window=(x, y, 6, 5), **sc.fit(w, (6, 5)))
+
+    A list of worlds — one thing in its successive states — gets ONE camera that holds all of them, so nothing drifts out
+    of its window and the states compare. `only` names the parts that must be in view (a key, or how keys start: "door");
+    without it, everything that is not marked bleed=True. `margin` is the clear share on every side."""
+    worlds = [worlds] if isinstance(worlds, World) else list(worlds)
+    names = (only,) if isinstance(only, str) else tuple(only or ())
+    boxes = [box for w in worlds for kind, key, box, a, _lod in w.items
+             if (key.startswith(names) if names else kind == "line" or not a.get("bleed"))]
+    if not boxes:
+        raise ValueError("fit(): nothing to frame — " + ("no key starts with %s" % ", ".join(names) if names else
+                                                         "every item is bleed=True; name the parts with only="))
+    x0, y0 = min(b[0] for b in boxes), min(b[1] for b in boxes)
+    x1, y1 = max(b[0] + b[2] for b in boxes), max(b[1] + b[3] for b in boxes)
+    room = 1 - 2 * margin
+    return dict(cx=(x0 + x1) / 2, cy=(y0 + y1) / 2,
+                view_w=max((x1 - x0) / room, (y1 - y0) / room * frame[0] / frame[1], 1e-6))
+
+
+def callout(slide, T, point, tx, ty, head, body=None, color=None, w=2.6, font=None, ea=None, size=15):
+    """A label at (tx, ty) on the slide with a hairline to `point` in the WORLD (mapped through T, the camera shoot()
+    returned) — the museum-plate annotation: the text sits in clear space, the line reaches into the drawing. The line
+    starts at the side of the words that faces the point, so it never hangs in the air or runs through them. `size` is the
+    heading's (22 on a page that is presented); the line under it is set a step smaller. Returns the text box."""
+    import line_words
     ink = _rgb(color) if color is not None else dk.DEEP
     px, py = T(*point)
     w = min(w, _canvas(slide)[0] - tx)                # the label box stays on the page too
-    paras = [[(head, 15, ink, True, False, font, ea)]]
-    if body:
-        paras.append([(body, 12.5, dk.MUTE, False, False, font, ea)])
-    tb = dk.text(slide, tx, ty, w, 0.95, paras, space_after=1)
-    ln = slide.shapes.add_connector(1, Inches(tx + 0.02), Inches(ty - 0.04), Inches(px), Inches(py))
+    small = 12.5 if size == 15 else max(12.5, round(size * .72))
+    face, east = font or dk.FONT, ea or dk.EAFONT
+    heads = line_words.fit(head, w - .1, size, face, east, True)
+    bodies = line_words.fit(body, w - .1, small, face, east) if body else []
+    hh = sum(dk.measure_text([(ln, True)], w, size, font=face) for ln in heads)
+    h = hh + sum(dk.measure_text([(ln, False)], w, small, font=face) for ln in bodies) + .06
+    tb = dk.text(slide, tx, ty, w, h, [[(ln, size, ink, True, False, font, ea)] for ln in heads]
+                 + [[(ln, small, dk.MUTE, False, False, font, ea)] for ln in bodies], space_after=0)
+    import display_type as dt
+    wide = max(dt.line_width(ln, size, face, east, True) for ln in heads)
+    full = max([wide] + [dt.line_width(ln, small, face, east, False) for ln in bodies])
+    mid = ty + hh / 2
+    if px > tx + full:
+        start = (tx + (full if py > ty + hh else wide) + .12, mid)
+    elif px < tx:
+        start = (tx - .1, mid)
+    else:
+        start = (min(max(px, tx + .02), tx + full), ty - .04 if py < ty + h / 2 else ty + h + .02)
+    ln = slide.shapes.add_connector(1, Inches(start[0]), Inches(start[1]), Inches(px), Inches(py))
     dk._flat(ln)
     ln.line.color.rgb = ink
-    ln.line.width = Pt(0.75)
+    ln.line.width = Pt(0.75 if size == 15 else 1.25)
     from pptx.oxml.ns import qn
     end = ln.line._get_or_add_ln().makeelement(qn("a:tailEnd"), {"type": "oval", "w": "med", "len": "med"})
     ln.line._get_or_add_ln().append(end)          # the leader ends in a dot ON the point it names

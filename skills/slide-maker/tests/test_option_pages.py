@@ -47,6 +47,9 @@ check(any("source" in b for b in op.word_faults(dict(WORDS, chart=dict(WORDS["ch
 ds, wrong = op.complete([{"vl": "broadsheet"}, {"dna": "swiss", "name": "Mine"}])
 check(not wrong and ds[0]["bg"] and ds[1]["name"] == "Mine" and ds[1]["bg"], "a ready-made option needs only its name: {} {}".format(wrong, [d.get("name") for d in ds]))
 check(len(op.complete([{"vl": "nope"}, {"dna": "nope"}, {"name": "q"}])[1]) == 3, "an unknown name, and a token without its fields, are each named")
+ds, wrong = op.complete([dict(DRAWN, bg="F6F5F0", accents=["2E7C93", "#D9602B"])])
+check(not wrong and ds[0]["bg"] == "#F6F5F0" and ds[0]["accents"] == ["#2E7C93", "#D9602B"], "a colour without its # is the same colour: {}".format(ds))
+check("#RRGGBB" in "".join(op.complete([dict(DRAWN, accent="navy")])[1]), "a colour that is no hex is named, with the notation")
 
 # 2. drawn, or only said to be
 td = Path(tempfile.mkdtemp())
@@ -60,12 +63,37 @@ def page(s, w):
         dk.text(s, 1.1 + 3 * i, 2.2, 2.6, 1, [[(head, 20, dk.DEEP, True, False)]])
 cover = points = steps = chart = page
 ''', encoding="utf-8")
-(td / "steps_only.py").write_text('''import deckkit as dk
+(td / "stamps.py").write_text('''import deckkit as dk
+import native_art as na
+def page(s, w):
+    dk.text(s, 1, 0.7, 11, 1, [[(w["title"], 32, dk.DEEP, True, False)]])
+    for i, (head, line) in enumerate(w["items"] if isinstance(w.get("items"), list) else [(w.get("subtitle") or w["takeaway"], "")]):
+        na.poly(s, [(9, 2 + i), (9.5, 1.6 + i), (10, 2 + i), (9.9, 2.4 + i), (9.5, 2.6 + i), (9.1, 2.4 + i)], fill="8FA878")
+        dk.text(s, 1, 2 + i, 7, .8, [[(head + " " + line, 18, dk.DEEP, False, False)]])
+cover = points = steps = chart = page
+''', encoding="utf-8")
+(td / "steps_only.py").write_text('''import math
+import native_art as na
 def steps(s, w, k):
     x, y, wide, high = k.frame(s, title=w["title"])
-    for i, (head, line) in enumerate(w["items"]):
-        dk.disc(s, x + i * 2.5, y + 0.4, 0.5, fill="A32018")
-        k.text(s, x + i * 2.5, y + 1.1, 2.3, 0.5, head, 20)
+    for i, (head, line) in enumerate(w["items"]):                       # a leaf that opens
+        r = 1.35
+        na.poly(s, [(x + 1.35 + i * 2.8 + r * math.sin(t / 8 * math.pi) * (.55 + .15 * i), y + 1.4 - r * math.cos(t / 8 * math.pi)) for t in range(16)], fill="A32018")
+        k.text(s, x + i * 2.8, y + 2.9, 2.6, 0.5, head, 20)
+''', encoding="utf-8")
+(td / "cards.py").write_text('''import math
+import deckkit as dk
+import native_art as na
+def card(x, y, w, h, r=.12):
+    return [(cx + r * math.cos(math.radians(a + 30 * j)), cy + r * math.sin(math.radians(a + 30 * j))) for cx, cy, a in
+            ((x + w - r, y + r, -90), (x + w - r, y + h - r, 0), (x + r, y + h - r, 90), (x + r, y + r, 180)) for j in range(4)]
+def page(s, w):
+    dk.text(s, 1, 0.5, 11, 1, [[(w["title"], 32, dk.DEEP, True, False)]])
+    for i, (head, line) in enumerate(w["items"] if isinstance(w.get("items"), list) else [(w.get("subtitle") or w["takeaway"], "")]):
+        na.poly(s, card(1 + 2.9 * i, 1.8, 2.7, 3.6), fill="E0703A")
+        na.poly(s, card(1.3 + 2.9 * i, 2.4, 1.9, 1), fill="FFFFFF")
+        dk.text(s, 1 + 2.9 * i, 5.6, 2.7, .8, [[(head, 18, dk.DEEP, False, False)]])
+cover = points = steps = chart = page
 ''', encoding="utf-8")
 (td / "forgets.py").write_text((td / "steps_only.py").read_text().replace("head, 20", "'step', 20"), encoding="utf-8")
 
@@ -84,6 +112,11 @@ pptx, notes = build(dict(DRAWN, draw="doors.py"))
 check(notes == [] and len(Presentation(str(pptx)).slides) == 4, "the worked example is a drawn option without a fault: {}".format(notes))
 _, notes = build(dict(DRAWN, draw="boxes.py"))
 check(any("no drawing" in n for n in notes), "boxes and words are not a drawing: {}".format(notes))
+_, notes = build(dict(DRAWN, draw="stamps.py"))
+check(any("the drawing is small" in n and "cover" in n and "steps" in n for n in notes), "a drawing the size of a stamp is named: {}".format(notes))
+_, notes = build(dict(DRAWN, draw="cards.py"))
+check(any("no drawing on cover" in n for n in notes) and any("the same picture stands beside every item" in n and "points and steps" in n for n in notes),
+      "a card with rounded corners is a card, and one picture four times says nothing: {}".format(notes))
 _, notes = build(dict(vl.direction("broadsheet"), draw="steps_only.py"))
 check(notes == [], "a template with one page drawn on it builds: {}".format(notes))
 _, notes = build(dict(vl.direction("broadsheet"), draw="forgets.py"))
@@ -99,6 +132,10 @@ real = lambda made, **kw: dict({"made": made, "files": ["pages/A-1.jpg"], "fault
 drawn, quiet = dict(DRAWN, draw="doors.py"), dict(DRAWN, name="Quiet")
 check(dd.pages_fault([dict(drawn, pages=real("drawn")), dict(quiet, pages=real("plain"))]) is None, "a set built as real pages passes")
 check("drawn for this topic" in (dd.pages_fault([dict(quiet, pages=real("plain"))]) or ""), "a set with nothing drawn does not")
+on_look = dict(vl.direction("broadsheet"), draw="steps_only.py")
+check(dd.pages_fault([dict(on_look, pages=real("language", drawn=True)), dict(quiet, pages=real("plain"))]) is None and not dd.check([on_look, quiet])["no_bespoke"],
+      "pages drawn for the topic on a ready-made look count")
+check("drawn for this topic" in (dd.pages_fault([dict(vl.direction("broadsheet"), pages=real("language"))]) or ""), "the look alone does not")
 check("Quiet" in (dd.pages_fault([dict(drawn, pages=real("drawn")), quiet]) or ""), "nor one shown half in sketches")
 check("no drawing" in (dd.pages_fault([dict(drawn, pages=real("drawn", faults=["no drawing"]))]) or ""), "nor one shown with a printed fault")
 for f in ("render_deck.py", "codex_delivery_gate.py"):
@@ -154,6 +191,53 @@ w.shoot(s, cx=5, cy=0, view_w=10, window=(2, 1, 6, 3))
 box = s.shapes[-1]
 x0, y0, x1, y1 = (v / 914400.0 for v in (box.left, box.top, box.left + box.width, box.top + box.height))
 check(x0 >= 1.99 and y0 >= 0.99 and x1 <= 8.01 and y1 <= 4.01 and x1 - x0 > 5.9, "the outline fills the window and stays in it: {}".format((x0, y0, x1, y1)))
+
+
+def disc_world(x):
+    w = sc.World()
+    w.rect("sky", -100, -100, 300, 300, fill="DDE6CF", bleed=True)
+    w.disc("ball", x, 0, 2, fill="D9602B")
+    return w
+
+
+cam = sc.fit([disc_world(0), disc_world(8)], (5, 5), margin=.1)
+check(abs(cam["cx"] - 5) < 1e-6 and abs(cam["view_w"] - 12.5) < 1e-6, "one camera holds every state, and the ground does not count: {}".format(cam))
+check(sc.fit(disc_world(0), (5, 5), only="sky", margin=0)["view_w"] == 300, "only= names the parts to hold")
+try:
+    sc.fit(disc_world(0), (5, 5), only="moon")
+    check(False, "a part that is not there is an error")
+except ValueError as e:
+    check("moon" in str(e), "and says which: {}".format(e))
+for part, tx, ty, side in (((9, 1), 1, 3, "right"), ((1, 1), 10, 3, "left"), ((1, 1), 5.6, 6, "above"), ((1, 1), 5.6, .4, "below")):
+    s = dk.add_slide(prs)
+    T = disc_world(0).shoot(s, cx=1, cy=1, view_w=13.333)
+    sc.callout(s, T, part, tx, ty, "The ball", "What it is", size=22, w=2.4)
+    ln = next(x for x in s.shapes if "<p:cxnSp" in x._element.xml)
+    bx, by = ln.begin_x / 914400.0, ln.begin_y / 914400.0
+    ok = {"right": tx + .8 < bx < tx + 2.4, "left": bx < tx, "above": by < ty, "below": by > ty + .4}[side]
+    check(ok and abs(ln.end_x / 914400.0 - T(*part)[0]) < .01, "the leader leaves the words on the side of its part ({}): {}".format(side, (bx, by)))
+
+# 7. a new option is listed, and a preset claims nothing about the document
+nd = Path(tempfile.mkdtemp()) / "_directions"
+with contextlib.redirect_stdout(io.StringIO()) as said:
+    check(op.start(nd, "Tide gauge") == 0 and op.start(nd, "Tide gauge") == 2, "--new writes once and never overwrites")
+ds = json.loads((nd / "directions.json").read_text(encoding="utf-8"))
+check(len(ds) == 1 and ds[0]["draw"] == "tide_gauge.py" and op.complete(ds)[1] == [] and "words.json" in said.getvalue(), "--new lists the option: {}".format(ds))
+with contextlib.redirect_stdout(io.StringIO()):
+    check(op.start(nd, "Front page", "broadsheet") == 0 and op.start(nd, "Lost", "nope") == 2, "--on starts pages on a ready-made look, and knows its names")
+ds = json.loads((nd / "directions.json").read_text(encoding="utf-8"))
+check(len(ds) == 2 and ds[1]["vl"] == "broadsheet" and ds[1]["name"] == "Front page" and not (nd / "lost.py").exists(), "and lists it: {}".format(ds[-1]))
+code = (nd / "front_page.py").read_text(encoding="utf-8")
+(td / "front_page.py").write_text(code.replace('raise NotImplementedError("draw the thing the steps happen to")', """import math
+    w.poly("leaf", [(math.sin(t / 8 * math.pi) * (4 + step), -9 * math.cos(t / 8 * math.pi)) for t in range(16)], fill=lead, line=ink)
+    return w"""), encoding="utf-8")
+_, notes = build(dict(ds[1]))
+check(notes == [], "its steps page works as soon as the thing is drawn: {}".format(notes))
+pptx, _ = build(op.complete([{"dna": "consulting"}])[0][0])
+check("CONFIDENTIAL" not in "".join(x.text_frame.text for s in Presentation(str(pptx)).slides for x in s.shapes if x.has_text_frame), "nobody said it was confidential")
+pptx, _ = build(op.complete([{"vl": "herbarium"}])[0][0], dict(ZH, chart=dict(WORDS["chart"], title="水位一天涨两次")))
+plates = [x.text_frame.text for s in Presentation(str(pptx)).slides for x in s.shapes if x.has_text_frame and ("PL." in x.text_frame.text or "图版" in x.text_frame.text)]
+check(len(plates) == 4 and all("图版" in p for p in plates), "a Chinese deck's plate numbers are Chinese on every page: {}".format(plates))
 
 for f_ in fails:
     print("FAIL", f_)

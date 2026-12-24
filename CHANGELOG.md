@@ -19,6 +19,9 @@ section is a distilled summary — the full notes live on the
 - **Long axes stay readable**: a sequence of more than twelve times, dates or years is labelled every n-th tick; 49 half hours were three-line shreds.
   Names at the ends of lines that finish close together no longer sit on one another, and a second series never takes the first one's colour.
 - `scene.World.poly()` draws any outline (a hull, a leaf, a gate) in the thing's own units; the camera cuts it at the frame.
+- `scene.fit()` gives the camera that shows a drawing as large as its window allows, one camera for all the states of a sequence, and
+  `scene.callout()` starts its line at the side of the words that faces the part (it hung above them and could run through them).
+- The `consulting` preset printed CONFIDENTIAL at the foot of every page. Nobody had said so; the line is gone, a stamp is yours to give.
 - **Notation stays right**: `text()` and `table()` set QKᵀ, dₖ, CO₂, 10⁻³ (and `d_{model}`) as real super/subscripts. The lint names a
   symbol that is flattened elsewhere in the deck, typed-out `d_k`, and text that runs under opaque shapes drawn after it. Addresses, file
   names and code keep their braces. The √ beside Chinese text takes a face whose root sign sits against its symbol.

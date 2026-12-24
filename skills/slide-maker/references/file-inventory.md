@@ -531,7 +531,7 @@ waiver once carried a whole deck through `all hand-off gates pass` with no indep
   generic-concrete | stylized-illustration | fallback-rung, which also injects the
   non-photographic render mode for the two illustration intents) /
   `generate_images_openai.py` (**metered** API path — gated, see the BILLING GATE). `option_pages.py` (the direction gate's options as
-  REAL slides: `--new "<Name>"` starts one drawn for the topic, then one command builds every option in the same words
+  REAL slides: `--new "<Name>"` starts one drawn for the topic, `--on <look>` its pages on a ready-made look, then one command builds every option in the same words
   (`words.json`), renders it, checks it and writes the page; worked example: `references/examples/option_drawn_example.py`)
   · `line_words.py` (where a Chinese or Japanese heading may break: between words, from the system's ICU, never between a
   number and its unit; `line_words.fit(words, width, size, face, bold=True)` gives the lines) · `archetypes_html.py` (that

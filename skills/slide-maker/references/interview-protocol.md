@@ -191,7 +191,8 @@ four template choices:
          image tool it's the OTHER branch — Q1(d)'s style gate — which stays at 3.)*
        - 🔴 **AT LEAST ONE of the offered directions MUST be a bespoke register invented for THIS
          topic — not a preset, and DRAWN as real pages** (`"draw": "<module>.py"`, started with
-         `option_pages.py --new`). Presets are the FLOOR you beat, not the menu you satisfy. It is a
+         `option_pages.py --new`; with `--on <look>` when the topic has no object of its own to carry
+         four pages: its pages are then drawn on the ready-made look that fits). Presets are the FLOOR you beat, not the menu you satisfy. It is a
          requirement, not a fallback for "a topic no preset fits". The library raises the floor;
          your job is still to beat it.
          **Why this became a MUST rather than a preference:** the previous wording ("PREFER a bespoke

@@ -208,7 +208,7 @@ PRESETS = {
                    "gradient_rule along the top; a SEMANTIC 5-colour contract (navy=structure, "
                    "emerald=good/opportunity, gold=brand/highlight, coral=risk/gap, slate=neutral) "
                    "propagated to headings/badges/table-columns/chart-series; scorecard tiles, "
-                   "step_list roadmaps, quadrant/matrix; a small CONFIDENTIAL footer status_stamp. "
+                   "step_list roadmaps, quadrant/matrix; a small footer status_stamp only when the user gives one. "
                    "ICONS: heroicons-solid or tabler, sparingly, for the few section/category marks + "
                    "status flags ONLY (not on every KPI tile) — alongside, not on top of, the furniture.",
         "guard": "no CONTENT-slide title that isn't a full-sentence conclusion (covers/dividers/"

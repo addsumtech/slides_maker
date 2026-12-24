@@ -2,6 +2,7 @@
 """The options the user picks from, as REAL slides: the same pages, in the user's own words, once per direction.
 
     python3 option_pages.py _directions --new "Tide gauge"     # start a direction DRAWN for this topic
+    python3 option_pages.py _directions --new "Front page" --on broadsheet     # ... or draw pages of it on a ready-made look
     python3 option_pages.py _directions --images none          # build every option, check it, write directions.html
 
 WHY. The options page used to draw every direction with one fixed set of HTML boxes, so a look invented for the
@@ -11,9 +12,10 @@ Now each option is built as a .pptx, rendered, and shown as it really is:
 
   drawn      "draw": "<module>.py" in directions.json — cover / points / steps / chart drawn for THIS topic by the
              agent. One or two per set; this is the option at the level of the ready-made templates.
-  language   "vl": "<name>" — a ready-made visual language composes the pages. Nothing to write; to show the look at its
-             best, add "draw": "<module>.py" with only the pages you draw on it yourself (steps first), each taking the
-             kit as a third argument: def steps(s, w, k): x, y, width, height = k.frame(s, title=w["title"])
+  language   "vl": "<name>" — a ready-made visual language composes the pages. Nothing to write. With "draw":
+             "<module>.py" the pages you draw on it yourself (steps first) replace its own, each taking the kit as a third
+             argument: def steps(s, w, k): x, y, width, height = k.frame(s, title=w["title"]). That also counts as an
+             option drawn for the topic, and is the safer one when the topic has no object of its own to carry four pages.
   plain      a preset ("dna") or a palette-and-type token — quiet, clean pages, built here. Nothing to write.
 
 The folder holds two files. `directions.json`, the options in the order they are shown (a ready-made one needs only its name):
@@ -53,6 +55,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 PAGES = ("cover", "points", "steps", "chart")
+SMALL_DRAWING = .20                      # finished ones cover 31-100 % of a page; the ones that read as clip art, 6-17 %
 SAMPLE_NOTE = {"han": "示意数据，不是真实数字", None: "Sample data, not real figures"}
 
 
@@ -113,6 +116,15 @@ def complete(ds):
         else:
             if not d.get("bg") and (d.get("vl") or d.get("dna")):
                 d = dict(vl.direction(d["vl"]) if d.get("vl") else ah.preset_directions([d["dna"]])[0], **d)
+            d = dict(d)
+            for k in ("bg", "ink", "grey", "mute", "line", "light", "accent", "accents"):
+                vals = d.get(k) if isinstance(d.get(k), list) else [d.get(k)]
+                odd = [v for v in vals if v and not re.fullmatch(r"#?[0-9A-Fa-f]{6}", str(v))]
+                if odd:
+                    bad.append("{} ({}): `{}` is {!r}; a colour is written #RRGGBB".format(who, d.get("name") or "no name", k, odd[0]))
+                elif d.get(k):                                  # "2E7C93" and "#2E7C93" are the same colour
+                    full = ["#" + str(v).lstrip("#") for v in vals if v]
+                    d[k] = full if isinstance(d[k], list) else full[0]
             lost = [k for k in ("name", "bg", "ink", "accent", "font_display", "font_body", "cover", "skeleton") if not d.get(k)]
             if lost:
                 bad.append("{} ({}) has no {}".format(who, d.get("name") or "no name", ", ".join(lost)))
@@ -320,12 +332,15 @@ def build_language(prs, d, words, folder):
                                    lead=0 if len(c["series"]) > 1 else None, takeaway=c.get("takeaway") or None,
                                    source=_source(words))}
     mod = load_drawing(folder, d) if d.get("draw") else None
+    drawn = {}                                                  # page -> how many shapes the template had put there first
     for name in pages_of(words):
-        own = getattr(mod, name, None)
+        own, s = getattr(mod, name, None), k.new_slide()
         if own:                                                 # a page drawn on the template
-            own(k.new_slide(), page_words(words)[name], k)
+            drawn[name] = len(s.shapes)
+            own(s, page_words(words)[name], k)
         else:
-            made[name](k.new_slide())
+            made[name](s)
+    return drawn
 
 
 # ── an option drawn for this topic ────────────────────────────────────────────────────────────────────────────
@@ -368,15 +383,55 @@ def _flat(shapes):
             yield s
 
 
-def drawing_marks(slide):
-    """(drawn outlines and pictures, small plain shapes) on one slide — what a drawing is made of."""
-    outlines = small = 0
-    for s in _flat(slide.shapes):
-        if s.shape_type == 13 or "custGeom" in s._element.xml:
+def _boxy(xml):
+    """Whether a freeform is a box after all: straight between its corners, or filling its own bounding box — a card with
+    rounded corners made from sixteen points is still a card (a trial drew one to get past this check, 2026-12-24)."""
+    pts = [(int(x), int(y)) for x, y in re.findall(r'<a:pt x="(-?\d+)" y="(-?\d+)"/>', xml)]
+    if len(pts) < 6 or "<a:cubicBezTo>" in xml or "<a:arcTo" in xml:
+        return len(pts) < 6 and "<a:cubicBezTo>" not in xml and "<a:arcTo" not in xml
+    if "<a:close/>" not in xml:
+        return False                                            # a stroke with corners: a wave, a root, a coastline
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    area = abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, pts[1:] + pts[:1]))) / 2
+    return area > .93 * (max(xs) - min(xs)) * (max(ys) - min(ys))
+
+
+def _same_picture(slide, times, skip=0):
+    """Whether a page shows one picture `times` over, unchanged: every mark comes in as many copies as there are items."""
+    from collections import Counter
+    seen = Counter()
+    for s in _flat(list(slide.shapes)[skip:]):
+        if not (getattr(s, "has_chart", False) or (s.has_text_frame and s.text_frame.text.strip()) or "<p:cxnSp" in s._element.xml):
+            fill = re.search(r'srgbClr val="(\w+)"', s._element.xml)
+            seen[round(s.width / 45720), round(s.height / 45720), fill and fill.group(1)] += 1
+    marks = [c for c in seen.values() if c > 1]                 # what stands there once is the ground they share
+    return times > 2 and len(marks) > 1 and len(marks) > len(seen) / 2 and all(c % times == 0 for c in marks)
+
+
+def drawing_marks(slide, size=(13.333, 7.5), skip=0):
+    """(drawn outlines and pictures, plain marks, the share of the page they cover) — what a drawing is made of. A straight
+    rule, a leader or a four-cornered card is a plain mark however it was made, and a ground that covers the page is no
+    drawing at all. `skip`: the shapes a template had already put there."""
+    outlines, small, n, m, hit = 0, 0, 64, 36, set()
+    for s in _flat(list(slide.shapes)[skip:]):
+        if getattr(s, "has_chart", False) or (s.has_text_frame and s.text_frame.text.strip()):
+            continue
+        xml = s._element.xml
+        corners = len(re.findall(r"<a:(?:lnTo|cubicBezTo|arcTo)[ >]", xml)) if "custGeom" in xml else 0
+        box = [v / 914400.0 / size[i % 2] for i, v in enumerate((s.left, s.top, s.left + s.width, s.top + s.height))]
+        if s.shape_type == 13 or corners and not _boxy(xml):
             outlines += 1
-        elif not getattr(s, "has_chart", False) and not (s.has_text_frame and s.text_frame.text.strip()):
+        else:
             small += 1
-    return outlines, small
+            if "<p:cxnSp" in xml or corners == 1:                 # a line covers what it runs over: one leader nothing, a hatch a lot
+                hit.update((min(n - 1, max(0, int((box[0] + (box[2] - box[0]) * k / n) * n))),
+                            min(m - 1, max(0, int((box[1] + (box[3] - box[1]) * k / n) * m)))) for k in range(n + 1))
+                continue
+            if (box[2] - box[0]) * (box[3] - box[1]) > .9:
+                continue
+        hit.update((a, b) for a in range(n) for b in range(m)
+                   if box[0] <= (a + .5) / n <= box[2] and box[1] <= (b + .5) / m <= box[3])
+    return outlines, small, len(hit) / (n * m)
 
 
 def word_losses(slides, words):
@@ -394,6 +449,32 @@ def word_losses(slides, words):
     return out
 
 
+def drawing_faults(pages, size, words, other_way):
+    """What says a page holds no drawing, or a stamp of one. `pages`: [(name, slide, the template's shapes on it)]; the chart
+    is judged by its numbers. Two trials with a small model gave four pages of blank slips each: not one outline in them, and
+    every finished option had five or more (2026-12-24)."""
+    bare, light, same = [], [], []
+    for name, s, skip in pages:
+        if name in ("points", "steps") and _same_picture(s, len(words[name]["items"]), skip):
+            same.append(name)
+        outlines, small, share = drawing_marks(s, size, skip)
+        if not outlines and small < 40:                         # a shelf or a facade may be all rectangles; it has many
+            bare.append(name)
+        elif share < SMALL_DRAWING:
+            light.append("{} {:.0%}".format(name, share))
+    out = []
+    if bare:
+        out.append("no drawing on {}: only rectangles, straight lines and dots. Draw the thing's own outline and the parts that "
+                   "make it this thing (scene's poly takes any outline), or {}".format(" and ".join(bare), other_way))
+    if same:
+        out.append("{}: the same picture stands beside every item, so it says nothing. Let each show what its own words say: the "
+                   "thing after THIS step, the part THIS point is about".format(" and ".join(same)))
+    if light:
+        out.append("the drawing is small (its share of the page: {}). It carries the option, so let it fill the page or its window "
+                   "(scene.fit gives the camera for a window) and run off an edge".format(", ".join(light)))
+    return out
+
+
 def drawn_faults(pptx, plain_pptx, words):
     """What says the option was NOT drawn for its topic, read from the file (never from a claim)."""
     import composition_probe as cp
@@ -401,14 +482,10 @@ def drawn_faults(pptx, plain_pptx, words):
     slides, names, out = list(Presentation(str(pptx)).slides), pages_of(words), []
     if len(slides) != len(names):
         return ["it built {} slides for {} pages ({})".format(len(slides), len(names), ", ".join(names))]
-    bare = []
-    for name, s in zip(names, slides):
-        outlines, small = drawing_marks(s)
-        if not outlines and small < 12:
-            bare.append(name)
-    if len(bare) > 1 or "cover" in bare:
-        out.append("{} carr{} no drawing — only boxes, lines and words. Draw the topic's own object there".format(
-            " and ".join(bare), "ies" if len(bare) == 1 else "y"))
+    prs = Presentation(str(pptx))
+    out += drawing_faults([(n, s, 0) for n, s in zip(names, slides) if n != "chart"],
+                          (prs.slide_width / 914400.0, prs.slide_height / 914400.0), words,
+                          "take the ready-made look that fits the topic and draw one or two pages on it: --new \"<Name>\" --on <look>")
     same = [n for i, n in enumerate(names)
             if cp.divergence(cp.signature(pptx, i), cp.signature(plain_pptx, i)) < cp.SAME_COMPOSITION]
     if len(same) > 1:
@@ -423,10 +500,7 @@ def build_one(folder, index, out, size):
     d = json.loads((folder / "directions.json").read_text(encoding="utf-8"))[index]
     words = json.loads((folder / "words.json").read_text(encoding="utf-8"))
     prs, what, notes = dk.blank_deck(*size), kind(d), []
-    if what == "drawn":
-        build_drawn(prs, d, words, folder)
-    else:
-        (build_language if what == "language" else build_plain)(prs, d, words, folder)
+    own = {"drawn": build_drawn, "language": build_language, "plain": build_plain}[what](prs, d, words, folder)
     issues = dk.lint_layout(prs, verbose=False)
     pptx = out / "option.pptx"
     prs.save(str(pptx))
@@ -434,7 +508,9 @@ def build_one(folder, index, out, size):
     if d.get("draw"):
         notes += ["layout: " + " ".join(str(i).split())[:220] for i in bad]
         if what == "language":
-            notes += word_losses(list(prs.slides), words)
+            pages = [(n, s, own[n]) for n, s in zip(pages_of(words), prs.slides) if n in own and n != "chart"]
+            notes += (drawing_faults(pages, size, words, "leave that page to the look (take its function out)") if pages else
+                      ["{} draws none of cover, points and steps".format(d["draw"])]) + word_losses(list(prs.slides), words)
     if what == "drawn":
         ref = dk.blank_deck(*size)
         build_plain(ref, {k: v for k, v in d.items() if k != "dna"}, words)
@@ -499,9 +575,12 @@ SCAFFOLD = '''"""{name} — an option drawn for this topic.
 2. Each page then lets the thing do that page's work. Decide the four sentences before drawing:
      cover   the thing at its most striking moment, large, running off or filling the page
      points  the thing with each point set ON the part it is about
-     steps   the thing in its successive states (the same drawing, a changed argument), not boxes with arrows
+     steps   the thing in its successive states (the same drawing, a changed argument), not boxes with arrows. Each picture
+             shows what THAT step does to it, so a reader could put the words back under the right one
      chart   the real numbers, drawn with the thing's own material or beside it at the moment they peak
-3. Words go where the drawing leaves room. No cards, no rounded boxes, no row of equal columns.
+3. Draw its details, not its box: the parts, joints, edges and materials that make it this thing and no other. A stranger
+   should name it with the words covered.
+4. Words go where the drawing leaves room. No cards, no rounded boxes, no row of equal columns.
 Read references/examples/option_drawn_example.py first: these four pages, finished, for another topic. Take its method, not
 its look.
 """
@@ -523,8 +602,19 @@ def thing(state=0.0):
     """The topic's own object in `state` 0..1 (open/closed, empty/full, before/after), as a scene.World."""
     w = sc.World()
     # w.poly("hull", [(x, y), ...], fill="RRGGBB", line="RRGGBB") · w.rect · w.disc · w.line — y runs down, keys are unique,
-    # bleed=True for what runs off the page (ground, water, sky). Then: thing(0.5).shoot(s, cx=.., cy=.., view_w=..)
+    # bleed=True for what runs off the page (ground, water, sky). Then, as large as a window allows:
+    #   T = thing(0.5).shoot(s, window=(x, y, wide, high), **sc.fit(thing(0.5), (wide, high)))
+    #   steps: one camera for all states -> cam = sc.fit([thing(0), thing(.5), thing(1)], (wide, high))
+    #   points: sc.callout(s, T, (part x, part y), x, y, head, line, size=22) sets the words and a line from them to the part
     raise NotImplementedError("draw the thing this topic is about")
+
+
+def say(s, x, y, w, words, size, color=INK, bold=False):
+    """Words at a measured height; a heading breaks between its words. Returns the y under them."""
+    lines = line_words.fit(words, w - .1, size, dk.FONT, dk.EAFONT, bold)
+    h = sum(dk.measure_text([(ln, bold)], w, size) for ln in lines) + .05
+    dk.text(s, x, y, w, h, [[(ln, size, color, bold, False)] for ln in lines], space_after=0)
+    return y + h
 
 
 def cover(s, w):                   # w["title"], w["subtitle"]
@@ -544,25 +634,81 @@ def chart(s, w):                   # w["title"], w["categories"], w["series"], w
 '''
 
 
-def start(folder, name):
+SCAFFOLD_ON = '''"""{name} — pages drawn for this topic on a ready-made look ({look}). A page with a function here is yours; the look
+composes the others. Take a page out by deleting its function; add `def cover(s, w, k)` to draw the cover too
+(k.cover(s, title=w["title"], subtitle=w["subtitle"]) sets the look's own one and returns {{"rects": {{field: (x, y, w, h)}}}}).
+
+WHAT IS THE ONE THING the steps happen to, that a stranger would recognise? Look up its real shape. Draw it in thing(), in its
+own units and in the look's colours, with the parts, joints and edges that make it this thing and no other. thing(0) is the thing
+in step 1, thing(1) in step 2, and so on: each picture shows what THAT step does to it, so a reader could put the words back
+under the right one.
+"""
+import scene as sc                 # a World is drawn once in the thing's own units; shoot() is a camera, and cuts at its edge
+
+
+def thing(step, k):
+    """The thing as step 0, 1, 2 ... leaves it."""
+    ink, lead = k.color("ink"), k.color("accents", 0)           # the look's own colours; k.blocks(3) gives soft fills
+    w = sc.World()
+    # w.poly("hull", [(x, y), ...], fill=lead, line=ink) · w.rect · w.disc · w.line — y runs down, keys are unique
+    raise NotImplementedError("draw the thing the steps happen to")
+
+
+def steps(s, w, k):
+    x, y, wide, high = k.frame(s, title=w["title"])
+    n, gap, words = len(w["items"]), .3, 1.45
+    each, tall = (wide - gap * (n - 1)) / n, high - words
+    states = [thing(i, k) for i in range(n)]
+    camera = sc.fit(states, (each, tall))                       # one camera for all, so the states compare
+    for i, (head, line) in enumerate(w["items"]):
+        left = x + i * (each + gap)
+        states[i].shoot(s, window=(left, y, each, tall), **camera)
+        k.text(s, left, y + tall + .12, each, .5, head, 20, None, True)
+        k.text(s, left, y + tall + .62, each, words - .7, line, 14, k.color("mute"))
+'''
+
+
+def start(folder, name, look=None):
     folder.mkdir(parents=True, exist_ok=True)
     stem = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_") or "drawn"
     path = folder / (stem + ".py")
     if path.exists():
         print("[options] {} already exists — not overwritten".format(path))
         return 2
-    path.write_text(SCAFFOLD.format(name=name), encoding="utf-8")
-    print("[options] wrote {}\n  1. draw its pages\n  2. in {} give this direction \"draw\": \"{}\" beside its tokens "
-          "(name, rationale, bg, ink, accent, font_display, font_body, cover, skeleton)\nNEXT: python3 {} {} "
-          "--images <photos|illustrations|none>".format(path, folder / "directions.json", path.name,
-                                                        Path(__file__).resolve(), folder))
+    listed = folder / "directions.json"
+    try:
+        ds = json.loads(listed.read_text(encoding="utf-8")) if listed.exists() else []
+        assert isinstance(ds, list)
+    except (OSError, ValueError, AssertionError):
+        print("[options] {} is not a list of directions; mend it first".format(listed))
+        return 2
+    if look:
+        filled, wrong = complete([{"vl": look, "name": name, "draw": path.name, "rationale": ""}])
+        if wrong:
+            print("[options] " + wrong[0])
+            return 2
+        path.write_text(SCAFFOLD_ON.format(name=name, look=look), encoding="utf-8")
+        ds += filled
+    else:
+        path.write_text(SCAFFOLD.format(name=name), encoding="utf-8")
+        ds.append({"name": name, "draw": path.name, "rationale": "", "bg": "#F5F4EF", "ink": "#1E2A30", "accent": "#2E7C93",
+                   "font_display": "Arial", "font_body": "Arial", "cover": "low-left", "skeleton": "full-bleed"})
+    listed.write_text(json.dumps(ds, ensure_ascii=False, indent=1), encoding="utf-8")
+    said = ("[options] wrote {file} and listed it in {listed}\n  1. draw its pages\n  2. in {listed} say in `rationale` what it is, in "
+            "the user's language{colours}; add the other options ({{\"vl\": \"<name>\"}} or {{\"dna\": \"<name>\"}} is enough for a "
+            "ready-made one)\n  3. write {words}, if it is not there yet (its shape: --help)\nNEXT: python3 {me} {folder} --images "
+            "<photos|illustrations|none>")
+    print(said.format(file=path, listed=listed.name, words=folder / "words.json", me=Path(__file__).resolve(), folder=folder,
+                      colours="" if look else ", and make the colours the drawing's own"))
     return 0
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="the direction options as real slides, on one page")
+    ap = argparse.ArgumentParser(description="the direction options as real slides, on one page", epilog=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("folder", help="the deck's _directions folder (directions.json + words.json)")
     ap.add_argument("--new", metavar="NAME", help="start a direction drawn for this topic")
+    ap.add_argument("--on", metavar="LOOK", help="with --new: draw its pages on this ready-made visual language (e.g. broadsheet)")
     ap.add_argument("--images", choices=("photos", "illustrations", "none"), help="the pictures the deck will carry")
     ap.add_argument("--size", default="13.333x7.5", help="the deck's canvas in inches, WxH (default 13.333x7.5)")
     ap.add_argument("--build", type=int, help=argparse.SUPPRESS)
@@ -574,7 +720,9 @@ def main(argv=None):
         ap.error("--size is WxH in inches, e.g. 13.333x7.5")
     size = (float(m.group(1)), float(m.group(2)))
     if a.new:
-        return start(folder, a.new)
+        return start(folder, a.new, a.on)
+    if a.on:
+        ap.error("--on goes with --new")
     if a.build is not None:
         build_one(folder, a.build, Path(a.out), size)
         return 0
@@ -605,6 +753,8 @@ def main(argv=None):
     faults = 0
     for i, (d, (what, names, notes)) in enumerate(zip(ds, build_all(folder, size))):
         d["pages"] = {"made": what, "files": ["pages/" + n for n in names], "faults": notes}
+        if d.get("draw"):
+            d["pages"]["drawn"] = True                          # for this topic, on a look of its own or on a ready-made one
         if what == "language" and d["vl"] not in dd.NATIVE_LANGS and not words.get("images"):
             d["pages"]["stand_in"] = True                       # the page says the pictures are not the user's
         print("  {} {} — {}: {}".format(chr(ord("A") + i), d.get("name", "?"), what,
@@ -625,8 +775,12 @@ def main(argv=None):
     if faults:
         print("NEXT: fix the {} ✗ above and run this again before you show the page".format(faults))
         return 2
-    print("NEXT: LOOK at the pages in {} yourself, then give the user this link: {}".format(
-        (folder / "pages").resolve(), page.resolve().as_uri()))
+    print("NEXT: LOOK at every page in {} at full size. The checks above cannot see a drawing. Mend what you find, and run this "
+          "again:\n  - would a stranger name the thing with the words covered? If it could be any box, draw its parts\n"
+          "  - does each step's picture show what that step does?\n  - does a line cross a part or a word it is not about? is "
+          "anything cut in half, adrift, or lost in an empty page?\n  - is every word and figure the user's, and does the chart's "
+          "takeaway agree with its numbers?\nThen give the user this link: {}".format(
+              (folder / "pages").resolve(), page.resolve().as_uri()))
     return 0
 
 
