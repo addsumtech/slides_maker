@@ -1116,6 +1116,19 @@ def _one_line(k, f, seg, size, w):
             and _lines_read(k, role, seg, size, max(0.2, ww - _INSET), bold) == 1)
 
 
+_ONE_FIGURE = re.compile(r"[^\w\s]{0,2}\d[\d.,'\s]*[^\s\d]{0,4}")      # "27.7 m", "120 km/h", "€1 200", "390 亿", "98.6%"
+
+
+def _figure_breaks(k, f, t, size, w):
+    """Is the page's number ONE figure with its unit that breaks at this size? "27.7 m" was set as "27.7" over "m" by nine of
+    the thirty languages on 16:9: every line rule here is about words, and a figure's unit is not one. The two fitters
+    (_flow, vl_native.display) shrink such a number until it stands on one line; at its floor it wraps as before."""
+    if f != "number" or not _ONE_FIGURE.fullmatch(t) or (len(_words(t)) == 1 and not dk._has_cjk(t)):
+        return False                                     # a figure in one piece ("1,250", "02") is _widest_word_fits' to hold
+    role, bold = TYPE[k.name][f][1], _weight(k, f, t)
+    return len(_break_lines(k, f, t, size, w)) > 1 or _lines_read(k, role, t, size, max(0.2, w - _INSET), bold) > 1
+
+
 def _phrase_lines(k, f, t, sz, w, min_size):
     """(size, lines) with every break after a clause mark — "带着坏东西来，/ 带着好东西走", "Bring it broken. /
     Take it home working." — clauses packed greedily, at the largest size from sz down to min_size, never more
@@ -1325,7 +1338,7 @@ def _flow(k, slide, page, col, items, *, anchor, align, underlay=None, start=Non
         # (it keeps a word whole only once the box holds its whole advance width: -0.1% broke it, +0.1% did not,
         # measured 2026-10-22), and a word between the two widths was planned a line taller than it is drawn — the
         # figure sat at the top of a box twice its height (periodic, calendar).
-        while sizes[f] > floors[f] and not _widest_word_fits(k, f, t, sizes[f], w):
+        while sizes[f] > floors[f] and (not _widest_word_fits(k, f, t, sizes[f], w) or _figure_breaks(k, f, t, sizes[f], w)):
             sizes[f] = max(floors[f], sizes[f] * 0.94)
         if f == "number" and _outlinable(k, t):
             continue                                     # drawn as a picture of its own size

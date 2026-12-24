@@ -2,7 +2,8 @@
 """The soft language's colour shape behind a number HOLDS the number, centred on it. It was a circle one line-height
 across, drawn from the text box's LEFT edge: a "1" sat 16% of the circle left of centre and the "2" of "02" stood
 outside it (the user, looking at the gallery, 2026-10-04). A single figure gets a circle; a wider number a pill of the
-same height, so the line the flow reserved does not change. Ink width = the run's measured advance."""
+same height, so the line the flow reserved does not change. Ink width = the run's measured advance.
+And in every language a number and its unit stand on ONE line."""
 from __future__ import annotations
 import _hermetic  # noqa: F401,E402 — never read the user's own taste.md / taste ledger
 import io, contextlib, sys
@@ -66,6 +67,38 @@ for ground in ("light", "dusk"):
                       "{}: the shape is centred on the number (off by {:.2f}in)".format(tag, (sl + sw / 2.0) - (il + ir) / 2.0))
                 if len(num) == 1:
                     check(abs(sw - sh_h) < 1e-3, "{}: a single figure sits in a circle ({:.2f} x {:.2f})".format(tag, sw, sh_h))
+
+# a number and its UNIT are one figure: "27.7 m" was set as "27.7" over "m" by nine of the thirty templates on 16:9 (32 of 120
+# template-and-size pairs; the same slide built in every template for a gallery page, 2026-12-24). A word after a number may still go under it.
+def number_lines(slide, num):
+    """The big number's own box, as the file holds it: its lines, and the width its widest line is short of (<= 0 = it fits)."""
+    for sh in slide.shapes:
+        if getattr(sh, "has_text_frame", False) and not str(sh.name).startswith(dk.A11Y_TITLE_TAG):
+            t = sh.text_frame.text.replace("\v", "\n")
+            runs = [r for p in sh.text_frame.paragraphs for r in p.runs if r.font.size]
+            if "".join(t.split()) == "".join(num.split()) and runs:
+                sz, face = max(r.font.size.pt for r in runs), runs[0].font.name
+                return t.split("\n"), max(dk._natural_width_in([(q, bool(runs[0].font.bold))], sz, face) for q in t.split("\n")) - sh.width / E
+    return None
+
+
+for name in vl.LANGS:
+    for W, H in ((13.333, 7.5), (10.0, 7.5), (5.625, 10.0)):
+        for num in ("27.7 m", "120 km/h", "27.7 米"):
+            prs = dk.blank_deck(W, H)
+            with contextlib.redirect_stdout(io.StringIO()):
+                k = vl.use(name, prs)
+                s = k.new_slide()
+                zh = dk._has_cjk(num)
+                k.data(s, number=num, label="停车距离" if zh else "to stop from 50 km/h", note="干路面。" if zh else "On a dry road.")
+            if vl._outlinable(k, num):
+                continue                                 # collage draws it as one picture
+            got = number_lines(s, num)
+            tag = "{} {}x{} {!r}".format(name, W, H, num)
+            if got is None:
+                fails.append("{}: the number's box was not found whole".format(tag))
+            else:
+                check(len(got[0]) == 1 and got[1] <= 0.0, "{}: the number and its unit stand on one line, got {} ({:+.2f}in)".format(tag, got[0], got[1]))
 
 print("\n".join("FAIL " + f for f in fails) if fails else "", end="")
 print("[test_vl_number_disc] {}".format("FAILED: {} problem(s)".format(len(fails)) if fails else "ok"))

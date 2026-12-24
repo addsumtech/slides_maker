@@ -145,7 +145,7 @@ def _number_on_label(k, slide, page, cx, cy, lr, num, start=None):
     kw = {"anchor": "middle", "align": "c", "ink": k.P["label_ink"]}
     if start:
         kw["start"] = start
-    return _v2.flow(k, slide, page, (cx - side / 2.0, cy - side / 2.0, side, side), [("number", num)], **kw)
+    return _v2.flow_figure(k, slide, page, (cx - side / 2.0, cy - side / 2.0, side, side), num, **kw)
 
 
 # ─────────────────────────────────────────── the pages ───────────────────────────────────────────

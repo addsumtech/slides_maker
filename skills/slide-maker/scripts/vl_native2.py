@@ -182,6 +182,15 @@ def fields(f, names, capsed=()):
     return [(n, caps(text_of(f, n)) if n in capsed else text_of(f, n)) for n in names if text_of(f, n)]
 
 
+def flow_figure(k, slide, page, box, num, field="number", **kw):
+    """flow() for a number inside a drawn round (a record's label, a rose window's pane): one that would break from its unit
+    even at its floor is refused, so the page grows the round or sets the number in its column, as it does for a wide one."""
+    r, d = flow(k, slide, page, box, [(field, num)], **kw)
+    if vl._figure_breaks(k, field, num, d.sizes[field], box[2] * HEADROOM):
+        raise vl.VLTextOverflow("{}.{}(): the number {!r} does not fit its round on one line".format(k.name, page, num))
+    return r, d
+
+
 def plan_together(k, slide, page, specs):
     """Plan a page's like items — specs = [(rect, items, flow_kw)] — at ONE size per field: each alone first, then all
     again at the smallest size any of them needed. Planned alone, a Chinese chalk box whose body wrapped was set at

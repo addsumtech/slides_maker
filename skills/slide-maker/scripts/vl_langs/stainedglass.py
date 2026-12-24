@@ -480,7 +480,7 @@ def _number_in(k, slide, page, cx, cy, rp, num, field="number", start=None):
         if start:
             kw["start"] = start
         try:
-            rects, d = _v2.flow(k, slide, page, (cx - bw / 2.0, cy - bh / 2.0, bw, bh), [(field, num)], **kw)
+            rects, d = _v2.flow_figure(k, slide, page, (cx - bw / 2.0, cy - bh / 2.0, bw, bh), num, field, **kw)
         except vl.VLTextOverflow as e:
             last = e
             continue

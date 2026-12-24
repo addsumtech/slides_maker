@@ -294,7 +294,7 @@ def display(k, slide, rect, text, field, *, highlight=None, caps=True, ink=None,
         return max(measure(None, sz_, wm), measure(vl._break_lines(k, field, t, sz_, wm), sz_, wm))
     while True:
         need = need_at(sz)
-        if (need <= h and words_fit(sz)) or sz <= fl + 1e-6:
+        if (need <= h and words_fit(sz) and not vl._figure_breaks(k, field, t, sz, wm)) or sz <= fl + 1e-6:
             break
         sz = max(fl, sz * 0.93)
     if need > h + 1e-6 or not words_fit(sz):
