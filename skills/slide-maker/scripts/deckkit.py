@@ -12596,11 +12596,36 @@ def _contains(outer, pt):
         return rotgeom.contains_point(poly, pt)
     return (outer[0] <= pt[0] <= outer[0]+outer[2]) and (outer[1] <= pt[1] <= outer[1]+outer[3])
 
+def _undrawn_wide(font, bold, text):
+    """The full-width characters of `text` that the file measuring `font` has no glyph for: a stand-in for a missing
+    East-Asian face, or a Latin face. Read there each is that file's blank box, 0.6 em in DejaVu; drawn, it is a
+    full-width glyph of whatever face the renderer falls back to."""
+    wide = [ch for ch in text if _is_wide(ord(ch)) or _is_hangul(ord(ch))]
+    faces = _font_faces(font, bold) if wide else []
+    if not faces:
+        return []
+    if faces[0] not in _FILE_CMAP_CACHE:
+        try:
+            from fontTools.ttLib import TTFont
+            _FILE_CMAP_CACHE[faces[0]] = set(TTFont(faces[0][0], fontNumber=faces[0][1] or 0, lazy=True).getBestCmap() or {})
+        except Exception:
+            _FILE_CMAP_CACHE[faces[0]] = None
+    cmap = _FILE_CMAP_CACHE[faces[0]]
+    return [] if cmap is None else [ch for ch in wide if ord(ch) not in cmap]
+
+
+_FILE_CMAP_CACHE = {}
+
+
 def _natural_width_in(runs, size_pt, font):
-    """Width (inches) the text would occupy on ONE unwrapped line, via the real font metrics."""
+    """Width (inches) the text would occupy on ONE unwrapped line, via the real font metrics; a full-width character
+    those metrics do not hold is one em, as _measure_lines counts it."""
     try:
-        fonts = {b: _pil_font(font or FONT, size_pt, b) for b in (False, True)}
-        return sum(fonts[b].getlength(t) for t, b in runs) / _MEAS_PREC / 72.0
+        fonts, total = {b: _pil_font(font or FONT, size_pt, b) for b in (False, True)}, 0.0
+        for t, b in runs:
+            gone = [] if t.isascii() else _undrawn_wide(font or FONT, b, t)
+            total += fonts[b].getlength("".join(ch for ch in t if ch not in gone) if gone else t) + len(gone) * size_pt * _MEAS_PREC
+        return total / _MEAS_PREC / 72.0
     except Exception:
         flat = "".join(t for t, _ in runs)
         return len(flat) * size_pt * 0.5 / 72.0
@@ -12742,7 +12767,7 @@ def _ink_rect(sh, bb):
         nat = _natural_width_in(runs, sz, fn)
         # the gaps BETWEEN the letters are ink-to-ink length (the one after the last letter is not); the wrap sees them
         # as a line that much narrower. The share is taken of the length _measure_lines wraps by, a full-width character
-        # one em: where the machine lacks the East-Asian face, `nat` reads one as the stand-in's 0.6 em blank box
+        # one em (a Korean face draws its own a little narrower)
         spread = 1.0
         if track and nat:
             wide = [ch for t, _b in runs for ch in t if _is_wide(ord(ch)) or _is_hangul(ord(ch))]

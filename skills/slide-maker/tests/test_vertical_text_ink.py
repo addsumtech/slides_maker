@@ -123,8 +123,11 @@ def main():
         dk._PIL_FONT_CACHE.clear()
         long_enough = (len(ZH) * 24 + (len(ZH) - 1) * 3) / 72.0 + .02
         for vert, box in ((None, (1.0, 1.0, long_enough + .14, 1.6)), ("eaVert", (3.0, 1.0, 1.6, long_enough + .06))):
-            got = tracked(vert, ZH, 3, box)[2][1]
-            check("%s: a tracked line that fits is one line, whatever face the machine lacks" % (vert or "horizontal"), got == 1, got)
+            ink = tracked(vert, ZH, 3, box)
+            check("%s: a tracked line that fits is one line, whatever face the machine lacks" % (vert or "horizontal"), ink[2][1] == 1, ink[2])
+            # ... and it is as long as it is drawn: at 0.6 em a character, ink's column rules read 0.9in past their words
+            got = ink[0][3 if vert else 2]
+            check("%s: and as long as the renderer's own face draws it" % (vert or "horizontal"), abs(got - (long_enough - .02)) < .03, (got, long_enough - .02))
     finally:
         dk._font_faces = real
         dk._PIL_FONT_CACHE.clear()
