@@ -581,7 +581,7 @@ def _boxes(slide, sw, sh, slide_no=None, record=True):
                     "icon": icon_ink,
                     "st": str(s.shape_type).split()[0], "txt": txt, "full": full, "size": size or 12.0,
                     "paras": paras, "pspace": pspace, "lsp": lsp, "solid": s.shape_type in SOLID, "align": align, "anchor": anchor,
-                    "font": _face, "bold": _bold,
+                    "font": _face, "bold": _bold, "ea": _ea_face(s), "inset": _line_inset(s),
                     "text": bool(s.has_text_frame and txt), "descr": descr, "mathfont": mathfont,
                     "title_ph": tph, "bg": (w * h) >= 0.95 * (sw * sh), "grp": grp,
                     # `overlap_intent()` records the declaration in the shape NAME (the same idiom
@@ -817,11 +817,30 @@ def _text_w(text, size_pt, face=None, bold=False):
 _HANG_PUNCT = True        # the deck's own declaration — lint() sets it per deck (deckkit.deck_hangs_punct)
 
 
+def _ea_face(shape):
+    """The East-Asian face a shape's text names first, or None."""
+    el = next((e for e in shape._element.iter(qn("a:ea")) if e.get("typeface")), None) if shape.has_text_frame else None
+    return el.get("typeface") if el is not None else None
+
+
+def _line_inset(shape):
+    """The two insets a line of the shape's text runs between, in inches: left + right, or top + bottom when the text is
+    vertical (PowerPoint's own defaults where the file says nothing)."""
+    if not shape.has_text_frame:
+        return 0.0
+    tf = shape.text_frame
+    ends = (tf.margin_top, tf.margin_bottom) if _vert_turn(shape) else (tf.margin_left, tf.margin_right)
+    return sum(ends) / 914400.0
+
+
+_EA_DRAWN = frozenset("“”‘’…—")
+
+
 def _wide(ch):
     return ord(ch) > 0x2E80                    # the same CJK split _text_w measures by
 
 
-def _wrap_para(pr, width_in, face=None, bold=False):
+def _wrap_para(pr, width_in, face=None, bold=False, ea=None):
     """The wrapped lines (strings) of ONE paragraph [(text, size_pt), ...] at `width_in`: each run at its own size, CJK
     at 1 em and Latin measured in the face (see `_text_w`). A paragraph with no CJK wraps character by character,
     exactly as it always has. One with CJK breaks by deckkit's line rules (cjk_units / cjk_break): Chinese and Japanese
@@ -834,6 +853,16 @@ def _wrap_para(pr, width_in, face=None, bold=False):
             chars.append(ch)
             ws.append(0.0 if ch == "\n" else _text_w(ch, size_pt, face, bold))
             ems.append(size_pt / 72.0)
+    if ea and any(ch in _EA_DRAWN for ch in chars):
+        # a quote beside Chinese is drawn in the Chinese face: a full em in Hiragino Sans GB, 0.4 in Songti. Read in Arial,
+        # “为什么被退出登录” fitted the line it broke in, one character from its end (2026-12-24)
+        import display_type as _dt
+        i = 0
+        for seg, script in _dt.script_runs("".join(chars)):
+            for j, ch in enumerate(seg, i):
+                if script == "a" and ch in _EA_DRAWN:
+                    ws[j] = _dt._glyph_width(ch, ems[j] * 72.0, ea, bold) or ems[j]
+            i += len(seg)
     if not any(_wide(ch) for ch in chars):
         lines, line, w = [], "", 0.0
         for ch, cw in zip(chars, ws):
@@ -883,22 +912,22 @@ def _wrap_para(pr, width_in, face=None, bold=False):
     return lines
 
 
-def _est_lines(paras, width_in, face=None, bold=False):
+def _est_lines(paras, width_in, face=None, bold=False, ea=None):
     """CJK-aware estimate of total wrapped line count across paragraphs, using each RUN's own font
     size (so a mixed-size 'small label + big value' stat line counts as one line, not two). CJK glyph
     ≈ 1 em; Latin measured with the REAL face when `face` is known (see `_text_w`), else ≈ 0.52 em.
     CJK line ends follow the renderer (deckkit's line rules, see _wrap_para)."""
     if width_in <= 0 or not paras:
         return 1
-    return sum(len(_wrap_para(pr, width_in, face, bold)) for pr in paras) or 1
+    return sum(len(_wrap_para(pr, width_in, face, bold, ea)) for pr in paras) or 1
 
 
-def _last_line(paras, width_in, face=None, bold=False):
+def _last_line(paras, width_in, face=None, bold=False, ea=None):
     """Return the text on the LAST wrapped visual line (same CJK-aware wrap estimate as _est_lines) —
     so we can catch a lone trailing punctuation mark or a single orphaned glyph (避头尾 / widow)."""
     if width_in <= 0 or not paras:
         return ""
-    return _wrap_para(paras[-1], width_in, face, bold)[-1]   # last paragraph's last line = the box's last line
+    return _wrap_para(paras[-1], width_in, face, bold, ea)[-1]   # last paragraph's last line = the box's last line
 
 
 # punctuation that must never stand alone at the start of a line (closing marks)
@@ -4461,9 +4490,12 @@ def lint(path, mode="presented", json_out=None, renders_dir=None, static_ok=Fals
         # 6b) orphaned punctuation / widow: a wrapped box whose LAST line is just a punctuation mark
         #     (the 避头尾 bug — a lone 。/，pushed to its own row) or a single orphaned CJK glyph
         for t in [s for s in bx if s["text"] and s["w"] > 0]:
-            if _est_lines(t["paras"], _frame(t)["w"], t.get("font"), t.get("bold", False)) < 2:
+            # where the text really wraps, in the faces it is drawn in; a line within a hair of its room is not judged (figures
+            # cut into a lining face are read in the box's one face)
+            _room = _frame(t)["w"] - t.get("inset", 0.0) + 0.02
+            if _est_lines(t["paras"], _room, t.get("font"), t.get("bold", False), t.get("ea")) < 2:
                 continue
-            ll = _last_line(t["paras"], _frame(t)["w"], t.get("font"), t.get("bold", False)).strip()
+            ll = _last_line(t["paras"], _room, t.get("font"), t.get("bold", False), t.get("ea")).strip()
             # the estimate wraps per CHARACTER. A renderer does so in CJK — a lone 。can open a line — but breaks
             # Latin only at spaces, so a full stop attached to its word moves with it: there the mark is orphaned
             # only after a space ("word …"). A Latin column whose widths happened to fill up to its final "." was
@@ -4474,7 +4506,7 @@ def lint(path, mode="presented", json_out=None, renders_dir=None, static_ok=Fals
             if ll and all(c in _CLOSERS for c in ll):
                 finds.append(f"ORPHANED PUNCTUATION: the last line of '{t['txt']}' is just '{ll}' — "
                              f"widen the box / lower the size / reword so the mark stays attached (避头尾)")
-            elif len(ll) == 1 and ord(ll) > 0x2E80:
+            elif len(ll.rstrip("”’」』》）")) == 1 and ord(ll[0]) > 0x2E80:
                 finds.append(f"WIDOW: a lone glyph '{ll}' stranded on the last line of '{t['txt']}' — "
                              f"widen the box or reword so the last line has company")
         # 6c) CJK text with NO East-Asian font — the ROOT cause of orphaned punctuation (no <a:ea> →

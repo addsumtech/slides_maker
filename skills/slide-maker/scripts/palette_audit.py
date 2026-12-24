@@ -171,7 +171,7 @@ def scheme(colours: list[str]) -> dict:
         v = max(0.0, 1 - abs(h - 300) / 35)          # a violet only separates from blue when it is a little deeper
         fill = _oklch(0.912 + 0.04 * y - 0.025 * v, (0.037 + 0.022 * y + 0.013 * v) * k, h)
         out["kinds"].append({"from": a, "fill": fill, "mark": darkest(3.05, "FFFFFF", 0.11 * k, h),
-                             "text": darkest(4.6, fill, 0.11 * k, h), "on_dark": _oklch(0.86 + 0.05 * y, (0.065 + 0.02 * y) * k, h)})
+                             "disc": darkest(3.05, fill, 0.11 * k, h), "text": darkest(4.6, fill, 0.11 * k, h), "on_dark": _oklch(0.86 + 0.05 * y, (0.065 + 0.02 * y) * k, h)})
     return out
 
 
@@ -186,8 +186,8 @@ def print_scheme(colours: list[str]) -> None:
           % (lead["fill"], ratio(lead["fill"], s["ink"]), lead["wash"], lead["field"], lead["mark"], ratio(lead["mark"], g),
              lead["text"], ratio(lead["text"], g)))
     for n, u in enumerate(s["kinds"], 1):
-        print("  kind %d  fill %s · line/dot %s (%.1f:1) · words %s (%.1f:1) · on dark %s"
-              % (n, u["fill"], u["mark"], ratio(u["mark"], g), u["text"], ratio(u["text"], g), u["on_dark"]))
+        print("  kind %d  fill %s · icon disc on it %s · line/dot %s (%.1f:1) · words %s (%.1f:1) · on dark %s"
+              % (n, u["fill"], u["disc"], u["mark"], ratio(u["mark"], g), u["text"], ratio(u["text"], g), u["on_dark"]))
     hues = [_hue(c)[0] for c in colours if _hue(c)[1] >= 0.03]
     if any(abs((a - b + 180) % 360 - 180) < 25 for i, a in enumerate(hues) for b in hues[:i]):
         print("  ⚠ two of these hues are under 25° apart and will read as one kind — move one")

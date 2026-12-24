@@ -45,6 +45,8 @@ SCRIPTS = HERE.parent / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
 import deckkit as dk            # noqa: E402
+from pptx.enum.shapes import MSO_SHAPE  # noqa: E402
+from pptx.util import Inches    # noqa: E402
 import render_deck as rd        # noqa: E402
 
 OKS: list[str] = []
@@ -120,6 +122,30 @@ check("UNNAMED_REPEATED_MARK" not in codes(_marks(True)),
 # within reach", and on the real cover this check was written for, a 28pt HEADLINE sat 0.22in below
 # the nine rules and cleared them — a page title does not name your diagram. A label is small and
 # close; a headline is large and is titling the page.
+def _steps(named):
+    """Four equal discs; with `named`, each over its own step's name (a process drawn with icons)."""
+    prs = dk.blank_deck()
+    s = dk.add_slide(prs)
+    dk.text(s, 0.7, 0.5, 8.6, 0.6, [[("How a call is answered", 28, dk.DEEP, True, False)]])
+    for i, w in enumerate(("Ring", "Greet", "Solve", "Close")):
+        d = s.shapes.add_shape(MSO_SHAPE.OVAL, Inches(1.2 + i * 2.1), Inches(2.0), Inches(0.6), Inches(0.6))
+        d.fill.solid(); d.fill.fore_color.rgb = dk.DEEP; d.line.fill.background()
+        dk.box(s, 1.42 + i * 2.1, 2.06, 0.16, 0.16, fill=dk.DEEP)             # what the disc carries goes by the disc's name
+        if named is True:
+            dk.text(s, 0.8 + i * 2.1, 2.75, 1.4, 0.4, [[(w, 18, dk.DEEP, True, False)]])
+    if named == "one":
+        dk.text(s, 0.8, 2.75, 8.0, 0.4, [[("Most callers hang up in the first minute", 20, dk.DEEP, True, False)]])
+    return prs
+
+
+check("UNNAMED_REPEATED_MARK" not in codes(_steps(True)),
+      "four discs that each stand over their own name are named one by one", str(codes(_steps(True))))
+check("UNNAMED_REPEATED_MARK" in codes(_steps(False)),
+      "... and without those names they are caught", str(codes(_steps(False))))
+check("UNNAMED_REPEATED_MARK" in codes(_steps("one")),
+      "... nor does one line of body type under a set of marks name each of them", str(codes(_steps("one"))))
+
+
 def _cover(named):
     prs = dk.blank_deck()
     sl = dk.add_slide(prs)

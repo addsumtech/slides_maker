@@ -222,7 +222,7 @@ def _cjk_line_end_cases():
     put '。' alone on a line of its own: ORPHANED PUNCTUATION plus a phantom line (TEXT COLLISION) on Chinese quote
     pages of nearly every language. And it read eaVert text (ink's columns) as horizontal — one glyph per line."""
     sys.path.insert(0, str(SCRIPTS))
-    import deckkit as dk, lint_deck as L
+    import deckkit as dk, display_type as dt, lint_deck as L
     from pptx.dml.color import RGBColor
     from pptx.oxml.ns import qn
     ink = RGBColor.from_string("1C1A17")
@@ -271,6 +271,10 @@ def _cjk_line_end_cases():
     put(prs, [(10.04, 0.83, 0.62, 5.55, ZH + "。", 31.74, "Songti SC"),
               (9.30, 3.60, 0.34, 1.36, "一位志愿者", 16.0, "Songti SC")], vert=True)
     put(prs, [(10.0, 1.0, 1.6, col(3, 31.74), "螺丝刀握在来访", 31.74, "Songti SC")], vert=True)   # TP: 3|3|1
+    # 11 + 12: a quote beside Chinese is drawn in the Chinese face — a full em in Hiragino Sans GB, 0.4 in Songti SC — so
+    # the same words in the same box break one character from the end in one and fit in the other (rendered 2026-12-24)
+    for ea in ("Hiragino Sans GB", "Songti SC"):
+        put(prs, [(1.0, 1.0, 9.6 * 24 / 72 + INS, 1.2, "“为什么被退出登录”", 24.0, ea)])
     got = _lint_static(prs, "cjk_hang.pptx")
     prs0 = deck(hang=False)                                      # hangingPunct="0": nothing hangs
     put(prs0, [(1.0, 1.0, col(5, SZ), 2.4, ZH + "。", SZ, "Songti SC"),
@@ -293,6 +297,10 @@ def _cjk_line_end_cases():
             (got, 9, "ORPHANED PUNCTUATION", False, "vertical text: the column runs down the box's height"),
             (got, 9, "WIDOW", False, "vertical text: a column of characters is not a stack of widowed lines"),
             (got, 10, "WIDOW", True, "vertical text: a lone glyph in the last column is still a widow"),
+            *([(got, 11, "WIDOW", True, "a full-width closing quote takes one glyph down with it: a widow")]
+              if dt._glyph_width("“", 72, "Hiragino Sans GB", False) > 0.9 and dk._face_covers("Hiragino Sans GB", "为") else []),
+            *([(got, 12, "WIDOW", False, "the same words in a face with narrow quotes fit one line")]
+              if dt._glyph_width("“", 72, "Songti SC", False) < 0.6 and dk._face_covers("Songti SC", "为") else []),
             (got0, 1, "ORPHANED PUNCTUATION", False, "hangingPunct=0: the mark takes the ideograph down"),
             (got0, 1, "TEXT COLLISION", True, "hangingPunct=0: that is one more line, into the text below")):
         (ok if has(g, n, tag) == want else bad).append(

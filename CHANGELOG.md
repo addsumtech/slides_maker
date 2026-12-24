@@ -17,6 +17,9 @@ section is a distilled summary — the full notes live on the
   An option can also take a ready-made look and draw one or two of its pages for the topic (`--new "<Name>" --on <look>`).
   One option is always the classic structured deck: soft blocks, one icon family, numbered steps, the chart with its message beside it. It
   needs a name and an accent colour, and it shows on the options page what such a deck will look like (it was words and hairlines).
+- **The checks no longer argue with a classic page**: step numbers 1 2 3 4 are not a row of dashboard figures, and icons that each stand over
+  their own name are not unnamed marks. `palette_audit --scheme` gives each block an icon-disc tone that stands out on the block itself. The
+  lone-glyph warning measures “ ” in the Chinese face they are drawn in and wraps inside the box's insets; it missed “为什么被退出登 / 录”.
 - **A Chinese or Japanese title breaks between its words**: it was broken wherever the lines came out even ("海水涨到三 / 米的那一夜"), on fourteen of
   the thirty visual languages with one test title. The breaks now come from the system's own word list (ICU), never between a number and its unit, and a
   list's first comma no longer leaves three characters on a line of their own. A herbarium page with no words of its own says 图版 in a

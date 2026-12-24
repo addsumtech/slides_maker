@@ -46,7 +46,7 @@ def deck(n=6, eyebrow=False, label=False, tiles=False, restate=False, ground=Non
         if label:
             dk.text(s, 0.6, 5.2, 4, 0.25, [[("Acme Retail · Seed round", 9, INK, False, False)]], space_after=0)
         if tiles and i == 2:
-            for k, v in enumerate(("11%", "4%", "31")):
+            for k, v in enumerate(tiles if isinstance(tiles, tuple) else ("11%", "4%", "31")):
                 dk.text(s, 0.6 + k * 3, 2.2, 2.6, 0.8, [[(v, 40, accent or INK, True, False)]], space_after=0)
         if restate and i in (2, 3):
             dk.text(s, 0.6, 0.8, 8.8, 0.7, [[("Empty shelf-hours fell to 4%", 26, INK, True, False)]], space_after=0)
@@ -68,6 +68,11 @@ def main():
     check("a running corner label", r[0] == "ADVISORY" and "same small label" in r[1], r)
     r = adv(deck(tiles=True))
     check("a row of equal number tiles", r[0] == "ADVISORY" and "tiles" in r[1], r)
+    for steps in (("1", "2", "3"), ("01", "02", "03", "04")):
+        r = adv(deck(tiles=steps))
+        check("... but %s are the steps of a process" % " ".join(steps), "tiles" not in r[1], r)
+    r = adv(deck(tiles=("1", "2", "4")))
+    check("... and 1 2 4 are figures", "tiles" in r[1], r)
     r = adv(deck(restate=True))
     check("a headline restating the number under it", r[0] == "ADVISORY" and "repeats the big number" in r[1], r)
     r = adv(deck(ground="F4EEE2", accent="B5462F"))

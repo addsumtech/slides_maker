@@ -13167,6 +13167,21 @@ def _motif_faults(prs):
                        and not (t[0] > x1 + 0.55 or t[0] + t[2] < x0 - 0.55
                                 or t[1] > y1 + 0.40 or t[1] + t[3] < y0 - 0.40)
                        for t, sz in texts2)
+            # …or every mark has words of its OWN beside it, at any size under the title's (the four icons of a process, each
+            # over its step's name): the nearest text of each within reach — a mark's own size, for a large one — and no text
+            # naming two of them
+            if not near:
+                def _to(t, b):                 # how far off, then how far from under its middle (a neighbour's name is as near)
+                    dx, dy = max(t[0] - b[0] - b[2], b[0] - t[0] - t[2], 0.0), max(t[1] - b[1] - b[3], b[1] - t[1] - t[3], 0.0)
+                    return round(math.hypot(dx, dy), 1), math.hypot(t[0] + t[2] / 2 - b[0] - b[2] / 2,
+                                                                    t[1] + t[3] / 2 - b[1] - b[3] / 2)
+                on = [min([o for _w, _h, o, _f in marks if o[2] * o[3] > b[2] * b[3] and o[0] <= b[0] and o[1] <= b[1]
+                           and o[0] + o[2] >= b[0] + b[2] and o[1] + o[3] >= b[1] + b[3]] or [b],
+                          key=lambda o: o[2] * o[3]) for b in bbs]          # an icon on its disc goes by the disc
+                names = [min((_to(t, b) + (k_,) for k_, (t, sz) in enumerate(texts2) if sz < biggest), default=(9.0, 0, -1))
+                         for b in on]
+                near = all(nm[0] <= max(0.55, (b[2] * b[3]) ** 0.5) for nm, b in zip(names, on)) \
+                    and len({nm[2] for nm in names}) == len(bbs)
             if not near:
                 out.append((n, "WARN", "UNNAMED_REPEATED_MARK",
                             "{} identical marks form a group on slide {} with no text within reach "

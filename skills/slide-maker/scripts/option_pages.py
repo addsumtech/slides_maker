@@ -391,7 +391,7 @@ class _Structured(_Plain):
             self.block(s, bx, by, bw, bh, k["fill"], round=False)
             d = min(0.95 * u, 0.56 * bh)
             ix = bx + (0.45 * u if self.wide else m)
-            self.mark(s, ix, by + (bh - d) / 2, d, "points", i, k["mark"])
+            self.mark(s, ix, by + (bh - d) / 2, d, "points", i, k["disc"])
             room = bx + bw - ix - d - 0.45 * u
             self.put(s, ix + d + 0.2 * u, by + (bh - self.tall_as(room, name, 22, True)) / 2, room, name, 22, self.on, True, self.head)
 
@@ -410,7 +410,7 @@ class _Structured(_Plain):
             for i, ((head, line), k) in enumerate(zip(page["items"], self.kinds)):
                 bx, ty = x + i * (bw + gap), top + bh - pad - lines - 0.1 * u - heads
                 self.block(s, bx, top, bw, bh, k["fill"])
-                self.mark(s, bx + pad, top + pad, d, "points", i, k["mark"])
+                self.mark(s, bx + pad, top + pad, d, "points", i, k["disc"])
                 self.put(s, bx + pad, ty, room, head, size, self.on, True, self.head)
                 self.put(s, bx + pad, ty + heads + 0.1 * u, room, line, 18, self.on)
         else:
@@ -419,7 +419,7 @@ class _Structured(_Plain):
                 by, room = top + i * (bh + gap), w - 2 * pad - d - 0.3 * u
                 a, b = self.tall_as(room, head, 23, True), self.tall_as(room, line, 18)
                 self.block(s, x, by, w, bh, k["fill"])
-                self.mark(s, x + pad, by + (bh - d) / 2, d, "points", i, k["mark"])
+                self.mark(s, x + pad, by + (bh - d) / 2, d, "points", i, k["disc"])
                 ty = by + (bh - a - b - 0.06 * u) / 2
                 self.put(s, x + pad + d + 0.3 * u, ty, room, head, 23, self.on, True, self.head)
                 self.put(s, x + pad + d + 0.3 * u, ty + a + 0.06 * u, room, line, 18, self.on)

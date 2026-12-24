@@ -357,7 +357,7 @@ floors, warm_ink = [], []
 for a in ("5538C8", "2F7F79", "C8643C", "FFD400", "E60000", "00A0FF", "808080", "101010"):
     q = pa.scheme([a, a]); u, k = q["lead"], q["kinds"][0]
     floors.append(pa.ratio(q["ink"], W) >= 12 and min(pa.ratio(q["ink"], x) for x in (u["fill"], u["field"], k["fill"])) >= 7
-                  and min(pa.ratio(u["mark"], W), pa.ratio(k["mark"], W)) >= 3
+                  and min(pa.ratio(u["mark"], W), pa.ratio(k["mark"], W), pa.ratio(k["disc"], k["fill"]), pa.ratio(W, k["disc"])) >= 3
                   and min(pa.ratio(u["text"], u["wash"]), pa.ratio(k["text"], k["fill"]), pa.ratio(q["muted"], q["panel"])) >= 4.5
                   and min(pa.ratio(k["on_dark"], q["ink"]), pa.ratio(u["fill"], q["ink"])) >= 4.5)
     r_, _, b_ = (int(q["ink"][n:n + 2], 16) for n in (0, 2, 4))
