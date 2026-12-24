@@ -17,6 +17,7 @@ from pathlib import Path
 
 import deckkit as dk
 import native_art as na
+import rotgeom
 import visual_languages as vl
 from vl_native import GROUNDS, _run_all, alt, content, ctx, display, fit_circle, points_of, register, text_of  # noqa: F401
 import vl_native as _vn
@@ -430,8 +431,42 @@ def _st_sky(k, slide, keep, seed):
     na.starfield_png(slide, base=k.P["ground"], ink=k.P["ink"], glow=k.P["glow"], seed=seed, keep_clear=list(keep))
 
 
+def _st_marks(slide):
+    """Where a page composed by hand has something to read: every shape's painted box but the pictures, and but a plain
+    panel or wash over half the page or more, which is itself a ground."""
+    W, H = na.page_size(slide)
+    out = []
+    for sh in slide.shapes:
+        if sh._element.tag == na.qn("p:pic") or sh.width is None:
+            continue
+        w, h = sh.width / 914400.0, sh.height / 914400.0
+        if w * h > W * H / 2 and not (sh.has_text_frame and sh.text_frame.text.strip()):
+            continue
+        q = rotgeom.corners(sh.left / 914400.0, sh.top / 914400.0, w, h, getattr(sh, "rotation", 0) or 0)
+        x, y = min(p[0] for p in q), min(p[1] for p in q)
+        out.append((x, y, max(p[0] for p in q) - x, max(p[1] for p in q) - y))
+    return out
+
+
 def _st_ground(k, slide):
-    _st_sky(k, slide, (), seed=len(k.prs.slides))       # an ordinary page: the sky; its words are not known yet
+    """An ordinary page: the sky now, and again at save (`prs.settle`, blank_deck), when its words are known — painted
+    once, its stars lay across hand-set words and read as points among a chart's own. A page that repainted its sky or
+    changed its background since is left alone."""
+    P, seed, sky = dict(k.P), len(k.prs.slides), {}
+    paint = lambda keep: na.starfield_png(slide, base=P["ground"], ink=P["ink"], glow=P["glow"], seed=seed, keep_clear=keep)   # noqa: E731
+
+    def mine():
+        b = slide._element.cSld.find(na.qn("p:bg"))
+        b = None if b is None else b.find(".//" + na.qn("a:blip"))
+        return None if b is None else b.get(na.qn("r:embed"))
+
+    def settle():
+        if mine() == sky["is"]:
+            paint(_st_marks(slide))
+            sky["is"] = mine()
+    paint(())
+    sky["is"] = mine()
+    getattr(k.prs, "settle", []).append(settle)
 
 
 GROUNDS["starlit"] = _st_ground

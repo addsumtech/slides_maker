@@ -8492,9 +8492,11 @@ def blank_deck(w_in=10.0, h_in=5.625):
     set_theme(None)   # a new deck starts with no visual language; vl.use() sets one (an earlier deck's must not leak)
     prs = Presentation()
     prs.slide_width = Inches(w_in); prs.slide_height = Inches(h_in)
-    save = prs.save
+    save, prs.settle = prs.save, []     # settle: what a page can only finish once its content is known (a starlit sky)
 
     def _save(file):
+        for f in prs.settle:
+            f()
         _deck_titles(prs)
         _deck_glue(prs)
         _deck_theme(prs)

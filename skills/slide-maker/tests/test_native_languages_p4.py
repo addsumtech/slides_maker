@@ -352,6 +352,41 @@ x, y, w, h = rs.ground(s, k.name, role="content", index=4)
 check(s._element.find(".//{http://schemas.openxmlformats.org/drawingml/2006/main}blip") is not None and w > 5 and h > 3,
       "starlit: an ordinary page gets the sky and a content rect ({:.1f}x{:.1f})".format(w, h))
 check(len([r for r in s.part.rels.values() if r.reltype.endswith("/image")]) == 1, "starlit: the ordinary page has one sky")
+# a page composed by hand on new_slide(): its words are only known at save, and the sky is painted again around them
+import numpy as np
+_P, _A, _R = ("{http://schemas.openxmlformats.org/%s}" % n for n in ("presentationml/2006/main", "drawingml/2006/main", "officeDocument/2006/relationships"))
+def sky_of(prs):
+    """The last page as saved: where its background picture is not the plain ground, that ground, and how many pictures the page holds."""
+    from PIL import Image
+    from pptx import Presentation
+    buf = io.BytesIO(); prs.save(buf); buf.seek(0)
+    sl = list(Presentation(buf).slides)[-1]
+    a = np.asarray(Image.open(io.BytesIO(sl.part.related_part(sl._element.cSld.find(_P + "bg").find(".//" + _A + "blip").get(_R + "embed")).blob)).convert("RGB"))
+    return (a != a[0, 0]).any(2), "%02X%02X%02X" % tuple(a[0, 0]), len([r for r in sl.part.rels.values() if r.reltype.endswith("/image")])
+
+for W, H in ((13.333, 7.5), (7.5, 13.333)):
+    for ground in (None, "dawn"):
+        what = "starlit {}x{} {}: ".format(W, H, ground or "night")
+        prs, k = use("starlit", W, H)
+        k.new_slide()
+        s = k.new_slide(ground)
+        R = [(0.7, 0.6, W - 1.4, 1.3), (0.7, H - 3.0, W - 1.4, 2.4)]
+        for r in R:
+            dk.text(s, *r, [k.runs("Words nobody had written yet when the sky was painted", 28, k.color("ink"))])
+        dk.text(s, W / 2 - 1.2, H / 2 - 0.2, 2.4, 0.4, [k.runs("on its side", 18, k.color("ink"))]).rotation = 90
+        dk.native_chart(s, 0.8, 2.2, 2.2, H - 5.6, ["a", "b"], [("n", [1, 2])])
+        R += [(W / 2 - 0.2, H / 2 - 1.2, 0.4, 2.4), (0.8, 2.2, 2.2, H - 5.6)]
+        lit, base, n = sky_of(prs); q = lit.shape[1] / W
+        hit = [tuple(round(v, 1) for v in r) for r in R if lit[int(r[1] * q):int((r[1] + r[3]) * q), int(r[0] * q):int((r[0] + r[2]) * q)].any()]
+        check(not hit and n == 1, what + "no painted star under hand-set words, turned words or a chart ({} hit, {} pictures)".format(hit, n))
+        check(lit.sum() > 500, what + "the page keeps its sky around them")
+        check(base == (vl.VARIANTS["starlit"]["dawn"] if ground else vl.LANGS["starlit"])["palette"]["ground"].upper(), what + "the second sky is on the page's own ground ({})".format(base))
+        check((sky_of(prs)[0] == lit).all(), what + "saving twice gives the same sky")
+prs, k = use("starlit")
+s = k.new_slide()
+dk.slide_background(s, "FFFFFF")
+prs.save(io.BytesIO())
+check(s._element.cSld.find(_P + "bg").find(".//" + _A + "blip") is None, "starlit: a page whose author replaced the sky does not get it back at save")
 # a printed board in a language with no light ground: auto keeps the default and SAYS it prints dark (Task 3 ruling)
 _g, _why = vl._auto_ground("starlit", dk.blank_deck(8.27, 11.69))
 check(_g == "light" and "has none" in _why and "dark" in _why,
