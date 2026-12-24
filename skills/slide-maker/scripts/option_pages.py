@@ -977,7 +977,10 @@ def main(argv=None):
     for text in dd.set_faults(r, ds, a.images):
         faults += 1
         print("  ✗ " + text)
-    if a.images is None:
+    if len(ds) == 1:
+        print("  [one option] right only when the user has NAMED the look: record \"direction_gate\": \"n/a - user supplied the look\". "
+              "If they have not, add the other options (four in all) and run this again before you show the page")
+    elif a.images is None:
         print("  [pictures] NOT CHECKED — pass --images photos|illustrations|none")
     page = folder / "directions.html"
     ah.build_directions_html(ds, str(page), words["title"])

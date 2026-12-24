@@ -51,6 +51,12 @@ section is a distilled summary — the full notes live on the
   floors. Dark pages stay, in one deep tone (the deck's ink); one from another hue family is named as MACHINE LOOK. The hero and flip
   checks also accept a pale field.
 - Sub/superscripts in `equation_native()` and `eq_par()` are no longer shrunk twice; a numbered set typed flat (x1, x2, x3) is named.
+- **Formulas read as they were written**: in Computer Modern a tall closing bracket was drawn as another sign (")" as "!", "}" as ")", "⌋" as "%"),
+  a fault in matplotlib's own table that is now read correctly. Letters in `equation_native()` are set in a drawn italic, with room before an
+  upright neighbour or a raised script: in "O(n² · d)" the O ran into the bracket. `equation_png()` returns a picture as wide as the formula,
+  not 8 inches of mostly empty canvas.
+- **When you have already named the look**, `option_pages.py` shows that one option's real pages and says what to record. It used to report that
+  no option had been invented for the topic, and fail.
 - `slide_transition()` writes its length the way PowerPoint saves it (a 2010 extension beside a plain fallback); the bare form failed a
   schema check. A second transition on one slide is refused, and the lint's file-structure check reads the wrapped form.
 - The build-time ruler counts letter spacing: a tracked line or vertical column was measured short of the ink it draws.

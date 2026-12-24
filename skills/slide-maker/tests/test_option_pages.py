@@ -294,6 +294,22 @@ pptx, _ = build(op.complete([{"vl": "herbarium"}])[0][0], dict(ZH, chart=dict(WO
 plates = [x.text_frame.text for s in Presentation(str(pptx)).slides for x in s.shapes if x.has_text_frame and ("PL." in x.text_frame.text or "图版" in x.text_frame.text)]
 check(len(plates) == 4 and all("图版" in p for p in plates), "a Chinese deck's plate numbers are Chinese on every page: {}".format(plates))
 
+# 8. the user has named the look: one option, and nothing to compare it with
+one, _ = op.complete([{"name": "Structured", "accent": "#2F5BD0"}])
+check(dd.set_faults(dd.check(one), one, "none") == [], "one direction is no set: {}".format(dd.set_faults(dd.check(one), one, "none")))
+two, _ = op.complete([{"name": "Structured", "accent": "#2F5BD0"}, {"dna": "swiss"}])
+check(len(dd.set_faults(dd.check(two), two, "none")) >= 2, "two are, and are held to all of it")
+for spec in ({"name": "Structured", "accent": "#2F5BD0"}, {"dna": "consulting"}, {"vl": "journal"}):
+    solo = Path(tempfile.mkdtemp())
+    (solo / "words.json").write_text(json.dumps(dict(WORDS, points=dict(WORDS["points"], icons=[]))), encoding="utf-8")
+    (solo / "directions.json").write_text(json.dumps([spec]), encoding="utf-8")
+    with contextlib.redirect_stdout(io.StringIO()) as said:
+        code = op.main([str(solo), "--images", "none"])
+    said = said.getvalue()
+    if code == 1 and "LibreOffice is not installed" in said:
+        break
+    check(code == 0 and "✗" not in said and "user supplied the look" in said and "file://" in said, "a look the user named is shown, with what to record ({}): {} {}".format(spec, code, said[-900:]))
+
 for f_ in fails:
     print("FAIL", f_)
 if fails:

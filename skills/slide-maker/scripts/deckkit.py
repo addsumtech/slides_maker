@@ -7164,6 +7164,28 @@ def modbox(slide, x, y, w, h, role, fname, fill, tcolor=None, check=False):
 
 
 # ============================================================= equations
+def _mend_cm_delimiters():
+    """matplotlib (seen in 3.10) keeps the tall brackets of Computer Modern as single characters of its symbol face, then
+    reads each one as TeX input first: "\\right)" over a tall fraction draws "!", "\\}" draws ")", "\\rfloor" draws "%". Read
+    them in the face their table names. Nothing to do where that table holds names (newer releases)."""
+    from matplotlib import _mathtext
+    from matplotlib._mathtext_data import latex_to_bakoma
+    cm = getattr(_mathtext, "BakomaFonts", None)
+    sizes = getattr(cm, "_size_alternatives", {})
+    if getattr(cm, "_sm_mended", False) or not any(face == "ex" and len(mark) == 1 and mark in latex_to_bakoma
+                                                   for alts in sizes.values() for face, mark in alts):
+        return
+    read = cm._get_glyph
+
+    def _get_glyph(self, fontname, font_class, sym):
+        if fontname == "ex" and len(sym) == 1:
+            font = self._get_font("ex")
+            if font.get_char_index(ord(sym)):
+                return font, ord(sym), False
+        return read(self, fontname, font_class, sym)
+    cm._get_glyph, cm._sm_mended = _get_glyph, True
+
+
 def equation_png(latex_lines, out_path, color="FFFFFF", fontsize=28, dpi=300, mathfont="cm"):
     """Render LaTeX-style math lines to a transparent PNG (proper italics, \\odot,
     real subscripts/superscripts, fractions, Greek...) for a genuinely FORMAL look —
@@ -7174,7 +7196,7 @@ def equation_png(latex_lines, out_path, color="FFFFFF", fontsize=28, dpi=300, ma
     Pass mathtext strings, e.g. r"\\hat{x} = \\mathrm{arg\\,min}_{x}\\,\\|Ax-y\\|_2^2 +
     \\lambda R(x)". Returns (w_px, h_px); place with add_picture, then scale to a target
     HEIGHT in inches (height = target_h; width = target_h * w_px/h_px) so glyph size is
-    consistent across slides. Lazy-imports matplotlib.
+    consistent across slides: the picture is as wide as the formula, and one line is always as tall. Lazy-imports matplotlib.
 
     `mathfont` picks the math typeface (matplotlib mathtext.fontset):
       'cm'        — Computer Modern, the classic LaTeX look (default; formal & elegant)
@@ -7204,6 +7226,8 @@ def equation_png(latex_lines, out_path, color="FFFFFF", fontsize=28, dpi=300, ma
     matplotlib.rcParams["mathtext.fontset"] = mathfont   # math typeface (see docstring)
     import matplotlib.pyplot as plt
     from PIL import Image
+    if mathfont == "cm":
+        _mend_cm_delimiters()
     n = len(latex_lines)
     fig = plt.figure(figsize=(8, 0.66 * n + 0.15)); fig.patch.set_alpha(0)
     ax = fig.add_axes([0, 0, 1, 1]); ax.axis("off")
@@ -7213,7 +7237,15 @@ def equation_png(latex_lines, out_path, color="FFFFFF", fontsize=28, dpi=300, ma
         ax.text(0.01, 1 - (i + 0.5) / n, m, color=col, fontsize=fontsize, va="center")
     fig.savefig(out_path, dpi=dpi, transparent=True, bbox_inches="tight", pad_inches=0.05)
     plt.close(fig)
-    return Image.open(out_path).size
+    with Image.open(out_path) as im:                     # the figure is 8in wide whatever it holds: keep the formula's own width
+        im.load()
+        ink = im.getchannel("A").getbbox()
+        if ink is None:
+            raise ValueError(f"equation_png: the render of {latex_lines!r} came out empty")
+        pad = int(0.04 * dpi)
+        im = im.crop((max(ink[0] - pad, 0), 0, min(ink[2] + pad, im.width), im.height))
+    im.save(out_path)
+    return im.size
 
 
 def hrule(slide, x, y, w, color=MUTE, weight=0.012):
@@ -8052,6 +8084,44 @@ def latex_to_runs(latex):
 FORMULA_MAX_PT = 44             # a formula never goes past title size (lint_layout FORMULA_OVERSIZE)
 EQ_MATHFONT = "STIX Two Math"   # math font with ℒ Σ ‖ … ; 'Cambria Math' is the Office-portable alt
 
+# A maths face has no italic, so an italic run in it is the upright letter slanted by the renderer inside its upright width:
+# "O(n² · d)" ran its O into the bracket and its d into the 2 (2026-12-24). The drawn italic that ships beside the face:
+_EQ_ITALIC = {"STIX Two Math": "STIX Two Text", "Cambria Math": "Cambria"}
+_EQ_SLANT = .35                 # the slant a renderer gives a face with no italic at all (LibreOffice: 0.34-0.35 in four faces)
+
+
+def _eq_overhang(ch, face):
+    """(left, right): how far the italic letter `ch` of `face` is drawn outside its own width, in em. (0, 0) where the
+    face is not installed here: a stand-in's letters say nothing about it."""
+    if _font_substituted(face):
+        return 0.0, 0.0
+    from PIL import ImageFont
+    from display_type import _faces_for
+    path, idx = _faces_for(face, False, True)[0]
+    f = ImageFont.truetype(path, 1000, index=idx, layout_engine=ImageFont.Layout.BASIC)
+    left, top, right, bottom = f.getbbox(ch, anchor="ls")
+    if not any(m["italic"] for m in _face_meta(path) if m["i"] == idx):
+        left, right = left - _EQ_SLANT * max(0, bottom), right + _EQ_SLANT * max(0, -top)
+    return max(0.0, -left / 1000.0), max(0.0, (right - f.getlength(ch)) / 1000.0)
+
+
+def _eq_room(toks, face):
+    """Em of space each token needs after it: an italic letter leans out of its width, and an upright neighbour or a raised
+    script stands right where it leans (TeX's italic correction; a run of text has none of its own)."""
+    shift = {"n": 0, "i": 0, "sup": 1, "isup": 1, "sub": -1, "isub": -1}
+    out = [0.0] * len(toks)
+    for i in range(len(toks) - 1):
+        (a, ka), (b, kb) = toks[i], toks[i + 1]
+        ia, ib = ka in ("i", "isup", "isub"), kb in ("i", "isup", "isub")
+        if a[-1:].isspace() or b[:1].isspace() or (ia and ib and ka == kb):
+            continue                                              # a space is room enough; two italics lean alike
+        if ia and shift[kb] >= shift[ka]:                         # a lowered script sits under the lean
+            out[i] += _eq_overhang(a[0], face)[1]
+        if ib and shift[kb] == shift[ka]:
+            out[i] += _eq_overhang(b[0], face)[0]
+    return out
+
+
 def equation_native(slide, x, y, w, h, latex, *, size=20, color=DEEP, font=None,
                     align=PP_ALIGN.LEFT, anchor=MSO_ANCHOR.MIDDLE):
     """EDITABLE native math — the PREFERRED way to put a formula the user may edit on a slide.
@@ -8064,10 +8134,16 @@ def equation_native(slide, x, y, w, h, latex, *, size=20, color=DEEP, font=None,
 
     `latex` e.g. r"\\mathcal{L} = \\sum_i \\|A x_i - y_i\\|_2^2 + \\lambda R(x_i)" (or a list of
     (text, kind) tokens). `font` defaults to a math font (`EQ_MATHFONT` = 'STIX Two Math'; set it
-    to 'Cambria Math' for Office portability — flag the dependency at hand-off). `size` is the
+    to 'Cambria Math' for Office portability — flag the dependency at hand-off); its letters take the drawn italic that
+    ships beside it (STIX Two Text, Cambria), with room where one leans into the next mark. `size` is the
     base point size; keep it ≈ the deck's body size, consistent across slides. Returns the textbox."""
     toks = latex if isinstance(latex, list) else latex_to_runs(latex)
     fnt = font or EQ_MATHFONT
+    slanted = _EQ_ITALIC.get(fnt, fnt)
+    if _font_substituted(slanted) and not _font_substituted(fnt):     # only the maths face is here: better slanted than swapped
+        slanted = fnt
+    toks = [(part, k) for t, k in toks for part in ((t[:-1], t[-1]) if len(t) > 1 and t.isalpha() else (t,))]
+    # ^ room is letter spacing, which a run gives to each of its letters: a word's last letter is a run of its own
     tb = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
     tb.name = "Equation native · {:.0f}pt".format(size)       # read by lint_layout's FORMULA_OVERSIZE
     tf = tb.text_frame; tf.word_wrap = True
@@ -8076,10 +8152,13 @@ def equation_native(slide, x, y, w, h, latex, *, size=20, color=DEEP, font=None,
     for m in ('left','right','top','bottom'):
         setattr(tf, 'margin_' + m, Inches(0.02))
     p = tf.paragraphs[0]; p.alignment = align
-    for txt, k in toks:
+    for (txt, k), room in zip(toks, _eq_room(toks, slanted)):
         r = p.add_run(); r.text = txt
+        ital = k in ('i','isub','isup')
         # a baseline-shifted run is already drawn at about two thirds; shrinking it here as well left it at 40%
-        set_font(r, size, color, italic=(k in ('i','isub','isup')), font=fnt)
+        set_font(r, size, color, italic=ital, font=slanted if ital else fnt)
+        if room:
+            r._r.get_or_add_rPr().set('spc', str(round(room * size * (100 if k in 'ni' else 66))))
         if k in ('sup','isup'): r._r.get_or_add_rPr().set('baseline', '30000')
         if k in ('sub','isub'): r._r.get_or_add_rPr().set('baseline', '-22000')
     return tb
@@ -8364,13 +8443,10 @@ def equation_omml(slide, x, y, latex, *, size=28, color=DEEP, h=None, mathfont=N
     equation_png(shown, png_path, color=_hex(_as_rgb(color)), fontsize=size, dpi=dpi,
                  mathfont=mathfont)
     from PIL import Image
-    im = Image.open(png_path)            # equation_png keeps its 8in-wide canvas: crop to the ink
+    im = Image.open(png_path)            # equation_png keeps every line as tall as the next: crop to the ink
     box = im.getchannel("A").getbbox()
-    if box is None:
-        raise ValueError(f"equation_omml: the fallback render of {lines!r} came out empty")
     pad = int(0.04 * dpi)
-    im.crop((max(box[0] - pad, 0), max(box[1] - pad, 0), min(box[2] + pad, im.width),
-             min(box[3] + pad, im.height))).save(png_path)
+    im.crop((0, max(box[1] - pad, 0), im.width, min(box[3] + pad, im.height))).save(png_path)
     w_px, h_px = Image.open(png_path).size
     w_in, h_in = w_px / dpi, h_px / dpi
     if h:

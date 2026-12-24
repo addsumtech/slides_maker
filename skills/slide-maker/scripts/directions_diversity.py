@@ -313,7 +313,11 @@ def pages_fault(directions):
 
 
 def set_faults(r, directions, images=None):
-    """Everything check() and the picture rules found, one sentence each (option_pages.py prints them)."""
+    """Everything check() and the picture rules found, one sentence each (option_pages.py prints them). They are rules for a
+    CHOICE: a single direction is the look the user named, with nothing beside it to compare (both hand-off gates refuse
+    one candidate as a competition, so it cannot pass for one)."""
+    if len(directions) < 2:
+        return []
     out = ["{} and {} read as one idea (same {}): change palette, type, density or composition in one of them".format(
         p["a"], p["b"], ", ".join(p["matched_axes"])) for p in r["flagged"]]
     if r["no_bespoke"]:

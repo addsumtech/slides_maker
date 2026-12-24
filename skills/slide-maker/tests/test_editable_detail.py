@@ -455,6 +455,94 @@ s = dk.add_slide(dk.blank_deck()); tb = dk.equation_native(s, 1, 1, 6, .5, r"(b-
 said = tb.text_frame.text
 check("a typed formula's minus is a minus sign", said.startswith("(b\u2212a)2 = x\u22121 \u2212"), said)
 check("a hyphen inside upright words stays a hyphen", said.endswith("T1-w"), said)
+# ── a formula's letters stand clear of each other (2026-12-24: "O(n² · d)" ran its O into the bracket and its d into the 2) ──
+def runs(latex, **kw):
+    s = dk.add_slide(dk.blank_deck())
+    return list(dk.equation_native(s, 1, 1, 8, .6, latex, size=20, **kw).text_frame.paragraphs[0].runs)
+
+
+def room(latex, **kw):
+    return {r.text: int(r._r.rPr.get("spc", 0)) for r in runs(latex, font="DejaVu Sans", **kw)}      # matplotlib ships this face, with its italic
+
+
+got = {r.text: (r.font.name, r.font.italic) for r in runs(r"O(n) = \sum_i x")}
+check("a maths face has no italic, so its letters take the family's drawn one", got["O"] == got["x"] == ("STIX Two Text", True)
+      and got["("][0] == got["Σ"][0] == "STIX Two Math", got)
+got = {r.text: r.font.name for r in runs("O(n)", font="Cambria Math")}
+check("the same for Cambria Math", got["O"] == "Cambria" and got["("] == "Cambria Math", got)
+got = {r.text: r.font.name for r in runs("O(n)", font="Times New Roman")}
+check("a face with an italic of its own keeps it", set(got.values()) == {"Times New Roman"}, got)
+was = dk._font_substituted
+dk._font_substituted = lambda name: name == "STIX Two Text"
+got = {r.text: (r.font.name, int(r._r.rPr.get("spc", 0))) for r in runs("O(n)")}
+dk._font_substituted = was
+check("without that italic here the letter stays in the maths face, with the room its slant takes", got["O"][0] == "STIX Two Math" and got["O"][1] > 50, got)
+got = room("f(V)")
+check("an italic that leans past its width gets that much room before an upright neighbour", got["f"] > got["V"] > 50, got)
+check("before a raised script too", room("V^2")["V"] > 50)
+check("not before a lowered one, which sits under the lean", room("V_2")["V"] == 0)
+check("not between two italics, which lean alike", room("fV")["f"] == 0)
+check("a letter that starts left of its place is given room as well", room("+j")["+"] > 50)
+check("letters that do not lean out are left alone", room("a+b")["+"] == 0 and room("(a)")["("] == 0, room("a+b"))
+check("a space is room enough", room("f x")["f"] == 0)
+got = runs([("pos", "i"), (")", "n"), ("f", "i"), ("(", "n")], font="DejaVu Sans")
+check("a word given as one token is not letter-spaced", all(len(r.text) == 1 or not int(r._r.rPr.get("spc", 0)) for r in got)
+      and "".join(r.text for r in got) == "pos)f(", [(r.text, r._r.rPr.get("spc")) for r in got])
+check("an accented letter stays one run", [r.text for r in runs(r"\hat{f}(x)", font="DejaVu Sans")][0] == "f\u0302")
+
+# ── a formula's picture ──
+def ink(latex, face, size=28):
+    import numpy as np
+    from PIL import Image
+    p = pathlib.Path(tempfile.mkdtemp()) / "eq.png"
+    wh = dk.equation_png([latex] if isinstance(latex, str) else latex, str(p), color="111111", fontsize=size, dpi=150, mathfont=face)
+    a = np.asarray(Image.open(p).getchannel("A")) > 90
+    assert wh == (a.shape[1], a.shape[0])
+    return a
+
+
+def last_mark(a):
+    """The columns of the rightmost mark, cut to their ink."""
+    cols = a.any(axis=0).nonzero()[0]
+    start = cols[-1]
+    while start and a[:, start - 1].any():
+        start -= 1
+    m = a[:, start:cols[-1] + 1]
+    rows = m.any(axis=1).nonzero()[0]
+    return m[rows[0]:rows[-1] + 1]
+
+
+TALL = (r"\dfrac{a}{b}", r"\dfrac{QK^T}{\sqrt{d_k}}", r"\sum_{i=1}^{N}\dfrac{a}{b}", r"\sum_{i=1}^{N}\dfrac{\dfrac{a}{b}}{c}",
+        r"\dfrac{\dfrac{a}{b}}{\dfrac{c}{d}}")
+def same_mark(a, b):
+    """How alike two marks are in form, 1.0 = the same: both on one small soft grid, so a pixel's shift says nothing."""
+    import numpy as np
+    from PIL import Image, ImageFilter
+    a, b = (np.asarray(Image.fromarray((m * 255).astype("uint8")).resize((24, 72)).filter(ImageFilter.GaussianBlur(2)), float) for m in (a, b))
+    return float(np.corrcoef(a.ravel(), b.ravel())[0, 1])
+
+
+for face in ("cm", "stix", "stixsans"):
+    wrong = []
+    for left, right in (("(", ")"), ("\\{", "\\}"), ("[", "]"), ("\\lfloor", "\\rfloor"), ("\\lceil", "\\rceil"), ("\\langle", "\\rangle")):
+        for body in TALL:
+            a = ink(r"\left%s\;%s\;\right%s" % (left, body, right), face)
+            like = same_mark(last_mark(a), last_mark(a[:, ::-1]))          # a closing mark is the opening one in a mirror
+            if like < .8:                                                  # ")" was drawn "!", "}" as ")", "⌋" as "%"
+                wrong.append((right, body, round(like, 2)))
+    check("tall brackets close as they open ({})".format(face), not wrong, wrong)
+for face in ("cm", "stix", "stixsans", "dejavusans"):
+    for latex in ("x", r"E = mc^2", [r"a = b", r"\sum_{i=1}^{N} x_i = \dfrac{a}{b} + c + d + e"]):
+        a = ink(latex, face)
+        cols = a.any(axis=0).nonzero()[0]
+        check("the picture is as wide as the formula ({}, {})".format(face, latex), cols[0] < 12 and a.shape[1] - cols[-1] < 12, (a.shape, cols[0], cols[-1]))
+check("and one line is always as tall, so a given height sets every formula in one size", ink("x", "cm").shape[0] == ink(r"E = mc^2", "cm").shape[0])
+try:
+    ink(r"\ ", "cm")
+    check("a formula with nothing to draw is an error", False)
+except ValueError as e:
+    check("a formula with nothing to draw is an error", "empty" in str(e), e)
+
 om = dk.latex_to_omml(r"\frac{b-a}{2} - x^{-1} \mathrm{T1-w}")
 check("so it is in an editable equation", om.count("\u2212") == 3 and "T1-w" in om, om[-400:])
 check("the notes target is stated in the deck's language", "characters" in ctt.notes_target(20, 15, True)

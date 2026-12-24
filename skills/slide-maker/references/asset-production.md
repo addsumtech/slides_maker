@@ -270,8 +270,9 @@ generated or sourced. Fold in the user's design edits, then set up the canvas (S
   PowerPoint. Its box is the PNG cropped to the ink; it raises on matrices/unknown commands — use
   `equation_png` for those. **Never** paste Unicode super/subscripts (ᴴ ᵀ ᵣ) — tofu.
   **Math font (a real dependency):** `equation_native` needs a math font for ℒ Σ ‖ … (`deckkit.EQ_MATHFONT`
-  = `'STIX Two Math'`; set `'Cambria Math'` for Office portability). **STIX ships on neither stock macOS
-  nor Windows, and Cambria Math needs MS Office** — so on a machine with NEITHER, the math glyphs **tofu**
+  = `'STIX Two Math'`; set `'Cambria Math'` for Office portability); its letters are set in the drawn italic that ships
+  beside it (STIX Two Text, Cambria), spaced where one leans into the next mark. **STIX Two ships with current macOS but
+  not with Windows, and Cambria Math needs MS Office** — so on a machine with NEITHER, the math glyphs **tofu**
   in the render/PDF: install the math font, or **fall back to `equation_png` (font-independent)** for that
   deck. **Flag this dependency at hand-off.** For `equation_png` pick its `mathfont` (`'cm'` formal ·
   `'stixsans'` crisp).

@@ -102,7 +102,7 @@ CJK (or other) text should ride a clean Latin face while the script keeps its ow
 ## Equations: native math needs a math font; raster is font-independent
 **`equation_native`** (the editable default) renders real text runs in a **math font** (`EQ_MATHFONT`
 = STIX Two Math; `Cambria Math` for Office) — its glyphs (ℒ Σ ‖) **tofu if that font is absent** on the
-opening machine (STIX ships on neither stock macOS nor Windows; Cambria Math needs MS Office **and is
+opening machine (STIX Two ships with current macOS but not with Windows; Cambria Math needs MS Office **and is
 frequently missing even where Office is installed** — verify it, don't assume it. For an academic deck
 set `EQ_MATHFONT` to **Times New Roman**: system-wide on macOS and Windows, and it matches the body). **`equation_png`**
 rasterises math with matplotlib's bundled fonts, so it carries **no font dependency** and renders
