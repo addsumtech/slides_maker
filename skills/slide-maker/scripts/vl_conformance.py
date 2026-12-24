@@ -197,7 +197,7 @@ def assets_missing(name):
         probs.append("{}: references/visual-languages.md has no table row for it".format(name))
     # the README gallery is a fixed showcase (2026-10-22): a language need not have a cell — the library page
     # (vl_library_export.py) shows every one — but the two READMEs show the same languages
-    shown = {r: "samples/{}.jpg".format(name) in (REPO / r).read_text(encoding="utf-8")
+    shown = {r: "readme/decks/{}.webp".format(name) in (REPO / r).read_text(encoding="utf-8")
              for r in ("README.md", "README_CN.md") if (REPO / r).is_file()}    # an installed copy has neither
     if len(set(shown.values())) > 1:
         has = [r for r, v in shown.items() if v][0]

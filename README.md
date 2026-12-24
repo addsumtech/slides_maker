@@ -1,52 +1,41 @@
-# slide-maker: editable presentations from your own material
+<p align="center">
+  <a href="https://slides.addsumtech.com/?lang=en"><img src="docs/readme/banner-en.webp" alt="slide-maker: your material in, editable PowerPoint out. Behind it, the covers of thirty finished decks it made." width="100%"></a>
+</p>
 
 <p align="center">
-  <a href="README_CN.md"><strong>简体中文</strong></a>
+  <strong>English</strong> · <a href="README_CN.md"><strong>简体中文</strong></a>
 </p>
 
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-yellow.svg"></a>
-  <img alt="Codex" src="https://img.shields.io/badge/Codex-supported-111827">
   <img alt="Claude Code" src="https://img.shields.io/badge/Claude_Code-supported-5b5bd6">
-  <img alt="Output: editable PPTX" src="https://img.shields.io/badge/output-native_editable_PPTX-0f766e">
+  <img alt="Codex" src="https://img.shields.io/badge/Codex-supported-111827">
   <a href="https://skillhub.cloud.tencent.com/skills/slides-maker"><img alt="Tencent SkillHub" src="https://img.shields.io/badge/Tencent_SkillHub-get_it-2f6feb"></a>
-</p>
-
-<p align="center">
   <a href="https://clawhub.ai/dong845/skills/slide-maker"><img alt="ClawHub" src="docs/badges/clawhub.svg"></a>
   <!-- vl:vl-badge --><a href="https://slides.addsumtech.com/?lang=en#languages"><img alt="Templates: 30" src="https://img.shields.io/badge/templates-30-c2410c"></a><!-- /vl -->
 </p>
 
-<p align="center"><sub>Free and open source, built by <a href="https://addsumtech.com/"><strong>Addsum</strong></a></sub></p>
+slide-maker is an open-source skill for the AI assistant you already use. Give it a paper, a repository, a document or only a topic. It plans the content, designs the slides and builds a `.pptx` whose text, shapes and charts you can edit in PowerPoint.
 
-slide-maker is an open-source AI skill for creating editable presentations. It runs in AI assistants that support skills. Give it a paper, repository, document or topic. It plans the content, designs the slides and generates a `.pptx` you can edit in PowerPoint, along with the script used to generate and revise it.
+## News
 
-Choose a built-in template or bring a reference deck. Confirm the outline and design before the build, then view the rendered slides and choose the level of independent review.
+- **December 2026: the <!-- vl:count-all -->thirty<!-- /vl --> templates, reworked.** Each one now has a finished deck built on it: 30 decks, 424 slides. [Play them online or download the `.pptx`](https://slides.addsumtech.com/?lang=en#languages).
+- **December 2026: pick your design from real slides.** You compare four designs, each shown as finished slides in your own words: one or two drawn for your topic, a ready-made template, and always one classic structured deck.
+- Everything else is in the [changelog](CHANGELOG.md).
 
 https://github.com/user-attachments/assets/76b23f9a-d545-4e00-a747-ec1aded95e7a
 
 <p align="center"><sub>Made with <a href="https://github.com/addsumtech/topic-to-video"><strong>topic-to-video</strong></a>, our open-source skill that turns any topic or deck into a narrated video</sub></p>
 
-<p align="center">
-  <a href="https://slides.addsumtech.com/?lang=en#intro"><strong>Intro video</strong></a> ·
-  <a href="#template-library"><strong>Templates</strong></a> ·
-  <a href="#example-decks"><strong>Examples</strong></a> ·
-  <a href="#features-and-deliverables"><strong>Features</strong></a> ·
-  <a href="#how-it-works"><strong>How it works</strong></a> ·
-  <a href="#under-the-hood"><strong>Under the hood</strong></a> ·
-  <a href="#quick-start"><strong>Quick start</strong></a> ·
-  <a href="#troubleshooting"><strong>Troubleshooting</strong></a>
-</p>
-
 ## Quick start
 
-Install slide-maker in your AI assistant. Open a terminal, run this command, then choose your assistant and installation scope:
+Run this in a terminal, then choose your assistant and where to install:
 
 ```bash
 npx skills add addsumtech/slides_maker
 ```
 
-After installation, ask your AI assistant to create a presentation. The first run checks the environment and guides you through any missing dependencies. Replace `paper.pdf` in this example with your own filename:
+Then ask your assistant for a presentation:
 
 ```text
 Use slide-maker to turn paper.pdf into an English lab-meeting presentation.
@@ -54,205 +43,177 @@ Audience: my advisor and labmates. A 12-minute live talk, about 15 slides.
 Keep it visual and concise. Show me the outline and design directions first.
 ```
 
-To choose a style, browse the templates below and copy its prompt.
+It asks about anything that changes the plan, such as audience, slide count and style. Short answers are enough, and “you decide” hands the choice over. The first run checks your computer and guides you through anything missing.
+
+<details>
+<summary>More ways to ask</summary>
+
+From a repository:
+
+```text
+Use slide-maker to introduce this codebase to new teammates.
+Focus on the architecture and main workflows.
+```
+
+With a reference deck, saying which parts to use:
+
+```text
+Use the typography, colours and layouts in /path/ref.pptx as a reference.
+Build a new English presentation using the content of paper.pdf.
+```
+
+Claude Code also accepts `/slide-maker`.
+
+</details>
 
 ## Template library
 
-The skill includes <!-- vl:count-all -->thirty<!-- /vl --> templates. Each has two palettes and seven page types: cover, section, image with text, points, quote, data and closing. Typography, charts and layouts share the same design, with pages adapted to your content.
-
-<!-- vl:count-image-cap -->Four<!-- /vl --> templates use images: **Editorial magazine (editorial), Soft organic (soft) and Collage scrapbook (collage)** arrange your photos; **Watercolour storybook (storybook)** works with a series of illustrations. The other <!-- vl:count-drawn -->twenty-six<!-- /vl --> templates use editable native shapes and need no pictures.
-
-Twelve selected styles are shown below. Select “Preview all pages” beneath a sample to see every page type and both palettes.
+The skill includes <!-- vl:count-all -->thirty<!-- /vl --> templates, each with two palettes and seven page types: cover, section, image with text, points, quote, data and closing. Here are nine of them, each shown by a finished deck. Click a picture to play the deck.
 
 <!-- vl:vl-gallery -->
 <table>
   <tr>
     <td align="center" width="33%">
-      <picture><img src="skills/slide-maker/assets/vl/samples/editorial.jpg" alt="editorial template sample pages"></picture><br/>
-      <sub><strong>Editorial magazine</strong><br/>Photo layouts<br/>
-      <a href="https://slides.addsumtech.com/?lang=en#vl-editorial">Preview all pages</a></sub>
+      <a href="https://slides.addsumtech.com/deck.html?deck=comic&amp;lang=en"><img src="docs/readme/decks/comic.webp" alt="Four pages of a finished deck in the Comic panels template"></a><br/>
+      <sub><strong>Comic panels</strong><br/>A true story to open a post-mortem<br/>
+      <a href="https://slides.addsumtech.com/deck.html?deck=comic&amp;lang=en">Play the deck</a> · <a href="https://slides.addsumtech.com/?lang=en#vl-comic">See the template</a></sub>
     </td>
     <td align="center" width="33%">
-      <picture><img src="skills/slide-maker/assets/vl/samples/poster.jpg" alt="poster template sample pages"></picture><br/>
-      <sub><strong>Type poster</strong><br/>launch, manifesto, opinion<br/>
-      <a href="https://slides.addsumtech.com/?lang=en#vl-poster">Preview all pages</a></sub>
+      <a href="https://slides.addsumtech.com/deck.html?deck=stainedglass&amp;lang=en"><img src="docs/readme/decks/stainedglass.webp" alt="Four pages of a finished deck in the Stained glass template"></a><br/>
+      <sub><strong>Stained glass</strong><br/>An evening lecture<br/>
+      <a href="https://slides.addsumtech.com/deck.html?deck=stainedglass&amp;lang=en">Play the deck</a> · <a href="https://slides.addsumtech.com/?lang=en#vl-stainedglass">See the template</a></sub>
     </td>
     <td align="center" width="33%">
-      <picture><img src="skills/slide-maker/assets/vl/samples/ink.jpg" alt="ink template sample pages"></picture><br/>
-      <sub><strong>Ink wash</strong><br/>culture, history, craft<br/>
-      <a href="https://slides.addsumtech.com/?lang=en#vl-ink">Preview all pages</a></sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="33%">
-      <picture><img src="skills/slide-maker/assets/vl/samples/comic.jpg" alt="comic template sample pages"></picture><br/>
-      <sub><strong>Comic panels</strong><br/>storytelling, user journey, explainer<br/>
-      <a href="https://slides.addsumtech.com/?lang=en#vl-comic">Preview all pages</a></sub>
-    </td>
-    <td align="center" width="33%">
-      <picture><img src="skills/slide-maker/assets/vl/samples/vinyl.jpg" alt="vinyl template sample pages"></picture><br/>
-      <sub><strong>Vinyl record</strong><br/>music, podcast, culture<br/>
-      <a href="https://slides.addsumtech.com/?lang=en#vl-vinyl">Preview all pages</a></sub>
-    </td>
-    <td align="center" width="33%">
-      <picture><img src="skills/slide-maker/assets/vl/samples/stainedglass.jpg" alt="stainedglass template sample pages"></picture><br/>
-      <sub><strong>Stained glass</strong><br/>heritage, culture, celebrations<br/>
-      <a href="https://slides.addsumtech.com/?lang=en#vl-stainedglass">Preview all pages</a></sub>
+      <a href="https://slides.addsumtech.com/deck.html?deck=recipe&amp;lang=en"><img src="docs/readme/decks/recipe.webp" alt="Four pages of a finished deck in the Recipe card template"></a><br/>
+      <sub><strong>Recipe card</strong><br/>A cooking class<br/>
+      <a href="https://slides.addsumtech.com/deck.html?deck=recipe&amp;lang=en">Play the deck</a> · <a href="https://slides.addsumtech.com/?lang=en#vl-recipe">See the template</a></sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="33%">
-      <picture><img src="skills/slide-maker/assets/vl/samples/wayfinding.jpg" alt="wayfinding template sample pages"></picture><br/>
-      <sub><strong>Wayfinding</strong><br/>roadmap, process, onboarding<br/>
-      <a href="https://slides.addsumtech.com/?lang=en#vl-wayfinding">Preview all pages</a></sub>
+      <a href="https://slides.addsumtech.com/deck.html?deck=ink&amp;lang=en"><img src="docs/readme/decks/ink.webp" alt="Four pages of a finished deck in the Ink wash template"></a><br/>
+      <sub><strong>Ink wash</strong><br/>A museum talk, in Chinese<br/>
+      <a href="https://slides.addsumtech.com/deck.html?deck=ink&amp;lang=en">Play the deck</a> · <a href="https://slides.addsumtech.com/?lang=en#vl-ink">See the template</a></sub>
     </td>
     <td align="center" width="33%">
-      <picture><img src="skills/slide-maker/assets/vl/samples/chalkboard.jpg" alt="chalkboard template sample pages"></picture><br/>
-      <sub><strong>Chalkboard</strong><br/>lesson, class, training<br/>
-      <a href="https://slides.addsumtech.com/?lang=en#vl-chalkboard">Preview all pages</a></sub>
+      <a href="https://slides.addsumtech.com/deck.html?deck=wayfinding&amp;lang=en"><img src="docs/readme/decks/wayfinding.webp" alt="Four pages of a finished deck in the Wayfinding template"></a><br/>
+      <sub><strong>Wayfinding</strong><br/>A design talk<br/>
+      <a href="https://slides.addsumtech.com/deck.html?deck=wayfinding&amp;lang=en">Play the deck</a> · <a href="https://slides.addsumtech.com/?lang=en#vl-wayfinding">See the template</a></sub>
     </td>
     <td align="center" width="33%">
-      <picture><img src="skills/slide-maker/assets/vl/samples/recipe.jpg" alt="recipe template sample pages"></picture><br/>
-      <sub><strong>Recipe card</strong><br/>food, cooking, recipes<br/>
-      <a href="https://slides.addsumtech.com/?lang=en#vl-recipe">Preview all pages</a></sub>
+      <a href="https://slides.addsumtech.com/deck.html?deck=poster&amp;lang=en"><img src="docs/readme/decks/poster.webp" alt="Four pages of a finished deck in the Type poster template"></a><br/>
+      <sub><strong>Type poster</strong><br/>Eight minutes before a town council<br/>
+      <a href="https://slides.addsumtech.com/deck.html?deck=poster&amp;lang=en">Play the deck</a> · <a href="https://slides.addsumtech.com/?lang=en#vl-poster">See the template</a></sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="33%">
-      <picture><img src="skills/slide-maker/assets/vl/samples/circuit.jpg" alt="circuit template sample pages"></picture><br/>
-      <sub><strong>Circuit board</strong><br/>hardware, IoT, embedded systems<br/>
-      <a href="https://slides.addsumtech.com/?lang=en#vl-circuit">Preview all pages</a></sub>
+      <a href="https://slides.addsumtech.com/deck.html?deck=drafting&amp;lang=en"><img src="docs/readme/decks/drafting.webp" alt="Four pages of a finished deck in the Drafting sheet template"></a><br/>
+      <sub><strong>Drafting sheet</strong><br/>An engineering design review<br/>
+      <a href="https://slides.addsumtech.com/deck.html?deck=drafting&amp;lang=en">Play the deck</a> · <a href="https://slides.addsumtech.com/?lang=en#vl-drafting">See the template</a></sub>
     </td>
     <td align="center" width="33%">
-      <picture><img src="skills/slide-maker/assets/vl/samples/storybook.jpg" alt="storybook template sample pages"></picture><br/>
-      <sub><strong>Watercolour storybook</strong><br/>Illustrated storytelling<br/>
-      <a href="https://slides.addsumtech.com/?lang=en#vl-storybook">Preview all pages</a></sub>
+      <a href="https://slides.addsumtech.com/deck.html?deck=bricks&amp;lang=en"><img src="docs/readme/decks/bricks.webp" alt="Four pages of a finished deck in the Toy bricks template"></a><br/>
+      <sub><strong>Toy bricks</strong><br/>A maths club lesson<br/>
+      <a href="https://slides.addsumtech.com/deck.html?deck=bricks&amp;lang=en">Play the deck</a> · <a href="https://slides.addsumtech.com/?lang=en#vl-bricks">See the template</a></sub>
     </td>
     <td align="center" width="33%">
-      <picture><img src="skills/slide-maker/assets/vl/samples/scoreboard.jpg" alt="scoreboard template sample pages"></picture><br/>
-      <sub><strong>Scoreboard</strong><br/>sports, competition, team results<br/>
-      <a href="https://slides.addsumtech.com/?lang=en#vl-scoreboard">Preview all pages</a></sub>
+      <a href="https://slides.addsumtech.com/deck.html?deck=broadsheet&amp;lang=en"><img src="docs/readme/decks/broadsheet.webp" alt="Four pages of a finished deck in the Broadsheet front page template"></a><br/>
+      <sub><strong>Broadsheet front page</strong><br/>An annual report to the public<br/>
+      <a href="https://slides.addsumtech.com/deck.html?deck=broadsheet&amp;lang=en">Play the deck</a> · <a href="https://slides.addsumtech.com/?lang=en#vl-broadsheet">See the template</a></sub>
     </td>
   </tr>
 </table>
 <!-- /vl -->
 
-<p align="center"><a href="https://slides.addsumtech.com/?lang=en#languages"><strong>Browse all <!-- vl:count-all -->thirty<!-- /vl --> templates</strong></a></p>
+<p align="center"><a href="https://slides.addsumtech.com/?lang=en#languages"><strong>See all <!-- vl:count-all -->thirty<!-- /vl --> templates and their decks</strong></a></p>
 
 ### Using a template
 
-Choose a style in the [online library](https://slides.addsumtech.com/?lang=en#languages), copy its prompt and paste it into the AI assistant where you installed slide-maker. Add your material, audience and slide count. For example:
+Choose a style in the [online library](https://slides.addsumtech.com/?lang=en#languages), copy its prompt and paste it into your assistant with your material, audience and slide count:
 
 ```text
 Use slide-maker with the Herbarium (herbarium) template and its light palette.
 Turn notes.md into an 8-slide biology lesson for middle-school students.
 ```
 
-If you are unsure which style to use, ask for recommendations based on your topic. You can also supply a school or company PPTX as a reference for typography, colours and layout.
+If you are unsure, ask for a recommendation based on your topic. Your school's or company's own PPTX works as a template too.
+
+<!-- vl:count-image-cap -->Four<!-- /vl --> templates arrange pictures: Editorial magazine, Soft organic and Collage scrapbook take your photos, and Watercolour storybook takes a set of illustrations. The other <!-- vl:count-drawn -->twenty-six<!-- /vl --> are drawn with editable native shapes and need no pictures.
 
 ## Example decks
 
-Twelve finished decks, each built from real material for a common use, in English and in Chinese. The template library sets the look; these show what a complete deck contains: KPI grids, native charts, tables, timelines, diagrams, equations, backup slides and a sources page. Flip through one online, or download its `.pptx` and click into any object. To reuse a deck's design, give its `.pptx` to slide-maker as a reference deck.
+Here the look stays quiet and the pages carry more: tables beside charts, diagrams, equations, sources and backup slides, dense and still easy to read. Nine finished decks made from real material, each in English and in Chinese. To reuse a design, give its `.pptx` to slide-maker as a reference deck.
 
 <table>
   <tr>
     <td align="center" width="33%">
-      <a href="https://slides.addsumtech.com/viewer.html?deck=en/quarterly-review"><img src="https://slides.addsumtech.com/docs/assets/screenshots/preview_en_quarterly-review.png" alt="Quarterly Review / Business Update example deck preview"></a><br/>
-      <sub><strong>Quarterly Review / Business Update</strong><br/>quarterly review, business update, metrics dashboard, exec readout<br/>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=en/quarterly-review"><img src="docs/readme/examples/en/quarterly-review.webp" alt="Pages of the quarterly review example deck"></a><br/>
+      <sub><strong>Quarterly review</strong><br/>Twelve metrics on one screen, and where the margin went<br/>
       <a href="https://slides.addsumtech.com/viewer.html?deck=en/quarterly-review">Flip online</a> · <a href="https://slides.addsumtech.com/templates/decks/en/quarterly-review/template.pptx">Download .pptx</a></sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://slides.addsumtech.com/viewer.html?deck=en/chengdu"><img src="https://slides.addsumtech.com/docs/assets/screenshots/preview_en_chengdu.png" alt="Visual Storytelling / Culture example deck preview"></a><br/>
-      <sub><strong>Visual Storytelling / Culture</strong><br/>city, culture, event, brand story<br/>
-      <a href="https://slides.addsumtech.com/viewer.html?deck=en/chengdu">Flip online</a> · <a href="https://slides.addsumtech.com/templates/decks/en/chengdu/template.pptx">Download .pptx</a></sub>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=en/ev-market-report"><img src="docs/readme/examples/en/ev-market-report.webp" alt="Pages of the market report example deck"></a><br/>
+      <sub><strong>Market report</strong><br/>A world map, rankings and country tables in one newspaper grid<br/>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=en/ev-market-report">Flip online</a> · <a href="https://slides.addsumtech.com/templates/decks/en/ev-market-report/template.pptx">Download .pptx</a></sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://slides.addsumtech.com/viewer.html?deck=en/transformer-talk"><img src="https://slides.addsumtech.com/docs/assets/screenshots/preview_en_transformer-talk.png" alt="Lab Meeting / Paper Talk example deck preview"></a><br/>
-      <sub><strong>Lab Meeting / Paper Talk</strong><br/>paper reading, lab meeting, method overview, experiment report<br/>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=en/thesis-defense"><img src="docs/readme/examples/en/thesis-defense.webp" alt="Pages of the thesis defense example deck"></a><br/>
+      <sub><strong>Thesis defense</strong><br/>Circuit drawings, derivations and backup slides for the questions<br/>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=en/thesis-defense">Flip online</a> · <a href="https://slides.addsumtech.com/templates/decks/en/thesis-defense/template.pptx">Download .pptx</a></sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <a href="https://slides.addsumtech.com/viewer.html?deck=en/transformer-talk"><img src="docs/readme/examples/en/transformer-talk.webp" alt="Pages of the paper talk example deck"></a><br/>
+      <sub><strong>Paper talk</strong><br/>The architecture, the equations and the cost of one paper<br/>
       <a href="https://slides.addsumtech.com/viewer.html?deck=en/transformer-talk">Flip online</a> · <a href="https://slides.addsumtech.com/templates/decks/en/transformer-talk/template.pptx">Download .pptx</a></sub>
     </td>
-  </tr>
-  <tr>
     <td align="center" width="33%">
-      <a href="https://slides.addsumtech.com/viewer.html?deck=en/product-launch"><img src="https://slides.addsumtech.com/docs/assets/screenshots/preview_en_product-launch.png" alt="Product Launch / Keynote example deck preview"></a><br/>
-      <sub><strong>Product Launch / Keynote</strong><br/>launch keynote, product reveal, spec walkthrough<br/>
-      <a href="https://slides.addsumtech.com/viewer.html?deck=en/product-launch">Flip online</a> · <a href="https://slides.addsumtech.com/templates/decks/en/product-launch/template.pptx">Download .pptx</a></sub>
-    </td>
-    <td align="center" width="33%">
-      <a href="https://slides.addsumtech.com/viewer.html?deck=en/biology-lesson"><img src="https://slides.addsumtech.com/docs/assets/screenshots/preview_en_biology-lesson.png" alt="Classroom Lesson / Courseware example deck preview"></a><br/>
-      <sub><strong>Classroom Lesson / Courseware</strong><br/>school lesson, courseware, in-class quiz, chalkboard look<br/>
-      <a href="https://slides.addsumtech.com/viewer.html?deck=en/biology-lesson">Flip online</a> · <a href="https://slides.addsumtech.com/templates/decks/en/biology-lesson/template.pptx">Download .pptx</a></sub>
-    </td>
-    <td align="center" width="33%">
-      <a href="https://slides.addsumtech.com/viewer.html?deck=en/pour-over-coffee"><img src="https://slides.addsumtech.com/docs/assets/screenshots/preview_en_pour-over-coffee.png" alt="Social Carousel / 3:4 Portrait example deck preview"></a><br/>
-      <sub><strong>Social Carousel / 3:4 Portrait</strong><br/>RedNote or Instagram carousel, how-to post, cheat sheet<br/>
-      <a href="https://slides.addsumtech.com/viewer.html?deck=en/pour-over-coffee">Flip online</a> · <a href="https://slides.addsumtech.com/templates/decks/en/pour-over-coffee/template.pptx">Download .pptx</a></sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="33%">
-      <a href="https://slides.addsumtech.com/viewer.html?deck=en/startup-pitch"><img src="https://slides.addsumtech.com/docs/assets/screenshots/preview_en_startup-pitch.png" alt="Startup Pitch / Fundraising example deck preview"></a><br/>
-      <sub><strong>Startup Pitch / Fundraising</strong><br/>seed pitch, investor meeting, fundraising deck, demo day<br/>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=en/startup-pitch"><img src="docs/readme/examples/en/startup-pitch.webp" alt="Pages of the startup pitch example deck"></a><br/>
+      <sub><strong>Startup pitch</strong><br/>Every number names its source, or says it has none<br/>
       <a href="https://slides.addsumtech.com/viewer.html?deck=en/startup-pitch">Flip online</a> · <a href="https://slides.addsumtech.com/templates/decks/en/startup-pitch/template.pptx">Download .pptx</a></sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://slides.addsumtech.com/viewer.html?deck=en/michael-jackson-king-of-pop"><img src="https://slides.addsumtech.com/docs/assets/screenshots/preview_en_michael-jackson-king-of-pop.png" alt="Biography / Brand Story example deck preview"></a><br/>
-      <sub><strong>Biography / Brand Story</strong><br/>public figure, brand archive, cultural retrospective<br/>
-      <a href="https://slides.addsumtech.com/viewer.html?deck=en/michael-jackson-king-of-pop">Flip online</a> · <a href="https://slides.addsumtech.com/templates/decks/en/michael-jackson-king-of-pop/template.pptx">Download .pptx</a></sub>
-    </td>
-    <td align="center" width="33%">
-      <a href="https://slides.addsumtech.com/viewer.html?deck=en/ev-market-report"><img src="https://slides.addsumtech.com/docs/assets/screenshots/preview_en_ev-market-report.png" alt="Market Report / Newsletter example deck preview"></a><br/>
-      <sub><strong>Market Report / Newsletter</strong><br/>industry report, periodic briefing, data with a world map<br/>
-      <a href="https://slides.addsumtech.com/viewer.html?deck=en/ev-market-report">Flip online</a> · <a href="https://slides.addsumtech.com/templates/decks/en/ev-market-report/template.pptx">Download .pptx</a></sub>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=en/product-launch"><img src="docs/readme/examples/en/product-launch.webp" alt="Pages of the product launch example deck"></a><br/>
+      <sub><strong>Product launch</strong><br/>A chip diagram, benchmarks before and after, prices and dates<br/>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=en/product-launch">Flip online</a> · <a href="https://slides.addsumtech.com/templates/decks/en/product-launch/template.pptx">Download .pptx</a></sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="33%">
-      <a href="https://slides.addsumtech.com/viewer.html?deck=en/corporate-training"><img src="https://slides.addsumtech.com/docs/assets/screenshots/preview_en_corporate-training.png" alt="Corporate Training / Workshop example deck preview"></a><br/>
-      <sub><strong>Corporate Training / Workshop</strong><br/>training deck, workshop, skills enablement, exercises<br/>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=en/corporate-training"><img src="docs/readme/examples/en/corporate-training.webp" alt="Pages of the corporate training example deck"></a><br/>
+      <sub><strong>Corporate training</strong><br/>The method, worked examples, common traps and timed exercises<br/>
       <a href="https://slides.addsumtech.com/viewer.html?deck=en/corporate-training">Flip online</a> · <a href="https://slides.addsumtech.com/templates/decks/en/corporate-training/template.pptx">Download .pptx</a></sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://slides.addsumtech.com/viewer.html?deck=en/thesis-defense"><img src="https://slides.addsumtech.com/docs/assets/screenshots/preview_en_thesis-defense.png" alt="Thesis Defense / Research Talk example deck preview"></a><br/>
-      <sub><strong>Thesis Defense / Research Talk</strong><br/>thesis defense, proposal review, academic or engineering talk<br/>
-      <a href="https://slides.addsumtech.com/viewer.html?deck=en/thesis-defense">Flip online</a> · <a href="https://slides.addsumtech.com/templates/decks/en/thesis-defense/template.pptx">Download .pptx</a></sub>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=en/biology-lesson"><img src="docs/readme/examples/en/biology-lesson.webp" alt="Pages of the classroom lesson example deck"></a><br/>
+      <sub><strong>Classroom lesson</strong><br/>A whole lesson in chalk, with the reason for every step<br/>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=en/biology-lesson">Flip online</a> · <a href="https://slides.addsumtech.com/templates/decks/en/biology-lesson/template.pptx">Download .pptx</a></sub>
     </td>
     <td align="center" width="33%">
-      <a href="https://slides.addsumtech.com/viewer.html?deck=en/kids-ai-explainer"><img src="https://slides.addsumtech.com/docs/assets/screenshots/preview_en_kids-ai-explainer.png" alt="Teaching / Knowledge Sharing example deck preview"></a><br/>
-      <sub><strong>Teaching / Knowledge Sharing</strong><br/>class explanation, reading share, training material<br/>
-      <a href="https://slides.addsumtech.com/viewer.html?deck=en/kids-ai-explainer">Flip online</a> · <a href="https://slides.addsumtech.com/templates/decks/en/kids-ai-explainer/template.pptx">Download .pptx</a></sub>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=en/pour-over-coffee"><img src="docs/readme/examples/en/pour-over-coffee.webp" alt="Pages of the social carousel, 3:4 example deck"></a><br/>
+      <sub><strong>Social carousel, 3:4</strong><br/>Ten portrait cards that come down to four numbers<br/>
+      <a href="https://slides.addsumtech.com/viewer.html?deck=en/pour-over-coffee">Flip online</a> · <a href="https://slides.addsumtech.com/templates/decks/en/pour-over-coffee/template.pptx">Download .pptx</a></sub>
     </td>
   </tr>
 </table>
 
-<p align="center"><sub>The Chinese versions are in the <a href="README_CN.md#完整示例">Chinese README</a>.</sub></p>
-
-## Features and deliverables
-
-| Feature | What you receive |
-| --- | --- |
-| Editable PPTX | Text boxes, native shapes and native charts you can change in PowerPoint. Photos, illustrations and cropped paper figures remain images. |
-| Equations and data | Editable math text where possible; two-dimensional layouts such as fractions and matrices may be rendered as images. Data charts use native chart objects where suitable, so you can change their values. |
-| Notes and animation | Presentation decks include per-slide speaker notes. Click builds are optional; static slides are supported. |
-| Previews and build script | PPTX, PDF, browser preview and the generation script. Files go into a subfolder named after the presentation in your Downloads folder by default. The script supports later revisions. |
-| Brand and preferences | Extract fonts and colours from brand guidelines, a logo or an existing deck, then confirm and save them for reuse. Recurring design preferences can also be saved. Your current request takes priority. |
-| Version history | Keep build versions, compare changes and restore a whole deck or selected slides. |
-| Canvas sizes | 16:9, 4:3, 1:1, rednote 3:4 cards, 9:16 portrait and A4, with layouts recomposed for each format. |
-
-Key figures are checked against their sources, and paper figures are cropped from the original where possible. With only a topic, the skill researches it online before planning the slides. Before a formal presentation, confirm that the key data and conclusions match your intent.
+<p align="center"><sub>The Chinese versions are in the <a href="README_CN.md#完整示例">Chinese README</a>. <a href="https://slides.addsumtech.com/?lang=en#examples">More examples</a> are on the site.</sub></p>
 
 ## How it works
 
-1. Define the task. Agree on the topic, material, audience, duration, slide count and style. You can delegate design choices; material assumptions are stated before the build.
-2. Read the material. Extract text, figures, data and equations, keeping track of sources. Supported inputs include papers, repositories, Word, Excel, CSV, images, audio and video.
-3. Confirm the plan. Review the slide-by-slide outline, then the typography, palette, layouts and animation. Without an existing template, you can compare design directions first.
-4. Build and check. Generate the PPTX, render its pages and check file structure, overflow, overlaps and fonts.
-5. View and review. See the first render, then choose the review tier. Independent reviewers check content and design; revisions are checked before delivery.
-6. Revise in conversation. Ask for changes such as “turn slide 7 into a chart,” “make it 10 slides” or “shorten the notes.” The deck is rebuilt from its original script.
+<p align="center"><img src="docs/readme/how-it-works-en.webp" alt="Six steps shown with one real deck. 1, your material: a paper, data, a repository or only a topic. 2, an outline, which you approve. 3, four designs shown as real slides, of which you pick one. 4, every page is built in that design. 5, checks measure the finished file and independent reviewers look at every page; what they find goes back to step 4. 6, you get the PowerPoint file, a PDF, a browser preview and speaker notes." width="880"></p>
 
-### Review and usage
+- **It checks the file it built, not its plan.** Scripts read the finished `.pptx` and its rendered pages for overflow, overlaps, fonts and contrast, and trace key figures back to your sources. Before a formal presentation, confirm yourself that the key data and conclusions say what you mean.
+- **Someone else reviews it.** Independent reviewers read the content and the design, and the deck is revised until they agree. You choose how thorough the review is.
+- **You revise by talking.** “Turn slide 7 into a chart”, “make it 10 slides”, “shorten the notes”: the deck is rebuilt from its own script.
+- **It remembers what you teach it.** Your requests are logged on your computer in your own words. One that keeps coming back is proposed as a standing preference and saved only if you say yes. `memory.py recall` shows what it knows, `memory.py forget` removes a line, and personal identifiers are refused.
 
-The skill is free. Running it uses your AI subscription or API credits. Slide count, source length, image generation and review effort affect usage and elapsed time.
+The skill is free. Running it uses your AI subscription or API credits; slide count, source length, image generation and review level decide how much.
+
+<details>
+<summary>Review levels</summary>
 
 | `review:` | Scope |
 | --- | --- |
@@ -263,75 +224,49 @@ The skill is free. Running it uses your AI subscription or API credits. Slide co
 
 Long decks are reviewed by section as well as for overall coherence. Delegating the choice runs at least `fast`; it never skips review automatically.
 
-## Under the hood
+</details>
 
-A typical slide generator turns one prompt into slides in a single pass. slide-maker splits the work across
-specialised agents, checks the file it actually built, and remembers what you taught it.
-
-<p align="center"><img src="docs/readme/how-it-works-en.jpg" alt="Pipeline: interview, content planner, art director, build, render and gates, hand-off; independent critics loop with the build until they consent; a blind reader sees only the rendered pages; memory feeds the interview, design and review" width="860"></p>
+<details>
+<summary>Under the hood</summary>
 
 | Technique | What it does |
 | --- | --- |
 | Multi-agent roles | A content planner reads your material and proposes 2–3 competing story arcs (`arc_divergence.py` checks they really differ before one is picked); an art director writes the design plan; build-time workers prepare assets. Each runs in its own context when the host can dispatch subagents, otherwise inline. |
-| Native, editable PPTX | DeckKit builds real text boxes, shapes and charts, not screenshots, in one of 30 visual languages or your own template. |
+| Native, editable PPTX | DeckKit builds real text boxes, shapes and charts, not screenshots, in a look drawn for your topic, one of the 30 templates or your own. |
+| Real slides to choose from | `option_pages.py` builds each design direction as a real `.pptx` in your own words and renders it. The one you pick is the start of the deck. |
 | Gates on the built file | Deterministic checks read the `.pptx` and its rendered pages: overflow, overlaps, fonts, contrast, whether the planned hero page and light/dark rhythm actually landed, and whether each number traces back to your source. |
 | Actor–critic loop | Independent critics review content and design; the deck is revised until a critic consents, and a consent must cite the exact review it rests on. |
 | Blind read-back | A separate reader gets only the rendered images and a fixed question list; where its reading disagrees with the plan, that is a finding. |
+| Memory | `memory.py recall --step design` returns your profile, standing preferences, vetoes and the rules you taught, so any agent applies them. A rule you keep skipping is put back to you. It is stored under your home folder. Returning users are asked once whether the records past decks left may seed it; new users start fresh. |
 | Any agent runtime | Claude Code, Codex and other agents run the same scripts; Codex runs get an extra delivery gate. |
 
-### Memory
+</details>
 
-<p align="center"><img src="docs/readme/memory-en.jpg" alt="Claude Code, Codex or any agent calls memory.py recall to read your slide memory (profile, preferences, taught rules, references); a note, close, propose cycle grows it; stored locally; returning users are seeded once from past decks" width="860"></p>
+## What you get
 
-- **One command per step.** `memory.py recall --step design` returns your profile, standing preferences, vetoes and the rules you taught, so any agent applies them without reading the docs.
-- **Learns from use.** What you ask for is logged in your own words; a request repeated across decks becomes a proposed preference, and a rule you keep skipping is put back to you.
-- **You decide.** Anything that binds future decks is written only on your yes; `memory.py forget` removes any line. It is stored under your home folder, and personal identifiers are refused.
-- **Returning users** are asked once whether the records past decks left may seed it; new users start fresh.
+| Item | Details |
+| --- | --- |
+| **Editable PPTX** | Text boxes, native shapes and native charts whose values you can change. Photos, illustrations and cropped paper figures stay images. |
+| **Equations** | Editable math text where possible; fractions, matrices and other two-dimensional layouts may be rendered as images. |
+| **Notes and animation** | Speaker notes for each slide of a talk. Click builds are optional. |
+| **Previews and script** | A PDF, a browser preview and the script that generated the deck, in a folder named after it in your Downloads folder. |
+| **Your brand** | Fonts and colours taken from brand guidelines, a logo or an existing deck, confirmed with you and saved for reuse. Your current request takes priority. |
+| **Version history** | Compare builds, and restore a whole deck or selected slides. |
+| **Any size** | 16:9, 4:3, 1:1, rednote 3:4 cards, 9:16 portrait, A4 one-pagers and academic posters, each with its own layout. |
+| **Any source** | Papers, repositories, Word, Excel, CSV, images, audio and video, with sources tracked. With only a topic, it researches online first. |
 
 ## Installation and setup
 
-Choose either automatic or manual installation. Automatic installation is recommended for most users.
-
-### Automatic installation (recommended)
-
-Run this command in a terminal:
-
-```bash
-npx skills add addsumtech/slides_maker
-```
-
-Choose your AI assistant and installation scope when prompted. Select a global installation if you want to use the skill across projects. Once installed, ask your assistant to create a presentation.
-
-If `npx` is not found or your Node.js version is too old, install [Node.js](https://nodejs.org/en/download) 22.20 or later, reopen the terminal and try again.
+The command in [Quick start](#quick-start) is all most people need. Choose a global installation to use the skill in every project. If `npx` is not found or your Node.js is too old, install [Node.js](https://nodejs.org/en/download) 22.20 or later, reopen the terminal and try again.
 
 <details>
-<summary>More automatic-installation options</summary>
+<summary>Options of the install command</summary>
 
 - `-g`: install globally for use across projects.
 - `-a claude-code` or `-a codex`: select an assistant without the tool-selection prompt.
 - `-y`: skip installation confirmation.
 
 See the [npx skills documentation](https://github.com/vercel-labs/skills) for all options.
-
-</details>
-
-### Manual installation
-
-Use this method if you want a source checkout or prefer to maintain the installation yourself. With Git and Python installed, run these commands in order:
-
-```bash
-git clone --depth 1 https://github.com/addsumtech/slides_maker.git
-cd slides_maker
-python3 -m pip install -r skills/slide-maker/requirements.txt
-python3 skills/slide-maker/scripts/install_skill.py --target all
-```
-
-The final command copies the skill into the AI-assistant skill directories detected on your machine.
-
-<details>
-<summary>Select a manual-installation directory</summary>
-
-`all` detects existing host directories. If none are found, it uses the host-neutral `~/.agents/skills/` directory. To select a directory explicitly, replace `all` with `agents`, `codex` or `claude`.
 
 </details>
 
@@ -349,11 +284,28 @@ Other distribution options: [Tencent SkillHub](https://skillhub.cloud.tencent.co
 
 </details>
 
-### Runtime environment
+<details>
+<summary>Manual installation from source</summary>
 
-Whichever installation method you choose, the first presentation request checks the environment and attempts to install missing Python packages. If system tools such as Python or LibreOffice are missing, follow the installation instructions shown. Existing tools do not need to be installed again.
+With Git and Python installed, run these commands in order:
 
-You need **Python 3.9+**, **LibreOffice** to render page previews, and librsvg, cairosvg or a Chrome-family browser to rasterize SVG icons. For system tools, use the commands below:
+```bash
+git clone --depth 1 https://github.com/addsumtech/slides_maker.git
+cd slides_maker
+python3 -m pip install -r skills/slide-maker/requirements.txt
+python3 skills/slide-maker/scripts/install_skill.py --target all
+```
+
+`all` copies the skill into the assistant skill directories found on your machine. If none are found, it uses the host-neutral `~/.agents/skills/` directory. To select one, replace `all` with `agents`, `codex` or `claude`.
+
+</details>
+
+<details>
+<summary>What it needs on your computer</summary>
+
+The first presentation request checks this and attempts to install missing Python packages. For system tools it shows you the command.
+
+You need **Python 3.9+**, **LibreOffice** to render page previews, and librsvg, cairosvg or a Chrome-family browser to rasterize SVG icons.
 
 | OS | LibreOffice | SVG icons |
 | --- | --- | --- |
@@ -361,67 +313,34 @@ You need **Python 3.9+**, **LibreOffice** to render page previews, and librsvg, 
 | Linux (Ubuntu / Debian) | `sudo apt install libreoffice` | `sudo apt install librsvg2-bin` |
 | Windows | `winget install TheDocumentFoundation.LibreOffice` | Install Chrome or Edge |
 
-Windows has less test coverage. If your terminal only provides the `python` command, replace `python3` in the examples with `python`. See [Troubleshooting](#troubleshooting) for other issues.
+Windows has less test coverage. If your terminal only provides the `python` command, replace `python3` in the examples with `python`.
 
-### Create a presentation
+</details>
 
-Give your material to the assistant where you installed the skill, or provide a file path it can read, and describe what you need. Claude Code also accepts `/slide-maker`.
-
-In addition to the paper-talk example above, you can start from a repository:
-
-```text
-Use slide-maker to introduce this codebase to new teammates.
-Focus on the architecture and main workflows.
-```
-
-With a reference deck, specify which parts to use:
-
-```text
-Use the typography, colours and layouts in /path/ref.pptx as a reference.
-Build a new English presentation using the content of paper.pdf.
-```
-
-The assistant asks about details that affect the plan, such as audience, slide count and style. Short answers are enough; say “you decide” to delegate a choice.
-
-### Updates and optional images
+<details>
+<summary>Updates and generated images</summary>
 
 When a newer version is available, slide-maker asks before updating. It stays quiet when current or offline. Remote version information is cached for 24 hours; local changes are checked each time. To disable version notifications, set `export SLIDE_MAKER_NO_VERSION_CHECK=1`.
 
-Ask for image generation when you need a cover or illustrations. Use the image-generation tool available in your AI assistant, or configure an OpenAI API key. Image generation is optional; native text, shapes and charts do not depend on it.
+Ask for image generation when you need a cover or illustrations. It uses the image tool of your AI assistant, or an OpenAI API key you configure. It is optional: native text, shapes and charts do not depend on it.
 
-## Use cases
-
-| Source | Presentation |
-| --- | --- |
-| Papers, experiment results and figures | Lab meetings, paper readings, conference talks, proposals, defenses, academic posters |
-| Repositories, README files, technical docs | Architecture introductions, progress updates, code walkthroughs, engineering reviews |
-| Course material, product docs, market data | Lessons, product introductions, market analyses, proposals |
-| A topic | A presentation planned from online research |
-| A reference PPTX | New content using an existing design as a reference |
-| Content for other formats | rednote cards, portrait covers, square cards, A4 one-pagers |
+</details>
 
 ## Troubleshooting
 
-If generation or rendering fails, ask your assistant to locate and run the skill's `scripts/check_env.py`. For a global installation, you can also use the matching directory:
+If generation or rendering fails, ask your assistant to run the skill's `scripts/check_env.py`. It lists what is missing and how to fix it. For a global installation you can run it yourself:
 
 ```bash
-# Host-neutral skill directory
-python3 ~/.agents/skills/slide-maker/scripts/check_env.py
-
-# Codex
-python3 ~/.codex/skills/slide-maker/scripts/check_env.py
-
-# Claude Code
-python3 ~/.claude/skills/slide-maker/scripts/check_env.py
+python3 ~/.agents/skills/slide-maker/scripts/check_env.py   # host-neutral
+python3 ~/.codex/skills/slide-maker/scripts/check_env.py    # Codex
+python3 ~/.claude/skills/slide-maker/scripts/check_env.py   # Claude Code
 ```
-
-It lists missing dependencies and repair commands.
 
 For build errors, fonts, rendering and image sourcing, see [Troubleshooting & FAQ](skills/slide-maker/references/troubleshooting-faq.md). If the problem persists, open an [issue](https://github.com/addsumtech/slides_maker/issues) with the error output.
 
 ## Security and license
 
-See [SECURITY.md](SECURITY.md) for reporting security issues. The project uses the [MIT license](LICENSE).
+See [SECURITY.md](SECURITY.md) for reporting security issues. The project uses the [MIT license](LICENSE). Free and open source, built by [Addsum](https://addsumtech.com/).
 
 ## Sponsor
 

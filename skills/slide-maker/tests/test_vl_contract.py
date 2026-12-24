@@ -403,33 +403,36 @@ check(vc.SERIES_MIN == 4, "the series floor is four designed colours per ground"
 check(all(len(G["roles"]["series"]) >= 4 for s_ in vl_specs.load().values() for G in s_["grounds"].values()),
       "every ground carries at least four series colours")
 
-# The README shows twelve selected styles, three per row; the online library shows every style (2026-10-30).
+# The README shows nine styles, each by the finished deck built on it; the online library shows every style (2026-12-24).
 import vl_docs as _vd
 _reg = vl_specs.load()
 _g = _vd.gallery(_reg)
-check(len(_vd.SHOWCASE) == len(set(_vd.SHOWCASE)) == 12 and _g == set(_vd.SHOWCASE) <= set(_reg),
-      "the README template library shows twelve distinct registered styles ({})".format(sorted(_g or [])))
-for _blk, _site in (("vl-gallery", "https://slides.addsumtech.com/?lang=en#vl-"), ("vl-gallery-zh", "https://slides.addsumtech.com/cn/#vl-")):
+check(len(_vd.SHOWCASE) == 9 and _g == set(_vd.SHOWCASE) <= set(_reg),
+      "the README template library shows nine registered styles ({})".format(sorted(_g or [])))
+for _blk, _site, _l in (("vl-gallery", "https://slides.addsumtech.com/?lang=en#vl-", "en"),
+                        ("vl-gallery-zh", "https://slides.addsumtech.com/cn/#vl-", "zh")):
     _t = _vd._render(_blk, _reg)
     _cells = re.findall(r"<td[^>]*>(.*?)</td>", _t, re.S)
-    check(len(_cells) == 12 and _t.count("<tr>") == 4 and
+    check(len(_cells) == 9 and _t.count("<tr>") == 3 and
           all(len(re.findall(r"<td\b", row)) == 3 for row in re.findall(r"<tr>(.*?)</tr>", _t, re.S)),
-          "{} lays twelve styles out three to a row ({} cells, {} rows)".format(_blk, len(_cells), _t.count("<tr>")))
-    check(all(c.count('href="{}{}"'.format(_site, n)) == 1 and "samples/{}.jpg".format(n) in c
+          "{} lays nine styles out three to a row ({} cells, {} rows)".format(_blk, len(_cells), _t.count("<tr>")))
+    check(all(c.count('href="{}{}"'.format(_site, n)) == 1 and "readme/decks/{}.webp".format(n) in c and
+              c.count('href="https://slides.addsumtech.com/deck.html?deck={}&amp;lang={}"'.format(n, _l)) == 2
               for n, c in zip(_vd.SHOWCASE, _cells)),
-          "{}: every cell shows its sample and has one text link to {}<name>".format(_blk, _site))
+          "{}: every cell opens its finished deck and links its template at {}<name>".format(_blk, _site))
     check(all(re.search(r"<strong>[^<]+</strong>", c) for c in _cells), "{}: every cell names its look".format(_blk))
-check("照片排版" in _vd._render("vl-gallery-zh", _reg) and "Photo layouts" in _vd._render("vl-gallery", _reg),
-      "a picture language says what it carries instead of topic tags")
+if _g is not None:
+    check(all((_vd.REPO / "docs/readme/decks" / (n + ".webp")).is_file() for n in _vd.SHOWCASE),
+          "every deck picture the README gallery shows is in the repository")
 _expanded = dict(_reg, future_style=dict(_reg["calendar"], name="future_style"))
 for _blk in ("vl-gallery", "vl-gallery-zh"):
     _future = _vd._render(_blk, _expanded)
-    check("samples/future_style.jpg" not in _future and _future.count("<td ") == 12 and
+    check("decks/future_style.webp" not in _future and _future.count("<td ") == 9 and
           "-{}-".format(len(_expanded)) in _vd._render("vl-badge", _expanded),
           "{} stays curated while the library badge counts every registered style".format(_blk))
 _selected = _vd.SHOWCASE
 try:
-    _vd.SHOWCASE = _selected[:-1] + ("missing_style",)
+    _vd.SHOWCASE = dict(_selected, missing_style=("", ""))
     try:
         _vd._render("vl-gallery", _reg)
         _selection_error = None
@@ -439,7 +442,7 @@ try:
           "a selected style absent from the registry is refused by name")
 finally:
     _vd.SHOWCASE = _selected
-# One template library replaces the old visual-language section in both READMEs (2026-10-30). The twelve example
+# One template library replaces the old visual-language section in both READMEs (2026-10-30). The example
 # decks come back as their own section right after it (the owner, 2026-11-03): templates set the look, the examples
 # show what a finished deck contains (charts, tables, timelines, diagrams), so they link a whole deck, never a style.
 for _f, _a, _b, _old, _ex, _lang in (
@@ -456,10 +459,10 @@ for _f, _a, _b, _old, _ex, _lang in (
           "{}: the example decks follow the template library as their own section ({})".format(_f, _heads[:6]))
     _examples = _txt.split(_ex, 1)[1].split("\n## ", 1)[0] if _ex in _txt else ""
     _decks = re.findall(r'viewer\.html\?deck=({}/[a-z0-9-]+)"><img'.format(_lang), _examples)
-    check(len(_decks) == len(set(_decks)) == 12 and
+    check(len(_decks) == len(set(_decks)) == 9 and
           all(_examples.count("templates/decks/{}/template.pptx".format(d)) == 1 for d in _decks) and
           "#vl-" not in _examples,
-          "{}: twelve {} example decks, each flippable online and downloadable ({})".format(_f, _lang, _decks))
+          "{}: nine {} example decks, each flippable online and downloadable ({})".format(_f, _lang, _decks))
 # counts past twenty stay words: "four image-led and 26 drawn" mixed the two styles in one sentence (2026-10-22, 30)
 check([_vd._en(n) for n in (19, 20, 21, 26, 30, 45, 99)] ==
       ["nineteen", "twenty", "twenty-one", "twenty-six", "thirty", "forty-five", "ninety-nine"],
@@ -486,8 +489,8 @@ check(not any("gallery" in x for x in _vcf1.assets_missing("herbarium")),
 _repo1 = _vcf1.REPO
 _t1 = Path(tempfile.mkdtemp(prefix="gal_"))
 try:
-    (_t1 / "README.md").write_text("samples/ink.jpg samples/tally.jpg", encoding="utf-8")
-    (_t1 / "README_CN.md").write_text("samples/ink.jpg", encoding="utf-8")
+    (_t1 / "README.md").write_text("readme/decks/ink.webp readme/decks/tally.webp", encoding="utf-8")
+    (_t1 / "README_CN.md").write_text("readme/decks/ink.webp", encoding="utf-8")
     _vcf1.REPO = _t1
     check(any("README_CN.md" in x for x in _vcf1.assets_missing("tally")) and
           not any("gallery" in x for x in _vcf1.assets_missing("ink")),

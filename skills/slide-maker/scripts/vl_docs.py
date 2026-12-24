@@ -59,7 +59,7 @@ def _en(n):
     return str(n)
 
 
-_CELL = re.compile(r"samples/([a-z0-9_]+)\.jpg")       # a gallery cell's sample (a second ground's link has a '-')
+_CELL = re.compile(r"readme/decks/([a-z0-9_]+)\.webp")       # a gallery cell's picture
 
 
 def gallery(reg):
@@ -72,38 +72,43 @@ def gallery(reg):
 
 LIBRARY = "https://slides.addsumtech.com/?lang=en#languages"   # home page section; ?lang=en, or it opens in the browser's language
 LIBRARY_ZH = "https://slides.addsumtech.com/cn/#languages"
-# Keep the README compact; the online library contains every registered style (2026-10-30).
-SHOWCASE = ("editorial", "poster", "ink", "comic", "vinyl", "stainedglass", "wayfinding", "chalkboard", "recipe",
-            "circuit", "storybook", "scoreboard")
+# Nine styles, each shown by the finished deck built on it (2026-12-24); the online library carries every registered one.
+SHOWCASE = {
+    "comic": ("A true story to open a post-mortem", "复盘会的开场故事"),
+    "stainedglass": ("An evening lecture", "一场晚间讲座"),
+    "recipe": ("A cooking class", "一堂烹饪课"),
+    "ink": ("A museum talk, in Chinese", "博物馆公开讲座"),
+    "wayfinding": ("A design talk", "一场设计分享"),
+    "poster": ("Eight minutes before a town council", "议会上的八分钟发言"),
+    "drafting": ("An engineering design review", "工程方案评审"),
+    "bricks": ("A maths club lesson", "一堂数学社团课"),
+    "broadsheet": ("An annual report to the public", "面向公众的年度汇报"),
+}
 GALLERY_COLUMNS = 3
-_CARRIES = {"photos": ("Photo layouts", "照片排版"), "illustrations": ("Illustrated storytelling", "插画叙事")}
 
 
 def _gallery(reg, zh):
-    """The README gallery's table: each cell is a language's sample sheet and its name, what it suits (a picture
-    language: what it carries), and a text link to the library. <picture> keeps GitHub from automatically linking
-    each image to its original file."""
+    """The README gallery's table: a cell shows four pages of the finished deck made with the style, opens that deck, and
+    links the style's own pages in the library."""
     missing = [n for n in SHOWCASE if n not in reg]
     if missing:
         raise ValueError("vl_docs.SHOWCASE names no registered style: {}".format(missing))
-    names = SHOWCASE
-    site, more = ("https://slides.addsumtech.com/cn/#vl-", "查看全部页面") if zh else \
-        ("https://slides.addsumtech.com/?lang=en#vl-", "Preview all pages")
-    rows = []
+    deck = "https://slides.addsumtech.com/deck.html?deck={}&amp;lang=" + ("zh" if zh else "en")
+    style = ("https://slides.addsumtech.com/cn/#vl-" if zh else "https://slides.addsumtech.com/?lang=en#vl-") + "{}"
+    play, more, alt = ("播放这套", "看模板页面", "用{}模板做的一整套 PPT，其中四页") if zh else \
+        ("Play the deck", "See the template", "Four pages of a finished deck in the {} template")
+    names, rows = list(SHOWCASE), []
     for i in range(0, len(names), GALLERY_COLUMNS):
         cells = []
         for n in names[i:i + GALLERY_COLUMNS]:
-            s = reg[n]
-            pics = s["offer"].get("pictures")
-            use = _CARRIES[pics][1 if zh else 0] if pics else ("、" if zh else ", ").join(s["offer"]["zh" if zh else "en"][:3])
-            name = s["display"]["zh" if zh else "en"]
+            name = reg[n]["display"]["zh" if zh else "en"]
             cells.append(
                 '    <td align="center" width="33%">\n'
-                '      <picture><img src="skills/slide-maker/assets/vl/samples/{n}.jpg" alt="{alt}"></picture><br/>\n'
+                '      <a href="{deck}"><img src="docs/readme/decks/{n}.webp" alt="{alt}"></a><br/>\n'
                 '      <sub><strong>{name}</strong><br/>{use}<br/>\n'
-                '      <a href="{u}{n}">{more}</a></sub>\n'
-                '    </td>'.format(u=site, n=n, name=name, use=use, more=more,
-                                   alt="{} 模板示例页".format(n) if zh else "{} template sample pages".format(n)))
+                '      <a href="{deck}">{play}</a> · <a href="{style}">{more}</a></sub>\n'
+                '    </td>'.format(deck=deck.format(n), style=style.format(n), n=n, name=name, use=SHOWCASE[n][1 if zh else 0],
+                                   play=play, more=more, alt=alt.format(name)))
         rows.append("  <tr>\n" + "\n".join(cells) + "\n  </tr>")
     return "\n<table>\n" + "\n".join(rows) + "\n</table>\n"
 
