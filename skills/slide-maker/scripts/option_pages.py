@@ -60,7 +60,7 @@ sys.path.insert(0, str(HERE))
 PAGES = ("cover", "points", "steps", "chart")
 SMALL_DRAWING = .20                      # finished ones cover 31-100 % of a page; the ones that read as clip art, 6-17 %
 STRUCTURED = {"bg": "#FFFFFF", "ink": "#1E2A33", "mute": "#5B6770", "font_display": "Arial", "font_body": "Arial",
-              "cover": "split-vertical", "skeleton": "band"}
+              "cover": "split-vertical", "skeleton": "rail", "density": "moderate"}
 SAMPLE_NOTE = {"han": "示意数据，不是真实数字", None: "Sample data, not real figures"}
 
 
@@ -363,6 +363,11 @@ class _Structured(_Plain):
         lines = line_words.fit(words, w - dk.TEXT_INSET_LR, size * self.u, face, dk.EADISPLAY if bold else None, bold)
         return sum(dk.measure_text([(ln, bold)], w, size * self.u, font=face) for ln in lines) + 0.06
 
+    def head_size(self, room, page):
+        """The largest size at which every head of a row stands on one line; 22 where none does."""
+        return next((z for z in (25, 23, 22, 21) if all(self.tall_as(room, a, z, True) < 1.5 * self.tall_as(99, a, z, True)
+                                                        for a, _b in page["items"])), 22)
+
     def cover(self, words):
         dk, u, W, H = self.dk, self.u, self.W, self.H
         s, n = dk.add_slide(self.prs), len(self.names)
@@ -397,7 +402,8 @@ class _Structured(_Plain):
         gap, pad, d = 0.28 * u, 0.36 * u, (1.3 if self.wide else 1.05) * u
         if self.wide:
             bw = (w - gap * (n - 1)) / n
-            room, size = bw - 2 * pad, 25 if n < 4 else 22
+            room = bw - 2 * pad
+            size = self.head_size(room, page)
             heads = max(self.tall_as(room, a, size, True) for a, _b in page["items"])
             lines = max(self.tall_as(room, b, 18) for _a, b in page["items"])
             bh = max(pad + d + 0.4 * u + heads + 0.1 * u + lines + pad, 0.86 * (y + h - top))
@@ -430,7 +436,8 @@ class _Structured(_Plain):
         if self.wide:
             tall, bw = 1.5 * u, w / n
             room = bw - 0.4 * u
-            below = max(self.tall_as(room, a, 25, True) + self.tall_as(room, b, 18) for a, b in page["items"]) + 0.46 * u
+            size = self.head_size(room, page)
+            below = max(self.tall_as(room, a, size, True) + self.tall_as(room, b, 18) for a, b in page["items"]) + 0.46 * u
             yy = top + max(0, 0.42 * (y + h - top - tall - below))
             for i, (head, line) in enumerate(page["items"]):
                 bx = x + i * bw
@@ -444,7 +451,7 @@ class _Structured(_Plain):
                 self.put(s, bx + 0.22 * u, yy + tall / 2 - 0.42 * u, 0.7 * u, str(i + 1), 40, self.on, True, self.head)
                 if has:
                     self.mark(s, bx + bw - 1.42 * u, yy + tall / 2 - 0.42 * u, 0.84 * u, "steps", i, self.lead["text"])
-                b = self.put(s, bx + 0.12 * u, yy + tall + 0.34 * u, room, head, 25, bold=True, face=self.head)
+                b = self.put(s, bx + 0.12 * u, yy + tall + 0.34 * u, room, head, size, bold=True, face=self.head)
                 self.put(s, bx + 0.12 * u, b + 0.1 * u, room, line, 18, dk.MUTE)
         else:
             gap, d = 0.42 * u, 0.9 * u

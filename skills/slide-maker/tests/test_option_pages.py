@@ -135,6 +135,10 @@ png = td / "i.png"
 Image.new("RGBA", (64, 64), (255, 255, 255, 255)).save(png)
 plain_token = op.complete([{"name": "Structured", "rationale": "r", "accent": "#7A4E9E"}])
 check(plain_token[1] == [] and op.kind(plain_token[0][0]) == "structured", "a name and an accent are enough: {}".format(plain_token[1]))
+import presets
+alike = [n for key, names in (("vl", vl.LANGS), ("dna", presets.PRESETS)) for n in names
+         if dd.check(op.complete([{key: n}, dict(plain_token[0][0])])[0])["flagged"]]
+check(alike == [], "it can stand beside every ready-made look: {}".format(alike))
 icons = dict(ZH, points=dict(ZH["points"], icons=[str(png)] * len(ZH["points"]["items"])))
 pptx, notes = build(plain_token[0][0], icons)
 slides = list(Presentation(str(pptx)).slides)
@@ -197,6 +201,8 @@ lw._icu = real_icu
 lw.word_starts.cache_clear()
 got = lw.choose("工单量、三类高频问题与一张工单的处理路径", 2, unit, 17)
 check(got and len(got[0]) > 5 and not lw.faulty(got), "a comma after three characters does not make a line of its own: {}".format(got))
+got = lw.choose("退款到哪了 · 怎么换套餐 · 为什么被退出登录", 3, unit, 12)
+check(got and not any(ln.startswith("·") for ln in got), "a dot between phrases does not start a line: {}".format(got))
 check(lw.choose("关上它，要从四小时前开始", 2, unit, 9) == ["关上它，", "要从四小时前开始"], "a clause of its own still does")
 check(lw.choose("internationalisation", 2, unit, 6) is None, "a Latin word is never cut")
 check(" ".join(lw.fit("How the harbour closed in one night", 4.0, 40, "Arial", bold=True)) == "How the harbour closed in one night",

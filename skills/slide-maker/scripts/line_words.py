@@ -12,6 +12,7 @@ import sys
 from functools import lru_cache
 
 _PARTICLE = frozenset("的了着过们吗呢吧啊得地之者性化儿々はがをにでとものへやかよね")       # may not start a line
+_TIED = frozenset("，。、；：！？…—）》」』】”’％℃·•｜|,;:!?)")                                 # stays with what it follows
 _HOLDS = frozenset("一不第最很更太把被从向对在到与和或及是有让给为将用以每各这那如跟比")        # may not end one
 _AFTER = frozenset("内上下里后前中外间时")                                                       # belongs to the word before it
 _DIGIT = frozenset("0123456789０１２３４５６７８９〇零一二三四五六七八九十百千万亿两半几.")
@@ -75,7 +76,9 @@ def cut_cost(text, i):
     a, b = before[-1], after[0]
     if ord(a) <= 0x2E7F and ord(b) <= 0x2E7F and not text[i - 1:i].isspace():
         return 9.0                                              # inside a Latin word or a number
-    if a in _CLAUSE:
+    if b in _TIED:
+        return 3.0
+    if a in _CLAUSE or a in "·•｜|":
         return 0.0
     if b in _PARTICLE or (a in _DIGIT and b not in _CLAUSE and not b.isspace() and text[i - 1:i] != " "):
         return 3.0
