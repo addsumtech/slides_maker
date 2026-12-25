@@ -9,6 +9,10 @@ section is a distilled summary — the full notes live on the
 
 ## [Unreleased]
 
+## [7.0.0] — 2026-12-25
+
+- **A finished deck on every template**: 30 decks, 424 slides, one for each visual language, to play online or download from
+  slides.addsumtech.com. The README links nine of them, opens with the news, and shows how a deck is made in one new figure.
 - **The options you pick from are real slides**: when there is no template, the options page used to draw every look with the same HTML boxes,
   so the look invented for your topic could show a cover ornament and a colour, never its own pages. Each of the four options is now built
   as a real .pptx in your own words and rendered: one or two drawn for the topic (its own object, on the cover, under the points, through
