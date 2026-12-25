@@ -23,7 +23,9 @@ slide-maker 是一个开源技能，装在你正在用的 AI 助手里。给它�
 - **2026 年 12 月：看着真实页面选设计。** 动手之前，你会看到四种设计，每种都是用你的内容做好的几页：一到两种专门为你的主题画，一种用现成模板，还有一种始终是常规的结构化 PPT。
 - 其他更新见[更新日志](CHANGELOG.md)。
 
-<p align="center"><a href="https://slides.addsumtech.com/cn/#intro"><strong>看视频介绍</strong></a></p>
+https://github.com/user-attachments/assets/025e5e32-bfbb-4f68-960f-56849f3e44c5
+
+<p align="center"><sub>视频用我们开源的 <a href="https://github.com/addsumtech/topic-to-video"><strong>topic-to-video</strong></a> 制作，它能把任何主题或 PPT 做成讲解视频</sub></p>
 
 ## 快速开始
 

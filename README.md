@@ -23,7 +23,7 @@ slide-maker is an open-source skill for the AI assistant you already use. Give i
 - **December 2026: pick your design from real slides.** You compare four designs, each shown as finished slides in your own words: one or two drawn for your topic, a ready-made template, and always one classic structured deck.
 - Everything else is in the [changelog](CHANGELOG.md).
 
-https://github.com/user-attachments/assets/76b23f9a-d545-4e00-a747-ec1aded95e7a
+https://github.com/user-attachments/assets/8b194041-f5d5-4cfe-8bec-c6b79d216999
 
 <p align="center"><sub>Made with <a href="https://github.com/addsumtech/topic-to-video"><strong>topic-to-video</strong></a>, our open-source skill that turns any topic or deck into a narrated video</sub></p>
 
