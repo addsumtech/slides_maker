@@ -104,9 +104,12 @@ def faulty(lines):
     return False
 
 
-def stub(lines):
-    """Is one line under half its even share (工单量、 alone over sixteen characters)? A list's comma is not a phrase's end."""
-    return min(map(len, lines)) * len(lines) < 0.5 * sum(map(len, lines))
+def stub(lines, last=False):
+    """Is one line under half its even share (工单量、 alone over sixteen characters)? A last line that is a clause of its own
+    (…的地方， / 而不是随手扔掉) is not one, unless `last`; the end of a list, or one or two characters, is."""
+    short = 0.5 * sum(map(len, lines)) / len(lines)
+    own = not last and len(lines[-1]) > 2 and not lines[-2].rstrip().endswith("、")
+    return any(len(ln) < short for ln in (lines[:-1] if own else lines))
 
 
 def choose(text, n, width, limit, least=3):

@@ -61,7 +61,7 @@ def _clause_break(k, f_, t, w, start):
             lines.append(c)
         else:
             lines[-1] += c
-    if len(lines) < 2 or line_words.stub(lines):
+    if len(lines) < 2 or line_words.stub(lines, last=f_ == "quote"):       # a quote is the page: its size comes before its last break
         return t, None
     return "\n".join(lines), (z if z < sz else None)
 

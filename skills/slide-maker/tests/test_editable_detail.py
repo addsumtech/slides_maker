@@ -488,6 +488,8 @@ check("a space is room enough", room("f x")["f"] == 0)
 got = runs([("pos", "i"), (")", "n"), ("f", "i"), ("(", "n")], font="DejaVu Sans")
 check("a word given as one token is not letter-spaced", all(len(r.text) == 1 or not int(r._r.rPr.get("spc", 0)) for r in got)
       and "".join(r.text for r in got) == "pos)f(", [(r.text, r._r.rPr.get("spc")) for r in got])
+got = [(r.text, int(r._r.rPr.get("spc", 0))) for r in runs([("a)=", "n"), ("j", "i"), ("V+", "n")], font="DejaVu Sans")]
+check("nor are signs given as one token: only the last of them makes room", got[0] == ("a)", 0) and got[1][0] == "=" and got[1][1] > 50, got)
 check("an accented letter stays one run", [r.text for r in runs(r"\hat{f}(x)", font="DejaVu Sans")][0] == "f\u0302")
 
 # ── a formula's picture ──

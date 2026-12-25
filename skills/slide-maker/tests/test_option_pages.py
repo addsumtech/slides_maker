@@ -209,6 +209,21 @@ check(got and len(got[0]) > 5 and not lw.faulty(got), "a comma after three chara
 got = lw.choose("退款到哪了 · 怎么换套餐 · 为什么被退出登录", 3, unit, 12)
 check(got and not any(ln.startswith("·") for ln in got), "a dot between phrases does not start a line: {}".format(got))
 check(lw.choose("关上它，要从四小时前开始", 2, unit, 9) == ["关上它，", "要从四小时前开始"], "a clause of its own still does")
+own = ["为什么每条街道都值得拥有一个修理自己物品的地方，", "而不是随手扔掉"]
+check(lw.stub(["工单量、", "三类高频问题与一张工单的处理路径"]) and lw.stub(["把门打开，", "来的人自然会告诉你这条街真正缺少的东西是什么。"]),
+      "a short first line is a stub")
+check(not lw.stub(own) and lw.stub(own, last=True), "a short last clause is a line of its own, unless the caller says no")
+import vl_native2 as v2
+for look in ("chalkboard", "wayfinding", "vinyl"):
+    pt = []
+    for words in ("来的人自然会告诉你这条街真正缺少的东西是什么，而不是价格。", "来的人自然会告诉你这条街真正缺少的东西是什么样的而不是价格。"):
+        k = vl.use(look, dk.blank_deck(13.333, 7.5))
+        s = k.new_slide()
+        k.quote(s, quote=words, attribution="志愿者手册")
+        pt.append(max(r.font.size.pt for x in s.shapes if x.has_text_frame for p in x.text_frame.paragraphs for r in p.runs if r.font.size))
+    check(pt[0] > 0.8 * pt[1], "{}: a quote is not shrunk to give its last clause a line of its own ({})".format(look, pt))
+    t_, z_ = v2._clause_break(k, "title", "".join(own), 11.0, {"title": 40})
+    check(t_.split("\n") == own, "{}: a title breaks at its last clause ({})".format(look, t_))
 check(lw.choose("internationalisation", 2, unit, 6) is None, "a Latin word is never cut")
 check(" ".join(lw.fit("How the harbour closed in one night", 4.0, 40, "Arial", bold=True)) == "How the harbour closed in one night",
       "fit() returns the same words in lines")

@@ -86,6 +86,7 @@ from pptx.oxml.ns import qn, nsdecls
 from pptx.oxml import parse_xml
 import math
 import re
+import unicodedata
 import os as _os_rg
 import sys as _sys_rg
 
@@ -8142,8 +8143,8 @@ def equation_native(slide, x, y, w, h, latex, *, size=20, color=DEEP, font=None,
     slanted = _EQ_ITALIC.get(fnt, fnt)
     if _font_substituted(slanted) and not _font_substituted(fnt):     # only the maths face is here: better slanted than swapped
         slanted = fnt
-    toks = [(part, k) for t, k in toks for part in ((t[:-1], t[-1]) if len(t) > 1 and t.isalpha() else (t,))]
-    # ^ room is letter spacing, which a run gives to each of its letters: a word's last letter is a run of its own
+    toks = [(part, k) for t, k in toks for part in ((t[:-1], t[-1]) if len(t) > 1 and not unicodedata.combining(t[-1]) else (t,))]
+    # ^ room is letter spacing, which a run gives to each of its characters: the last one of a token is a run of its own
     tb = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
     tb.name = "Equation native · {:.0f}pt".format(size)       # read by lint_layout's FORMULA_OVERSIZE
     tf = tb.text_frame; tf.word_wrap = True
