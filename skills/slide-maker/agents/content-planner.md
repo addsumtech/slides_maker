@@ -364,7 +364,7 @@ Use the web for **three jobs**, and run it whether or not you have a source:
   writes it** — the delivery gate traces each slide number back to them (`scripts/source_check.py`), so
   a rounded / re-unit figure records its `source_value`, a worked-out one its `derived` expression over
   file figures, and one read off a picture is `from_image`. Bring the `source_check.py material`
-  findings (the files contradicting themselves) to the checkpoint as 「材料自相矛盾」 open questions —
+  findings (the files contradicting themselves) to the checkpoint as "the material contradicts itself" open questions —
   never pick a side silently. **Recency
   by type:** superlatives / SOTA / rankings / prices / counts / versions / role-holders →
   re-verify at *today's* date with a recency-bounded search; dated events → check whether they
@@ -429,7 +429,7 @@ Use the web for **three jobs**, and run it whether or not you have a source:
   never went past the surface. Every gate downstream passed; only the user caught it.)* The
   reactive claim-ledger of (b) verifies the claims you DECIDE to make; these three floors decide
   whether you found the right, deep, live facts to make claims ABOUT.
-  - **全面 / COVERAGE — map the domain, then sweep it breadth-first.** Before searching, enumerate
+  - **COVERAGE — map the domain, then sweep it breadth-first.** Before searching, enumerate
     the sub-areas / product lines / entities / angles a COMPLETE treatment needs — not only the ones
     your first framing thought of — and research each. One search around the obvious angle is how
     whole branches go missing. When the host has subagents, parallelize: one researcher per area,
@@ -449,7 +449,7 @@ Use the web for **three jobs**, and run it whether or not you have a source:
     facts are all qualitative, the research isn't finished — go deeper; the web usually HAS the number.
     When a specific genuinely does not exist, say so plainly (and never inflate it into false
     precision — the no-invention rule outranks this floor).
-  - **准确 / CORROBORATION & SOURCE QUALITY — extends the PROVENANCE CONTRACT above.** Corroborate
+  - **CORROBORATION & SOURCE QUALITY — extends the PROVENANCE CONTRACT above.** Corroborate
     each load-bearing fact across **≥2 INDEPENDENT credible sources** — independent meaning *not* two
     reprints of one wire story and *not* two SEO / AI-content-farm blogs (unknown `*-blog` / listicle
     / AI-spun domains corroborate nothing; a fact appearing ONLY there is LOW confidence and does not
@@ -479,8 +479,8 @@ forward for. While building the arc and the per-slide content, keep asking the q
 - **Inspire/pitch arcs may use the sparkline** — alternate current-reality and future-state beats across the middle (not one contrast at the end), and engineer ONE deliberate peak the room will retell (Duarte's STAR moment); name the peak slide in the arc.
 - **What's the one thing they DON'T already know?** Lead with the insight they can't predict, not
   the context they can. If a slide tells the audience only things they'd have guessed, it's filler.
-- **Which single CONCRETE detail carries the point?** One vivid, specific fact (a 21 万 contract
-  becoming 68 万) persuades more than three abstractions. For every abstract claim in the arc, hunt
+- **Which single CONCRETE detail carries the point?** One vivid, specific fact (a contract of
+  210,000 becoming 680,000) persuades more than three abstractions. For every abstract claim in the arc, hunt
   the source for its most concrete carrier and put THAT on the slide.
 - **Why should THIS audience care?** Restate the material's point in the audience's own outcome
   language — money, time, risk, opportunity, pride. Stakes they feel beat significance you assert.
@@ -666,7 +666,7 @@ Then:
 - **Build a story, not a document.** Open with a hook / why-it-matters (don't start mid-method);
   state the message early and recap it — the question chain (above) is what pulls the audience
   forward. Name the closing slide for its purpose ("Conclusion" for a talk, "Next steps" for a
-  status update) — in the deck's language (结论/总结 on a Chinese deck), not necessarily the English word.
+  status update) — in the deck's language, not necessarily the English word.
   **Close the loop:** the closing beat's takeaway ANSWERS the chosen arc's `audience_question` in words
   the room could repeat (a recommendation-first deck restates its answer here). A "Thank you /
   Questions?" page is structural and comes after that beat, never instead of it; the blind read
@@ -694,14 +694,14 @@ agent decides form, layout, icons, and motion downstream. For each slide record:
   blown at the source, here.) **Write the copy like a sharp human in that field, not a content generator — kill the
   "AI taste":** concrete nouns + active verbs over abstract nouns; the specific number/name over a
   vague claim; cut hype-filler adjectives; vary the rhythm. This matters in every language and is
-  **most acute in 中文** (translationese: `的…的…的` chains, `进行/实现`-nominalization, empty
-  强大/高效/赋能, 机械排比, 破折号成瘾) — **read each 中文 line aloud: would a person actually say it?**
+  **most acute in Chinese** (translationese: `的…的…的` chains, `进行/实现`-nominalization, empty
+  强大/高效/赋能, mechanical parallelism, dash overuse) — **read each Chinese line aloud: would a person actually say it?**
   See the "Write like a human" section of `references/multilingual.md`.
   - **Required VOICE PASS before the content checkpoint.** Once the copy is drafted, re-read
     **every line of text in the deck — titles, points, captions, callouts, the closing line, AND
     each slide's Spoken thread** (not
     just body) — and rewrite anything that reads machine-translated or press-release-generic. A
-    deck whose text smells AI-generated (esp. 中文 translationese) is **not ready**; this pass is
+    deck whose text smells AI-generated (esp. Chinese translationese) is **not ready**; this pass is
     the actor-side guarantee the critic's Voice check then independently confirms.
   - **Deterministic budget check — run `python3 scripts/plan_wordcount.py <plan.md> --<mode>` after
     the VOICE PASS, before emitting the plan** (write the per-slide table to a **temp/scratch

@@ -1,10 +1,10 @@
 # Deck setup
 
-## Canvas format — non-default surfaces (4:3 · 小红书 3:4 · 1:1 · story 9:16 · A4 · A0/A1 poster)
+## Canvas format — non-default surfaces (4:3 · rednote 3:4 · 1:1 · story 9:16 · A4 · A0/A1 poster)
 
 **Canvas format (only when the interview picked a non-default surface).** The default deck is
 16:9 via `deckkit.blank_deck()` — untouched, and everything below assumes it. When the interview
-confirmed a different surface (4:3 venue, 小红书 3:4, square 1:1, story 9:16, A4 print, A0/A1
+confirmed a different surface (4:3 venue, rednote 3:4, square 1:1, story 9:16, A4 print, A0/A1
 conference poster in either orientation — `a0` · `a1` · `a0-landscape` · `a1-landscape`), start from
 `scripts/formats.py` instead: `FMT = formats.get("<name>")` → `prs = formats.blank_deck(FMT)`,
 take the safe content rect from `formats.band(FMT)` (it encodes the platform-UI safe zones — on
@@ -127,7 +127,7 @@ branches. The defaults are Latin-only, so set a script-appropriate font before
 building: `deckkit.EAFONT = "Hiragino Sans GB"` (macOS render-loop-safe; or Microsoft YaHei / Noto Sans
 CJK SC), keeping `FONT` for Latin/numbers. This tags every run with a CJK `<a:ea>` font
 so it renders correctly *and portably* (not an uncontrolled fallback), and mixed
-中文+English stays right. A run whose script the face cannot draw — Korean under a Chinese face
+Chinese + English stays right. A run whose script the face cannot draw — Korean under a Chinese face
 (Hiragino Sans GB has no Hangul) — gets that script's face of the same register instead (Apple SD
 Gothic Neo / Malgun Gothic; kana: Hiragino Sans / Yu Gothic), read from the installed face's own
 character map; `retrofit_ea` does the same, and `CJK_NO_EA` names a face for the deck's script. Pick the CJK font to the purpose, emphasize with weight/colour

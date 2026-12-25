@@ -113,7 +113,7 @@ kinds of thing in the content still take their own pale hues (`design-principles
 > contract's hue assignments — identity is preserved, only intensity moves. **The preset's `guard`
 > binds at every dial setting** — bold on a one-accent register raises weight, scale, rule
 > thickness on CONTENT elements and tint of the ONE accent, never the hue count; on a named-palette
-> register (传统色) bold never re-saturates the named hues. And on a §0 **LOCKED** look
+> register (traditional Chinese colours) bold never re-saturates the named hues. And on a §0 **LOCKED** look
 > (`agents/slide-design.md`) the dial moves only the unlocked dials — imagery strength, stroke/rule
 > weights, density, tint fractions within the locked palette; a saturation transform of a locked
 > palette is a re-litigation and goes back to the user.
@@ -430,15 +430,15 @@ Five genres that make up most of the decks people build outside a lab, each with
 content rules, design conventions, failure modes, sources — printed by `python3 scripts/purposes.py --brief
 "<their words>"` (and on `deck_gates.py picks --set purpose=…`). The design conventions there sit INSIDE the
 direction you pick; they never replace the preset, the visual language, the signature move or the icons.
-- **student presentation** (课堂汇报 · group project) — sections: introduction · conclusion · references. Graded
+- **student presentation** (group project) — sections: introduction · conclusion · references. Graded
   on a rubric: one central message, sourced evidence, a structure the room can follow, the time limit.
-- **client proposal** (bid · RFP · 投标) — sections: their goals · scope · timeline · investment. Scope names
+- **client proposal** (bid · RFP) — sections: their goals · scope · timeline · investment. Scope names
   what is OUT; price comes as options.
-- **investor pitch** (pitch deck · 融资路演) — sections: problem · market · business model · team · the ask.
+- **investor pitch** (pitch deck) — sections: problem · market · business model · team · the ask.
   About ten slides, legible from the back, a dated metric behind every traction claim.
-- **training** (onboarding · e-learning · 培训) — sections: objectives · practice · knowledge check · recap.
+- **training** (onboarding · e-learning) — sections: objectives · practice · knowledge check · recap.
   Modules end in a check (`deckkit.check_question`); self-paced decks stand alone.
-- **all hands** (town hall · keynote · 年会) — sections: agenda · updates · recognition · q&a. Picture-led,
+- **all hands** (town hall · keynote) — sections: agenda · updates · recognition · q&a. Picture-led,
   one engineered moment, honest about the hard news.
 The upgraded genres gained sections the same way: **teaching** adds *check for understanding* (a
 `check_question` / `prompt_card`, not "Questions?"), **work status** adds *risks*, **product pitch** adds
@@ -458,5 +458,5 @@ The upgraded genres gained sections the same way: **teaching** adds *check for u
 | Client proposal / bid | `consulting` · `editorial_report` · `swiss` · client co-brand | `synthwave` · `memphis` (unless the client is a creative brand) |
 | Investor pitch | `dark_tech` · `glassmorphism` · `swiss` | `editorial_paper` (reads as a report) · `museum_memorial` |
 | Training / onboarding | `swiss` · `bauhaus` · `midcentury` · visual languages `wayfinding` · `boardgame` · `chalkboard` | `luxury_dark` · `brutalist` (hostile to a learner) |
-| All-hands / keynote / 年会 | brand custom · `glassmorphism` · `dark_tech` · `synthwave` (celebration) | `editorial_paper` · `consulting` (too quiet for a stage) |
+| All-hands / keynote | brand custom · `glassmorphism` · `dark_tech` · `synthwave` (celebration) | `editorial_paper` · `consulting` (too quiet for a stage) |
 | Culture / heritage / CN-brand | `ink_wash` · `eastern_traditional` · `museum_memorial` | `dark_tech` (register clash) — and the reverse: don't reach for ink/seal on a technical/clinical deck without a content reason (`east-asian-aesthetic.md`) |

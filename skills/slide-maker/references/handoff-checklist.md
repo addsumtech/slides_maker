@@ -116,7 +116,7 @@ in place). Never silently clobber edits you didn't make. Each round should make 
 more specifically theirs (their emphasis, their wording, their priorities), not just
 generically "better". On each user-feedback round, add one **`user-dials:`** line to the round
 record — `dimension → direction, layer — "verbatim user words"` (e.g. `colour: +vivid, content
-layer — "太素了"`) — WHY the round happened is the datum the taste profile promotes from, and the
+layer — "too plain"`) — WHY the round happened is the datum the taste profile promotes from, and the
 evidence the pendulum-overshoot check cites (`references/handoff-and-iteration.md` "Move the dial").
 
 **Undo a round with versions, not by memory.** Every rebuild through `deck_cycle.py` is snapshotted

@@ -88,7 +88,7 @@ Score each dimension; cite specific slides.
    shows evidence is still flagged from the pixels. Structural slides (cover/divider/agenda/
    closing) are exempt — the closer is deliberately named "Conclusion"-style.
    **The narrowest case is now mechanical:** `canon_probe.py` gates `CATEGORY TITLE` on a
-   bare enumerated label (`Overview` / `背景` / `Agenda`), so anything that reaches you has
+   bare enumerated label (`Overview` / `Background` / `Agenda`), so anything that reaches you has
    already cleared that floor — spend the judgement on the half a gate cannot decide, which
    is whether a title that IS a sentence actually asserts this page's point. Measured, that
    half resists automation: overlap between a title and its planned takeaway scores the
@@ -100,7 +100,7 @@ Score each dimension; cite specific slides.
 3. **Cognitive load / text.** Few words per point; no paragraph the audience must
    read while the speaker talks. No text that merely duplicates what's said. **Voice — reads human, not
    AI-generated:** concrete fact over hype-filler (强大/高效/赋能 · "leverage/seamless"), varied rhythm, no
-   machine parallelism — **most acute in 中文** (translationese: 的-chains, 进行/实现-nominalization, 破折号成瘾).
+   machine parallelism — **most acute in Chinese** (translationese: 的-chains, 进行/实现-nominalization, dash overuse).
    *Would a sharp person in this field say this line aloud?* (See `multilingual.md` "Write like a human".)
 4. **Figures labeled, intact & cleanly cropped.** Every figure has a legend (what rows/cols/axes
    are) and a one-line takeaway (what to notice). Unlabeled figure = major issue. A PDF-sourced

@@ -3520,7 +3520,7 @@ def _handoff_gate_checks(pptx, mode="presented", gate_check=False):
 
     with _gate_section('content.slides'):
         # THE CONTENT CHECKPOINT BECOMES AN ARTIFACT ON THIS PATH TOO. Step 1 ends in a table —
-        # `# | 角色 | 记忆句 | 承载证据 | units` (references/checkpoint-convention.md) — and on the
+        # `# | role | takeaway | carrying evidence | units` (references/checkpoint-convention.md) — and on the
         # shared path that table lived ONLY as prose in the conversation. Under the per-deck AUTO
         # WAIVER it is posted as an FYI rather than a stop, so nothing waits for it and nothing
         # reports its absence.
@@ -3630,7 +3630,7 @@ def _handoff_gate_checks(pptx, mode="presented", gate_check=False):
                     die("`content.slides[{}].role` is empty — name the beat this slide plays "
                         "(cover / problem / evidence / conclusion …).".format(_i))
                 if reason_width(_row.get("takeaway")) < 8 or _is_stub(_row.get("takeaway")):
-                    die("`content.slides[{}]` (slide {}) has no real 记忆句 / takeaway.\n"
+                    die("`content.slides[{}]` (slide {}) has no real takeaway.\n"
                         "  It is the sentence the room keeps after the slide is gone. A label like "
                         "{!r} is a topic, and a topic\n"
                         "  is what a slide is ABOUT, not what it SAYS."
@@ -3639,7 +3639,7 @@ def _handoff_gate_checks(pptx, mode="presented", gate_check=False):
                 if not isinstance(_ev, list) or not _ev or \
                         any(not isinstance(x, str) or _is_stub(x) for x in _ev) or \
                         reason_width(" ".join(str(x) for x in _ev)) < 4:
-                    die("`content.slides[{}]` (slide {}) has no 承载证据.\n"
+                    die("`content.slides[{}]` (slide {}) has no carrying evidence.\n"
                         "  A LIST of SOURCE TRACEs — a locator (\"Fig 3 / p.4 ¶2\", a table cell, a "
                         "short verbatim span), or an\n"
                         "  honest statement of what kind of claim it is. It is the cheapest "

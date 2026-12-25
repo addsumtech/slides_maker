@@ -49,8 +49,8 @@ fidelity to the chosen one — so read a render before believing a register land
 | `blueprint` | engineering schematic | deep navy, cyan line-art nodes, mono eyebrow, one coral focal |
 | `dark_tech` | AI/infra/eng (dark) | near-black, multi **semantic** accents, **white `diagram_island`s**, mono brand, gradient header |
 | `consulting` | MBB strategy / board | white, **action titles** + `insight_banner`, navy→emerald `gradient_rule`, 5-colour semantic |
-| `ink_wash` | Chinese ink (藏拙) | warm paper, ink, one `seal`, KaiTi, `cjk_numeral`, 留白 |
-| `eastern_traditional` | 传统色 heritage | warm paper, ochre+sage, KaiTi, colour-as-content |
+| `ink_wash` | Chinese ink | warm paper, ink, one `seal`, KaiTi, `cjk_numeral`, deliberate empty space |
+| `eastern_traditional` | traditional Chinese colours, heritage | warm paper, ochre+sage, KaiTi, colour-as-content |
 | `luxury_dark` | dark fashion/luxury | near-black, ONE champagne accent, photography supplies colour |
 | `museum_memorial` | midnight memorial / exhibition | navy + brass gold, archival `duotone`, `year_badge`, serif gravitas |
 | `bauhaus` | modernist geometric | primary red/yellow/blue on off-white, ONE oversized primitive (circle/square/triangle) as the hero shape, lowercase geometric sans |
@@ -206,7 +206,7 @@ legibility rules).
   don't redraw it.
 - **Photography on-brand:** `image_fx.duotone(img, ink_a, ink_b)` / `grayscale(img)` so a colour photo
   doesn't fight the accent (riso/brutalist/ink/luxury/museum), then `picture(fit="cover")`.
-- **East-Asian:** `seal` (vermilion chop), `cjk_numeral` (壹贰叁), `bilingual_lockup` — see
+- **East-Asian:** `seal` (vermilion chop), `cjk_numeral` (formal Chinese numerals), `bilingual_lockup` — see
   `east-asian-aesthetic.md`.
 - **Math:** `equation_native` (editable LaTeX-subset) for *math* — `equation_png` for 2-D; `concept_equation` for a *word*-equation headline.
 - **Algorithms / pseudocode (CS·AI):** `algorithm_block` — a LaTeX-`algorithm`-environment-style block

@@ -76,14 +76,14 @@ an explicit width, derive it from the band (`bw`), never a 16:9-remembered numbe
 | `wide13` 16:9 at 13.33×7.5in | the same, at PowerPoint's own default page size | `wide` scaled by 4/3 (margins, title band, `display_scale` 1.333) — `blank_deck(13.333, 7.5)`; recognised from the canvas, so it needs no `format:` line | presented budget | assuming a 10in deck's inch values on it |
 | `classic` 4:3 | legacy projector, some defenses | same DNA as wide; the extra height takes **one more stacked row** (or a taller figure), splits stay 2-col | presented budget | shrinking type to "use" the height; letterboxing a 16:9 layout with dead bands |
 | `square` 1:1 | IG/FB feed post | **centered, poster-like**: one hook line + one visual + 3–5 scannable points, vertically stacked; generous margins | ONE idea per card; display ×1.15 | 2-col splits (cramped at 7.5in); deck chrome; body prose |
-| `red` 3:4 | 小红书 image note | **vertical flow**: bold hook top (≈upper third) → content middle → payoff/handle bottom; list-cards may carry 4–6 short rows; card 1 of a carousel = pure hook cover | ONE idea per card; display ×1.25; 封面 hook ≥ ~10% of canvas height | side-by-side columns; small dense text (rednote is browsed at phone size); ignoring top/bottom safe zones |
-| `story` 9:16 | story/Reels/Shorts/抖音 cover | **one message, huge type**: hero visual + a 1–2 line statement; content lives in the middle ~65% (the band); stack everything | ONE message; display ×1.35; nothing that needs study | ANY text in the top 1.3in / bottom 1.8in (platform UI covers it); multi-point layouts; footers |
+| `red` 3:4 | rednote (Xiaohongshu) image note | **vertical flow**: bold hook top (≈upper third) → content middle → payoff/handle bottom; list-cards may carry 4–6 short rows; card 1 of a carousel = pure hook cover | ONE idea per card; display ×1.25; cover hook ≥ ~10% of canvas height | side-by-side columns; small dense text (rednote is browsed at phone size); ignoring top/bottom safe zones |
+| `story` 9:16 | story/Reels/Shorts/Douyin cover | **one message, huge type**: hero visual + a 1–2 line statement; content lives in the middle ~65% (the band); stack everything | ONE message; display ×1.35; nothing that needs study | ANY text in the top 1.3in / bottom 1.8in (platform UI covers it); multi-point layouts; footers |
 | `poster_a0` / `poster_a1` (+ `_land`) | conference poster, printed — **portrait AND landscape are both registered**; the venue usually specifies, so ask | **three reading distances at once**: one headline claim across the top, 4–6 sections in 2 columns beneath it, every body block short enough to read standing. The board is composed ONCE — plan the whole surface, not a sequence | **ABSOLUTE pt, not canvas-relative**: A0 display ≥90 · section ≥36 · body ≥24 (A1: 72/32/20). Fill 55–90% of the board. **Methods + limitations are required content** | typesetting it like a slide (deckkit's cover caps titles at 46pt — unreadable at 5m on a 33in board); leaving half the board empty because "whitespace is rhythm" (it is, across a *sequence*; here it is the only space the work gets); the billboard trap — a huge result with no method and no limitation, the two things a passer-by cannot reconstruct |
 | `a4` print portrait | handout, one-pager | **document logic**: 2-col text+figure splits fine; sections flow down the page; margins 0.75in | self-read prose is the deliverable (density is correct, not a flaw) | presented-style sparse slides (wastes the page); social-style display type |
 
 ## Repurposing one deck across formats (the batch pattern)
 
-One CONTENT plan → several surfaces is the intended use (e.g. a talk deck + a 小红书
+One CONTENT plan → several surfaces is the intended use (e.g. a talk deck + a rednote
 carousel + a story teaser from the same research). What carries over **unchanged**: the
 comprehension brief, claim ledger, semantic-colour contract, palette/type/motif identity,
 photo/asset pool. What is **re-decided per format**: slide count + what makes the cut
@@ -111,7 +111,7 @@ type by `FMT.display_scale`.
 ## Gates (unchanged machinery, format-aware inputs)
 
 - The **interview** confirms the format whenever the deliverable is not obviously a talk
-  (social card, print piece, poster) — never silently assume 16:9 for a 小红书 ask, and never
+  (social card, print piece, poster) — never silently assume 16:9 for a rednote ask, and never
   ask the question when "conference talk" already answers it.
 - The **design plan** records a `format:` line whenever it's not `wide` (with the safe-zone +
   chrome consequences named); the checkpoint shows it.

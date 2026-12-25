@@ -179,7 +179,7 @@ feel art-directed rather than defaulted, and it's yours to set once and hold. Pi
 > minimal/typographic → `swiss` · light luxury magazine → `editorial_paper` · FT/Bloomberg **dark**
 > data → `editorial_report` · premium SaaS/launch → `glassmorphism` · playful → `memphis` · zine →
 > `risograph` · newspaper/annual-report → `brutalist` · engineering schematic → `blueprint` · AI/infra
-> **dark** → `dark_tech` · MBB strategy/board → `consulting` · Chinese ink → `ink_wash` · 传统色 → 
+> **dark** → `dark_tech` · MBB strategy/board → `consulting` · Chinese ink → `ink_wash` · traditional Chinese colours → 
 > `eastern_traditional` · dark fashion/luxury → `luxury_dark` · memorial/exhibition → `museum_memorial` ·
 > modernist geometric → `bauhaus` · warm retro (Eames-era) → `midcentury` · CLI/phosphor CRT →
 > `terminal` · retro-future neon → `synthwave` (**18 total** — full menu in `design-gallery.md`).
@@ -428,7 +428,7 @@ feel art-directed rather than defaulted, and it's yours to set once and hold. Pi
   (Latin ~1.15–1.3× · CJK body ~1.3–1.45× · mixed ~1.35× — deckkit's script-aware default handles it
   when `line_spacing` is left unset) and the **optical compensations** (CJK reads larger/heavier at
   equal pt — trim the CJK ~0.5–1pt in mixed lockups, drop CJK bold a weight; the pairing menu and
-  盘古之白 spacing convention live in `multilingual.md` "Bilingual (EN + 中文) typography system").
+  CJK–Latin spacing convention live in `multilingual.md` "Bilingual (EN + 中文) typography system").
   Mind the units: the leading ladder's numbers are × font size — in PowerPoint line_spacing terms
   that's ≈1.08–1.21, and deckkit's unset-default `CJK_LS`=1.12 lands inside. The render-time lint
   measures it all (`FLAT TYPE`, `SMALL TYPE`, `SIZE SPRAWL`, the histogram/token count — and on
@@ -450,7 +450,7 @@ feel art-directed rather than defaulted, and it's yours to set once and hold. Pi
   **action titles + `insight_banner`** for a readout/exec deck; **`bilingual_lockup`** only on a genuine
   CN/EN deck; a **`gradient_rule`** signature, **`ghost_numeral`** wayfinding, **light/dark pacing** with
   full-bleed dark dividers for dark-tech / editorial-dark / consulting registers; a **`seal` +
-  `cjk_numeral` (壹贰叁) divider + 留白 + ink-wash plate** for East-Asian registers
+  `cjk_numeral` (formal Chinese numerals) divider + deliberate empty space + ink-wash plate** for East-Asian registers
   (`east-asian-aesthetic.md`) *instead of* the dark/bilingual moves; `duotone`/`grayscale` for on-brand
   photography. The icon family + image art-direction (steps 5–7) join this language too.
 
@@ -954,8 +954,8 @@ camera on it: wide sets the whole, a closer camera makes one number legible, pul
 or is sampled from the real material. A shop, a product, a city, an organism, a site HAS a physical centre — `none —
 no-physical-centre` is for ideas with no place in them (a policy, a method, a market model). 🔴 **But draw it only if it
 READS as that thing at a glance** — a skyline, a shelf, a river with its name on it. Abstract tiles, dots or blocks
-standing in for a place are not a world: they read as noise (user, 2026-12-09, on a city drawn as field tiles: "用户并不能
-get到什么意思，而且看起来很嘈杂"). When the place cannot be drawn recognisably, the real photographs carry it — `world: none
+standing in for a place are not a world: they read as noise (user, 2026-12-09, on a city drawn as field tiles: viewers
+cannot get what it means, and it looks cluttered). When the place cannot be drawn recognisably, the real photographs carry it — `world: none
 — image-led`. Every drawn part that carries meaning is labelled where it sits; the blind reader's UNREADABLE finding
 is HARD and only a fix on the page clears it. The same holds for any comparison or positioning graphic: the page says in one line
 what it compares ("who serves which size of store"), and each bar or block names itself on the mark — a reader who has to

@@ -78,9 +78,9 @@ Three floors that do not relax:
 
 **People (the user's rule).** `kind: "generic-person"` — ordinary, non-identifiable people, with no
 name, role or quote beside them. `kind: "persona"` — a fictional persona may carry a name ONLY with a
-visible label on its slide (`persona_label`, e.g. "Illustrative persona" / "虚构人物"). Team members,
+visible label on its slide, in the deck's language (`persona_label`, e.g. "Illustrative persona"). Team members,
 customers, testimonials and any real person are NOT generatable (`check` refuses the kind): a real
-photo, or no portrait. A subject that NAMES people ("volunteers' hands…", "一位老人…") is a person
+photo, or no portrait. A subject that NAMES people ("volunteers' hands…", "an elderly man…") is a person
 slot whatever else it shows — `check` refuses it under `scene`/`object`/`illustration` (measured: a
 "scene" of volunteers' hands came back as four people, out of the people gate's sight). The delivery
 gate reads English and Chinese credit lines; in any other language a name set beside a generated
@@ -114,7 +114,7 @@ field it refuses, but write it right the first time:
 | `alt` | the alt text (required) |
 | `meaning` | what this image SAYS on its slide (≥ 24 wide) |
 | `referent` | `generic-concrete`, `stylized` (needs `render: "illustration"`) — `real-specific` is refused |
-| `persona_label` | `persona` only: the visible label set on its slide, e.g. "Illustrative persona" / "虚构人物" |
+| `persona_label` | `persona` only: the visible label set on its slide, in the deck's language, e.g. "Illustrative persona" |
 
 **The commands, in order** (each prints the next one):
 

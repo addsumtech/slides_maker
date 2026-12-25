@@ -197,7 +197,7 @@ Do not just skim for the first few obvious issues. Run these passes:
        **self-sufficient**, carrying the explanation a presenter would otherwise narrate?
      - *Narrative:* opens with a **story** built to a hook; one message stated early and recapped; each
        slide answers a question the previous raised; closing slide named for its purpose ("Conclusion",
-       not "Take home") **in the deck's language** (a native 结论/总结 on a Chinese deck is correct).
+       not "Take home") **in the deck's language** (the native word on a non-English deck is correct).
        Run rubric §6's three probes by name: the **question chain** (a slide whose question nobody asked
        is filler; the contract card's role · question · beat table is the declared chain to audit), the
        **memory test — SEQUENCED: after the full pass, close the deck and write the ONE sentence
@@ -217,9 +217,9 @@ Do not just skim for the first few obvious issues. Run these passes:
        cover/divider/agenda/closing — are exempt).
      - *Voice — does the copy read HUMAN, or AI-generated?* Flag the "AI taste": **hype-filler** adjectives
        with no fact (强大/高效/全面/赋能/打造 · "leverage / robust / seamless"), **machine parallelism /
-       套路连接词** (every line same shape; "值得一提的是 / it's worth noting"), and — **most acute in 中文 —
+       stock connectives** (every line same shape; "值得一提的是 / it's worth noting"), and — **most acute in Chinese —
        translationese**: `的…的…的` chains, `进行/实现`-nominalization (进行优化→优化), reflexive 被-passives,
-       "随着…的发展" openers, 破折号成瘾. The test: *would a sharp person in this field actually say this line
+       "随着…的发展" openers, dash overuse. The test: *would a sharp person in this field actually say this line
        aloud?* If a line reads like a press release / textbook abstract / translation when it shouldn't,
        flag it with a concrete human rewrite (see `references/multilingual.md` "Write like a human").
      - **Coverage probe (fidelity includes completeness):** when the source is provided, list its
@@ -659,13 +659,13 @@ Do not just skim for the first few obvious issues. Run these passes:
      body, or a clashing/too-many-font mix — **carve: on a CJK deck, ONE portable CJK family
      differentiated by weight/size IS the sanctioned pairing** (`references/multilingual.md`'s
      recommended portable setup; don't flag it as flat).
-     For **non-Latin (CJK) decks**: any **tofu / missing glyphs** (□ / 缺字) is a blocker; the
+     For **non-Latin (CJK) decks**: any **tofu / missing glyphs** (□) is a blocker; the
      CJK font should be script-appropriate and consistent; emphasis must use weight/
      colour, **not faux-italic** (CJK has no true italic — slanted CJK reads as broken).
-     Also flag **叠字 — glyphs visibly overlapping or colliding** (bad tracking / a too-narrow box
-     squeezing CJK), and an **awkward line break (断句)** — a title or term split at a meaningless
+     Also flag **glyphs visibly overlapping or colliding** (bad tracking / a too-narrow box
+     squeezing CJK), and an **awkward line break** — a title or term split at a meaningless
      point (mid-word / between a number and its unit) — give the box more room or rebreak the line.
-     **Orphaned punctuation (避头尾) — check on EVERY CJK slide:** a line that **starts** with closing
+     **Orphaned punctuation (kinsoku) — check on EVERY CJK slide:** a line that **starts** with closing
      punctuation (`。，、！？：；）" `) or **ends** with an opening one, or — the ugliest tell — a **lone
      punctuation mark (a single 。/，) sitting alone on its own row** (the recurring bug). The usual
      root cause is a **CJK run with no East-Asian font** → PowerPoint applies no kinsoku, so the mark
@@ -773,8 +773,8 @@ Do not just skim for the first few obvious issues. Run these passes:
      register" (`icons.md` "Scenario fit"). (Still never one-per-bullet / decoration — judge by the
      rule-of-thumb.)
    - **Build/meta annotation leaked onto a slide (BLOCKER):** any text describing *how the slide was
-     made* rather than its content — e.g. "（可点击编辑的原生图表）"/"(editable native chart)",
-     "(AI-generated)"/"AI 生成", "(placeholder)"/"占位", "(draft)"/"草稿", "(sample/示例)", "generated
+     made* rather than its content, in any language — e.g. "(editable native chart)",
+     "(AI-generated)", "(placeholder)", "(draft)", "(sample)", "generated
      by …", or a stray TODO/FIXME/dev note. This never ships; it reads as unfinished and unprofessional.
      Flag it as a **blocker** — the fix is to delete it (a caption names the data/subject, never the
      technique; editability is a delivered feature, not a slide label).

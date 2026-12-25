@@ -170,7 +170,7 @@ four template choices:
      "offer" gets skipped under momentum (a whole deck shipped without the user ever seeing
      a choice of looks), so the gate is the default and skipping is the exception. Named
      carves (skip ONLY when one applies, and say so in one clause at the design checkpoint):
-     the user explicitly says "just design one and go / 你定"; a Q4 Mode-A mimic example
+     the user explicitly says "just design one and go", in any language; a Q4 Mode-A mimic example
      decides the look; the deck reuses a registered template; or a tiny-ask (1–2 slide)
      edit. Under a full per-deck AUTO WAIVER, still GENERATE the four directions, auto-pick
      the best fit, and post the rendered images + pick as the FYI (mirror of the Q1(d)
@@ -368,7 +368,7 @@ four template choices:
    *company/stakeholder readout* · *product description / pitch* · *thesis defense* ·
    *teaching* · *webinar / online presentation* — and the other everyday genres:
    *student class / group presentation* · *client proposal / bid* · *investor pitch* ·
-   *corporate training / onboarding* · *all-hands / town hall / keynote / 年会*. Get the **time budget**.
+   *corporate training / onboarding* · *all-hands / town hall / keynote*. Get the **time budget**.
    This selects the critic's rubric (`references/review-rubrics.md`) and the genre's playbook
    (`python3 scripts/purposes.py --brief "<their words>"` — run it once the genre is known).
    - **Teaching or training → also ask the AGE BAND / level** (K-12 — which grade · university ·
@@ -386,7 +386,7 @@ four template choices:
        long 16+) instead of deriving it from minutes.
        **Canvas format rides on this answer:** an ordinary talk/meeting/self-read deck is 16:9 —
        never ask a format question there (16:9 is the unchanged default and every rule assumes it).
-       But when the deliverable is a **non-slide surface** — a rednote/小红书 image note, an Instagram
+       But when the deliverable is a **non-slide surface** — a rednote (Xiaohongshu) image note, an Instagram
        square post, a Story/Reels/Shorts vertical, an A4 print one-pager, an **A0/A1 conference
        poster**, or a venue demanding 4:3 —
        **confirm the canvas format** (one option-line, or fold into this question) and build on the
@@ -440,7 +440,7 @@ four template choices:
        choice into the design plan's motion manifest. 🔴 **One carve, and it is not decoration: on a teaching
        or training deck the ANSWER REVEAL on a check / activity slide stays** — discuss, then one click shows
        the answer (or the answer goes on the next slide if the user refused animation outright). Say so in
-       the option text ("静态，但提问页讨论后点击揭晓答案"). Measured 2026-11-27: a grade-8 lesson built
+       the option text ("static, but on a question page a click reveals the answer after the discussion"). Measured 2026-11-27: a grade-8 lesson built
        "static" left two answers in the speaker notes, and the teacher's verdict was that a question page
        always discusses first and then shows the answer.
      - **Primary goal / intent — inform & educate · support a decision · inspire / motivate action.**
@@ -566,7 +566,7 @@ four template choices:
      diagram carries. Offer three concrete levels (this is the "text-heavy vs diagram-heavy" question):
      - **Diagram-heavy** — *a phrase per point* (~3–7 words); a diagram / figure / chart carries the
        idea, the text is a terse label or takeaway. Lets an audience follow a *speaker*.
-     - **Balanced (图文均衡) — the DEFAULT, and the pick when the user delegates** — *one short sentence per
+     - **Balanced — the DEFAULT, and the pick when the user delegates** — *one short sentence per
        point* + a supporting visual; scannable live, still mostly clear when skimmed. Measured 2026-11-08:
        the decks that won a blind design comparison sat at ~54–66 words a slide; the ones that lost, at
        83–168.

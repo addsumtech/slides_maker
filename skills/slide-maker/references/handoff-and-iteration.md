@@ -171,7 +171,7 @@ same failure on other dials. So when the user critiques a dimension:
    isolation rather than re-reviewing the whole design.
 4. **Record WHY the round happened** — the round record gains one **`user-dials:`** line per
    criticised dimension: `dimension → direction, layer — "verbatim user words"` (e.g.
-   `colour: +vivid, content layer — "太素了"`). Zero cost when no iteration happens — and it is
+   `colour: +vivid, content layer — "too plain"`). Zero cost when no iteration happens — and it is
    the observation stream the Step-6 taste write-back promotes from (below), so a preference
    the user voiced twice never has to be re-taught at the cost of a render-review round.
 The critic's design lens applies the matching check on **any round after the first —
@@ -191,7 +191,7 @@ the gate — a write not on it didn't happen):
    canvas value | signature motif`, pruned to the 10 most recent) — next deck's freshness
    rule varies against it.
 2. **Promote a dial ONLY on the recurrence gate (🔴 MUST):** the user's own words mark it
-   standing ("always", "一直", "in general", "for all my decks"), or the same
+   standing ("always", "in general", "for all my decks", or the same in their language), or the same
    dimension+direction appears in the round records of **≥2 distinct decks** — once is a
    deck-scoped correction, twice is a preference. Every DIALS row carries its verbatim quote
    + deck + date (an unevidenced dial is an invention); later conflicting feedback **UPDATES

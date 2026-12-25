@@ -1375,7 +1375,7 @@ def check_content(
     # thin and headlined two discontinued products because none of the three was recorded anywhere.
     if source_mode == "web":
         require_string(content.get("coverage"),
-                       "content.coverage — the domain areas enumerated · covered · cut (§2e 全面)",
+                       "content.coverage — the domain areas enumerated · covered · cut (§2e COVERAGE)",
                        errors, minimum=12)
         require_string(content.get("lifecycle"),
                        "content.lifecycle — every featured product/version/entity checked "
@@ -1383,14 +1383,14 @@ def check_content(
                        errors, minimum=12)
         provenance = content.get("provenance")
         if not isinstance(provenance, dict):
-            errors.append("content.provenance missing — the checked/confirmed/fixed/cut digest (§2e 准确)")
+            errors.append("content.provenance missing — the checked/confirmed/fixed/cut digest (§2e CORROBORATION)")
         else:
             require_string(provenance.get("summary"), "content.provenance.summary", errors, minimum=8)
         if isinstance(ledger, list):
             for index, claim in enumerate(ledger, start=1):
                 if isinstance(claim, dict) and claim.get("confidence") not in {"HIGH", "MED", "LOW"}:
                     errors.append(f"content.claim_ledger[{index}].confidence must be HIGH, MED, or "
-                                  "LOW so LOW/UNVERIFIED facts are visibly cut (§2e 准确)")
+                                  "LOW so LOW/UNVERIFIED facts are visibly cut (§2e CORROBORATION)")
 
     checkpoint = content.get("checkpoint")
     if not isinstance(checkpoint, dict):

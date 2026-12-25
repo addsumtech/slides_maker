@@ -788,8 +788,8 @@ promoted from hypothesis to result, so it verifies clean. `[]` is legitimate and
 happened — the gate blocks the missing KEY, never the count, and mirrors `render_deck.py --gate-check`
 exactly, because a floor kept in one runtime only is how the other quietly stops enforcing it.
 🔴 **A WEB-RESEARCHED deck (`source_mode: "web"`) additionally carries the three research floors from
-`content-planner.md` §2(e):** `content.coverage` (全面, the domain enumerated + swept), `content.lifecycle`
-(准确/全面, every featured product/version/entity checked live-vs-discontinued as of today — a headlined
+`content-planner.md` §2(e):** `content.coverage` (the domain enumerated + swept), `content.lifecycle`
+(every featured product/version/entity checked live-vs-discontinued as of today — a headlined
 dead/renamed thing is a defect, not a warning), a `content.provenance` digest (`checked/confirmed/fixed/cut`,
 each fact corroborated ≥2 *independent* credible sources; MED facts labelled "per public reporting"), and a
 `confidence` tier on every `claim_ledger` row. `codex_delivery_gate.py` now requires all four for a web deck,
@@ -854,7 +854,7 @@ positives there, and each reported as a numbered `canon:` error:
   of the NOTES is verbatim slide text — the second half matters because the real failure lifts one
   or two lines rather than the whole page, and the symmetric measure scores that only ~0.6. Write
   the notes as the next layer: the why, the caveat, the example, the answer the page invites.
-- **`CATEGORY TITLE`** — a bare enumerated label (`Overview` / `背景` / `Agenda`). Cover, divider,
+- **`CATEGORY TITLE`** — a bare enumerated label (`Overview` / `Background` / `Agenda`). Cover, divider,
   section and closing roles are exempt, and `Timeline` / `Roadmap` are carved out because they name
   the artifact ON the page, not the kind of page. The judgement half — whether a title that IS a
   sentence actually asserts this page's point — stays with the critic, measured to resist

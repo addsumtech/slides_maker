@@ -53,7 +53,7 @@ An unbounded profile stops being readable at interview speed, so **prune at appe
 ## DIALS  (≤10 rows)
 | dimension | position | evidence (deck · date · the user's verbatim words) |
 |---|---|---|
-| colour | vivid content, quiet chrome | cine-mri · 2026-06-14 · "太素了 — colour on the data, not the frame" |
+| colour | vivid content, quiet chrome | cine-mri · 2026-06-14 · "too plain — colour on the data, not the frame" |
 | boldness | balanced+ (stable base + one signature move) | <deck · date · verbatim> |
 
 *(`boldness` is a first-class dial — conservative | balanced+ | bold | experimental. It seeds the
@@ -123,15 +123,15 @@ in SKILL.md names write + FYI as ONE item — a silent write didn't happen.)*
 
 **1) The dial ledger — the per-deck observation stream.** On each Step-6 user-feedback round,
 the round record gains one `user-dials:` line per criticised dimension —
-`dimension → direction, layer — "verbatim user words"` (e.g. `colour: +vivid, content layer —
-"太素了"`). Zero cost when no iteration happens. It is also the evidence the pendulum-overshoot
+`dimension → direction, layer — "verbatim user words, untranslated"` (e.g. `colour: +vivid, content layer —
+"too plain"`). Zero cost when no iteration happens. It is also the evidence the pendulum-overshoot
 check cites (`review-rubrics.md` §9) — the user's words fix which dial moved and how far.
 Mechanics: `handoff-and-iteration.md` "Move the dial" + "The taste write-back".
 
 **2) The promotion gate — dial ledger → DIALS row.** 🔴 **MUST — promote a dial into
 `taste.md` ONLY on a durable, cross-deck signal:**
-- **(a)** the user's own words mark it standing — "always", "一直", "in general", "for all my
-  decks"; **or**
+- **(a)** the user's own words mark it standing — "always", "in general", "for all my
+  decks", or the same in their language; **or**
 - **(b)** the **same dimension + direction appears in the round records of ≥2 distinct decks**
   — once is a deck-scoped correction, twice is a preference.
 Everything else stays deck-scoped in that deck's record: a one-off content choice or a
@@ -172,7 +172,7 @@ brand/venue facts, or a `NEXT: research …` line when a PROFILE organization/ve
 `organization` · `audiences` · `venues` · `languages` · `brand` · `habits`; each carries its evidence:
 ```markdown
 ## PROFILE  (≤8 lines · facts that shape decks · say "drop it" to remove any line)
-- role: MRI reconstruction researcher — cine-mri · 2026-06-14 · "我是做 MRI 重建的"
+- role: MRI reconstruction researcher — cine-mri · 2026-06-14 · "I work on MRI reconstruction"
 ```
 
 **Observation log** (`<root>/observations.jsonl`, newest 300 lines) — `memory.py note --kind
@@ -180,7 +180,7 @@ requirement|correction|praise|veto|profile-fact --key <key> --quote "<their word
 [--direction more|less|require|avoid] [--value <fact>] [--standing]`, the moment the user says it, at any
 step. Keys are a closed vocabulary (`memory.py keys`): design keys → DIALS / NO-GOs, content/process keys
 → taught rules, profile keys → PROFILE. A closed set is what lets recurrence be counted without guessing.
-`--standing` records that the user marked it standing in any language ("always", "一直", "altijd"…).
+`--standing` records that the user marked it standing in any language ("always", "from now on"…).
 The Step-6 `user-dials:` round lines stay as they are; log the same feedback through `note` too.
 
 **Proposals** — `memory.py close <deck-dir>` at the Step-6 close (or `memory.py proposals` any time)

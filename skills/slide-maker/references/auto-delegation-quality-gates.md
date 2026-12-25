@@ -25,7 +25,7 @@ their artifacts, an independent critic still reviews. What changes:
 ## Checkpoint protocol under auto delegation
 
 1. **Post each checkpoint artifact as specified** in `checkpoint-convention.md`:
-   - Content checkpoint: full content plan with source-trace table, 角色/记忆句, digest
+   - Content checkpoint: full content plan with source-trace table, role/takeaway, digest
    - Design checkpoint: visual language, form ledger, signature move, rhythm map, all gates
    
 2. **Give the user a brief moment to interrupt** (one conversational beat):

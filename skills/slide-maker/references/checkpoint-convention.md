@@ -12,7 +12,7 @@ recommended default; self-read → static); language → the user's own), and po
 compact block, one line per question — before any planning, so a wrong pick costs one glance to
 veto, not a build. The FLOOR: delegation covers *preferences*, never *information only the user
 has*, and never **which deck this is**. 🔴 A common genre carries a DEFAULT the request already
-implies — 「介绍巴黎的 PPT」 means the city introduction people actually give: places, districts,
+implies — "a deck introducing Paris" means the city introduction people actually give: places, districts,
 food, what to see. Take that reading unless the user signalled otherwise. Measured: a run read
 a Chinese "you decide the rest" directive as licence to pick the ANGLE too, and delivered a thesis about 19th-century building
 regulation — every gate passed, and it answered a question nobody asked. Deciding the angle is
@@ -51,10 +51,9 @@ memory sentence + a 2-line brief/ledger DIGEST (the comprehension brief's one-se
 in the plan, posted on request or on any digest anomaly) + 🔴 an **`open ledger:`** line — `open ledger: N claim(s) the source marks as unresolved · none stated as established` (or `0 — the source marks nothing as open`), the artifact that keeps a hypothesis from reaching a slide as a result + emotional-curve line + pace check + **a `prepared:` line WHEN either conditional Step-0 ask was answered** — `prepared: 3 question(s) with backup slides · citations from refs.bib (numeric, 12 keys)`, or the half that applies — so the user sees what was captured and can veto it before a slide exists, which is the same reason the `interview:` line above exists. Omit it entirely when neither was asked; a deck with no Q&A and no bibliography should not carry a line saying so. +
 **(long source only) a 1-line Source-coverage DIGEST** (`source: 320 pp · built-around 4 ch ·
 summarised 3 · cut 5` + the chosen slice — full per-chapter map in the plan) + **(video source only)
-the transcript-status line** (supplied locator, or "visual-only — spoken content is a GAP") + ONE table (`# | 角色 | 记忆句(takeaway) |
-承载证据 | units` — **headers follow the conversation language**: on an English-conversation deck use
-`# | role | takeaway | carrying evidence | units`; the column MEANINGS are fixed, the header language
-is not) — the `units` column is the count of content units the row carries (the
+the transcript-status line** (supplied locator, or "visual-only — spoken content is a GAP") + ONE table (`# | role | takeaway |
+carrying evidence | units` — **headers follow the conversation language**: the column MEANINGS are
+fixed, the header language is not) — the `units` column is the count of content units the row carries (the
 distribution pass's output): a `1` on a standalone content slide or a `6+` on a spoken beat is
 visible at a glance, so an about-to-be-empty or about-to-be-dense page gets caught at the
 checkpoint, not at the render. The table's takeaway column, read top to bottom, IS the Takeaway spine: append only
@@ -75,7 +74,7 @@ The losers and their reasons are the whole artifact; `picked contribution-first`
 claim the coordinator can write without any competition having happened. Under the AUTO WAIVER the
 line still appears — the waiver removes the stop, never the record — and the coordinator picks,
 so this is an FYI in every mode rather than a new user stop (`agents/content-planner.md` §3).
-**The 承载证据
+**The carrying-evidence
 column carries a concrete SOURCE TRACE, not a vague label** — a locator ("Fig 3 / p.4 ¶2", a table
 cell, a short verbatim span) — so a watching auto-mode user can catch a per-slide grounding mismatch
 even though the checkpoint is an FYI, not a stop (this is the cheapest fidelity catch on the path
@@ -149,7 +148,7 @@ the stop, never the record.
 — **4 options as real slides (one or two drawn for the topic, a ready-made visual language, one structured, the rest quiet), E = describe-your-own**;
 the mechanical-check verdict rides on the same line, so a collapsed set cannot be posted as a
 choice without the collapse being spoken — or the named carve (e.g. `carve: user said just-go` /
-`carve: Mode-A mimic`). Branch (d): `picked <X> of 3 (gallery: <path>)`, **or**, when Auto/你决定
+`carve: Mode-A mimic`). Branch (d): `picked <X> of 3 (gallery: <path>)`, **or**, when Auto / "you decide"
 skipped the gallery, `carve: auto-pick — ` **followed by all three candidate styles WITH the
 one-clause reason each loser lost** (e.g. `art-deco: clashes with shanghai-city · photo-collage: no rights-cleared image source`).
 **A design checkpoint on branch (c) or (d) with no gate line is not ready.** Both are the gate
@@ -163,13 +162,13 @@ into the deliverable folder (they clutter it; the conversation is the record) �
 explicitly asks for plan files.
 
 **(web-researched / no-source decks) the content checkpoint carries THREE more required lines — the
-research floors from `content-planner.md` §2(e).** `coverage:` (全面 — the domain areas enumerated ·
+research floors from `content-planner.md` §2(e).** `coverage:` (the domain areas enumerated ·
 covered · consciously cut), `lifecycle:` (every featured product/version/entity confirmed live as of
 today · anything found discontinued/renamed + how the deck handles it — a proactive status sweep, not
-the reactive recency check), and a `provenance:` digest (准确 — `checked N · confirmed N · fixed N ·
+the reactive recency check), and a `provenance:` digest (`checked N · confirmed N · fixed N ·
 cut N`, each load-bearing fact corroborated across ≥2 *independent* credible sources; content-farm /
 AI-spun blogs corroborate nothing; MED facts ship only when labelled "per public reporting, as of
-&lt;month year&gt;"). 充实 rides on the per-slide `承载证据` column — a load-bearing row whose evidence
+&lt;month year&gt;"). Substance rides on the per-slide `carrying evidence` column — a load-bearing row whose evidence
 is all adjectives and no concrete specific (number / date / price / named result) is not ready. 🔴 **A
 web-researched content checkpoint missing any of the three is NOT READY** — the same rule, and for the
 same reason, as a branch-(c)/(d) design checkpoint with no gate line: a floor with no line to record it

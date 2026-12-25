@@ -69,7 +69,7 @@ low-contrast / high-texture spine under a data-dense deck).
 | Space / physics / deep-tech futures | `blueprint` (star-chart) · `editorial_report` | `synthwave` — glossy retro-future faking hard science (unless genuinely retro-future) |
 | Data / analytics / observability | `terminal` · `swiss` · `editorial_report` | `synthwave` / `glassmorphism` — low-contrast under charts (data-density veto) |
 | Legal / policy / government | `editorial_report` · `swiss` · `consulting` | `synthwave` / `memphis` — undermines authority |
-| Chinese cultural / literary / heritage | `ink_wash` · `eastern_traditional` · `museum_memorial` | `dark_tech` / `glassmorphism` — screen-glossy, off the register 留白 wants |
+| Chinese cultural / literary / heritage | `ink_wash` · `eastern_traditional` · `museum_memorial` | `dark_tech` / `glassmorphism` — screen-glossy, wrong for a register built on empty space |
 
 ## 🔴 This table adapts the LOOK. Some domains also need their own FORM vocabulary.
 
@@ -135,8 +135,8 @@ deliberate). Use it to write the `style pick:` line's `beat <rival> because …`
 | `midcentury` | a warm retro/lifestyle/optimistic register (beats `editorial_paper` for warmth) | not a Mad-Men pastiche; the warmth serves the content |
 | `luxury_dark` | fashion/luxury/premium OR a noir crime/investigation register (beats `editorial_report` for tone) | dark ≠ low-contrast; mute the HUE, keep the VALUE distance (`design-principles.md` "Muted register ≠ low contrast") |
 | `museum_memorial` | history/heritage/memorial/exhibition where gravity is the register (beats `editorial_paper`) | reverent, not funereal; let the artifact lead |
-| `ink_wash` | a Chinese cultural/literary/humanities deck (beats `eastern_traditional` for 留白 restraint) | 留白 is the design — don't fill it; one seal is the accent |
-| `eastern_traditional` | traditional-culture/heritage where 传统色 + material matter (beats `ink_wash` for colour/material) | 传统色 must be sourced, not a red-and-gold pastiche |
+| `ink_wash` | a Chinese cultural/literary/humanities deck (beats `eastern_traditional` for restraint and empty space) | the empty space is the design — don't fill it; one seal is the accent |
+| `eastern_traditional` | traditional-culture/heritage where traditional Chinese colours + material matter (beats `ink_wash` for colour/material) | the colours must be sourced, not a red-and-gold pastiche |
 
 ## The registry link
 

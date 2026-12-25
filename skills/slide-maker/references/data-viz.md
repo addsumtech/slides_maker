@@ -197,7 +197,7 @@ notation, not a universal style. A bar's **fill** says which data world it shows
 Three ways to put a chart on a slide; choose by what the deck needs:
 - **Editable native PowerPoint chart — `deckkit.native_chart` / `deckkit.native_dual_axis`.** A *real*
   chart object: the user can **click to edit data/labels** in PowerPoint, and **any non-Latin labels —
-  CJK (中文/日本語/한국어), Cyrillic, Greek, … — render via PowerPoint's own fonts, no tofu** (matplotlib
+  CJK, Cyrillic, Greek, … — render via PowerPoint's own fonts, no tofu** (matplotlib
   often can't find the script's font for a rotated axis title and renders □). **Prefer this whenever
   (a) the deck is in ANY non-Latin language, or (b) the user wants to edit the chart.** Pass `font=`
   your deck's text font for the script (your `EAFONT` for CJK; a Cyrillic/Greek deck's `FONT` already
