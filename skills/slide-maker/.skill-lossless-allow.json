@@ -204,6 +204,18 @@
   "64248226ff47a380": "Line re-wrapped, nothing lost (2026-11-24 prompt audit): the 2415 rewording shifted the wrap, so this line's bytes changed; its text (the LEFTOVER definition) is unchanged in SKILL.md:2415-2416.",
   "7e389ce3b9b9c172": "Reworded, not lost (2026-11-27 toolchain pass): the line now names equation_omml for 2-D math (editable OMML, PNG fallback) and keeps equation_png for matrices / what OMML cannot parse.",
   "8a0ef29879192ac8": "Reworded, not lost (2026-11-27 toolchain pass): the charts-native rule is unchanged; its math clause now routes 2-D math to equation_omml and keeps equation_png for matrices.",
-  "ef5c45954c489b37": "Extended in place, nothing lost (2026-12-22, #10): the website brand step now pins easybrandkit@0.5.0 instead of @0.4.0 after a review of the 0.5.0 package, and gains one sentence (look at the saved logo and show it to the user before using it); every other word of the line is unchanged."
+  "ef5c45954c489b37": "Extended in place, nothing lost (2026-12-22, #10): the website brand step now pins easybrandkit@0.5.0 instead of @0.4.0 after a review of the 0.5.0 package, and gains one sentence (look at the saved logo and show it to the user before using it); every other word of the line is unchanged.",
+  "ea680c990bcafc20": "Translated, not lost (2026-12-25, SKILL.md is English only): the Chinese gloss after \"balanced\" is gone; the rule is unchanged.",
+  "aa2b478d106a4d17": "Translated, not lost (2026-12-25, SKILL.md is English only): the finding's Chinese label is now \"the material contradicts itself\"; the rule is unchanged.",
+  "5903a2efc237739a": "Translated, not lost (2026-12-25, SKILL.md is English only): the sample numerals are described as formal Chinese numerals; the characters themselves are still in references/east-asian-aesthetic.md.",
+  "be906a7acfda23cd": "Translated, not lost (2026-12-25, SKILL.md is English only): label= now says to pass the word for \"Source\" in the deck's language, which covers every language instead of only Chinese.",
+  "1326453845d2fc5a": "Translated, not lost (2026-12-25, SKILL.md is English only): re-wrapped with the line above; \"CJK deck\" became \"the deck's language\", the rest is unchanged.",
+  "36aeb5be1419a090": "Translated, not lost (2026-12-25, SKILL.md is English only): the closing-slide example keeps \"Conclusion\" and asks for the equivalent word on any other deck, instead of two Chinese words.",
+  "972fc27043cb5a8a": "Translated, not lost (2026-12-25, SKILL.md is English only): the two punctuation marks are named (full-width period or comma) instead of shown.",
+  "bace5426e5c5e849": "Translated, not lost (2026-12-25, SKILL.md is English only): the punctuation mark is named (full-width period) instead of shown.",
+  "6221d22ef147cb1b": "Translated, not lost (2026-12-25, SKILL.md is English only): re-wrapped; the punctuation marks in the sentence are named (full-width period or comma) instead of shown.",
+  "31387c9ba3a1fe6f": "Translated, not lost (2026-12-25, SKILL.md is English only): the Chinese example label is replaced by \"in any language\"; the label is still in references/design-principles.md and scripts/preflight_check.py.",
+  "5c59ce99715cb8b4": "Translated, not lost (2026-12-25, SKILL.md is English only): \"draft\" loses its Chinese twin, covered by \"in any language\" on the line above; scripts/preflight_check.py still catches the Chinese word.",
+  "4379481d7cd6172e": "Translated, not lost (2026-12-25, SKILL.md is English only): the Chinese example label is replaced by \"in any language\"; the label is still in references/design-principles.md and scripts/preflight_check.py."
  }
 }

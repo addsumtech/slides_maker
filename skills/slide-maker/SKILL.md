@@ -147,7 +147,7 @@ there. What binds every auto run: the checkpoints stay **visible** (posted in ch
 `.deck-gates.json` (`content.slides`, and `content.checkpoint` / `design_plan.checkpoint` with `mode: auto`);
 every Step-0 axis you decided is recorded with `python3 scripts/deck_gates.py picks <deck> --set AXIS=VALUE
 --source … [--basis …] [--alternative …]`, and 🔴 **`angle` is never `delegated`**; a delegated **`density` is
-balanced (图文均衡)** — only the user can choose text-heavy, and only that choice waives the text budget; a veto posted against any FYI
+balanced** — only the user can choose text-heavy, and only that choice waives the text budget; a veto posted against any FYI
 while the build runs is a **HARD INTERRUPT** (stop, revise the pick and everything downstream of it, re-post,
 resume); and the waiver never covers a 🔴 stop that asks for information only the user has. The gates check
 the records — the picks through `scripts/delegated_picks.py` on all three gate paths.
@@ -604,7 +604,7 @@ line); an empty/hedged/untraced brief is **not ready** — send it back to the p
 user's edits to the story, then move to design (Step 2).
 > **🔴 THE USER'S OWN FILES, checked against themselves — before the planner reads them:** list them in
 > `content.sources` (`[]` if none) and run `python3 scripts/source_check.py material <deck-dir>`; each finding
-> is a 「材料自相矛盾」 open question at the content checkpoint, resolved in `content.material_check`. The gate
+> is a **"the material contradicts itself"** open question at the content checkpoint, resolved in `content.material_check`. The gate
 > later traces every number on the built slides to these files (`source_check.py numbers <deck-dir>`;
 > `--write-rows` records the unambiguous ones). Row shapes and limits: `references/troubleshooting-faq.md`.
 > **🔴 CHECKPOINT — CONTENT:** show the comprehension brief + claim ledger + narrative arc + the
@@ -1295,7 +1295,7 @@ The helper set, by job:
   `equation_omml` (2-D math: fractions/roots/limits — editable in PowerPoint, PNG fallback elsewhere) /
   `equation_png` (rasterised LaTeX, for matrices or what OMML can't parse) / `eq_par` (inline runs).
 - **East-Asian (CJK) accents:** `seal` (vermilion chop stamp — the one red accent on an ink deck),
-  `cjk_numeral` (壹·贰·叁 section markers vs Latin "01"). See `references/east-asian-aesthetic.md`.
+  `cjk_numeral` (formal Chinese numerals as section markers vs Latin "01"). See `references/east-asian-aesthetic.md`.
 - **Diagram kit (general flowcharts):** `node` + `connector` / `flow_chain` (straight links between adjacent nodes) + `elbow_connector` /
   `loop_path` (elbow / U-shaped paths for a feedback/repeat loop, a return, or a link between NON-adjacent
   nodes) — any architecture from rounded-rect/pill/circle nodes.
@@ -1371,8 +1371,8 @@ The helper set, by job:
   **`range_bars`** (the "football field" — floating min–max bars per row on a SHARED axis, for a value
   RANGE per category: a valuation band, a forecast spread, a min–max estimate. Use `dot_strip` instead
   when each row is really one best-estimate point).
-- **Provenance:** **`source_note`** (the per-SLIDE source line — `sources`, `as_of=`, `label="来源"` on a
-  CJK deck; auto-lifts clear of a `footer`, so call it last). `sources_page` defends the *deck*; this
+- **Provenance:** **`source_note`** (the per-SLIDE source line — `sources`, `as_of=`, `label=` the word for "Source" in the
+  deck's language; auto-lifts clear of a `footer`, so call it last). `sources_page` defends the *deck*; this
   defends the *slide*, which is the unit that actually travels — screenshotted, pasted into a memo, shown
   out of order. **DEFAULT ON in the `briefing` register and on any slide whose numbers a reader could act
   on;** a chart whose source sits 14 pages away is unsourced at the moment someone doubts it.
@@ -1522,7 +1522,7 @@ A few rules that matter (see `references/design-principles.md`):
     `(mx + 1.46, yy + 0.24)` — past the end of the rule, above the next row — giving one unit
     three left edges and four baselines, so the eye could not tell what it belonged to. Fix: an
     apposition is not a separate element. Same paragraph, same baseline, one left edge:
-    `[[(name, …, FONT), ("　", …), (tag, …, EAFONT)]]`.
+    `[[(name, …, FONT), ("\u3000", …), (tag, …, EAFONT)]]`.
 
   The general rule behind both: **an element that annotates another element is not free to be
   anywhere.** If you find yourself adding a constant to make a label sit nicely, the constant is
@@ -1576,7 +1576,7 @@ A few rules that matter (see `references/design-principles.md`):
   icon's ink from the PNG (or takes an explicit `glyph=<colour>`) and auto-nudges the tile to ≥3:1, so
   **prefer `icon_tile` over hand-placing an icon on a raw `box`**; when you compose a mark on a fill by
   hand, pick it with `deckkit.contrast_ratio(mark, ground) ≥ 3` (or invert to white / near-black). Name the closing slide
-  for its purpose, in the deck's language ("Conclusion" for an English talk; 结论/总结 on a Chinese deck).
+  for its purpose, in the deck's language ("Conclusion" for an English talk, the equivalent word on any other deck).
 - **Accessibility.** Keep text ≥4.5:1 on its fill (`contrast_ratio`; `chip`/`modbox`
   auto-pick a readable text colour) and never encode meaning by colour alone. Set
   **alt-text** on every informative figure — `deckkit.alt_text(shape, "one-line
@@ -1814,9 +1814,9 @@ is its render-time complement** — it re-checks geometry on the FINAL file and 
 the rendered/parsed deck reveals (which `lint_layout` deliberately leaves to it). A cheap, deterministic
 check, it flags **invisible/low-contrast text against its backing fill (an uncoloured run defaults to black and vanishes on a dark card), off-slide overflow, text overflowing the card behind it, uneven card heights in a
 row, two solid blocks/images overlapping (neither contained), footer collisions, orphaned punctuation
-/ widow (a lone 。/，or single glyph on the last line — kinsoku), CJK text with no EA font (the kinsoku
+/ widow (a lone full-width period or comma, or a single glyph, on the last line — kinsoku), CJK text with no EA font (the kinsoku
 root cause), whole-page-image (editability), and orphan/empty slides**: exactly the failures the eye
-misses (a callout tucked under a panel; a 2-line body hanging below a card; a 。 stranded on its own row). Fix every finding, re-render, and re-lint
+misses (a callout tucked under a panel; a 2-line body hanging below a card; a full-width period stranded on its own row). Fix every finding, re-render, and re-lint
 to clean before handing to the critic. It also prints soft **`[warn]`s** (advisory, non-blocking) for
 what the hard families can't fail on: **missing alt-text** on an informative image, a **math-font
 tofu** risk (an `equation_native` font not installed on the render host), **LOW/BODY CONTRAST**
@@ -1968,12 +1968,12 @@ critic round — full rationale in `references/design-principles.md`):
 > Either way the record carries a `READ_TRIAGE_COVERAGE` line stating how many problems were
 > classified, so "all judgement calls" can never pass for "all fine" in silence.
 - **Overflow / contrast / footer / glyphs** — no clipped or spilling text, ≥4.5:1 contrast,
-  nothing jammed on the footer, no tofu/missing glyphs, and **no orphaned punctuation** (a lone 。/，
-  or single glyph stranded on its own row — set `deckkit.EAFONT` so PowerPoint's kinsoku keeps it
+  nothing jammed on the footer, no tofu/missing glyphs, and **no orphaned punctuation** (a lone full-width
+  period or comma, or a single glyph, stranded on its own row — set `deckkit.EAFONT` so PowerPoint's kinsoku keeps it
   attached, and widen/reword if needed).
 - **No build/meta annotation visible** — scan for any text that describes *how the slide was made*
-  rather than its content: "（可点击编辑的原生图表）"/"(editable native chart)", "(AI-generated)", "(placeholder)",
-  "(draft/草稿)", "generated by…", TODO/FIXME. It must NOT be on a slide — delete it (it belongs in code
+  rather than its content, in any language: "(editable native chart)", "(AI-generated)", "(placeholder)",
+  "(draft)", "generated by…", TODO/FIXME. It must NOT be on a slide — delete it (it belongs in code
   comments or the hand-off). A leaked meta-label ships broken.
 - **Stacked groups read as separate** — for stacked labelled groups (stat label+value+caption, stacked
   cards), the gap *between* groups is clearly larger than the gaps *within* one (proximity); no caption
@@ -2416,7 +2416,7 @@ prints its `NEXT:`; a refusal says why and what to do instead.
    (`date | deck | preset/look | canvas value | signature motif`, pruned to the 10 most recent) —
    next deck's freshness rule needs a real record to vary against.
 2. **Promote a dial into `taste.md` ONLY on the recurrence gate (🔴 MUST):** the user's own words
-   mark it standing ("always", "一直", "in general", "for all my decks"), **or** the same
+   mark it standing ("always", "in general", "for all my decks", or the same in their language), **or** the same
    dimension+direction appears in the round records of **≥2 distinct decks**. One-off or
    purpose-driven corrections stay deck-scoped — a mis-promoted dial silently steers every future
    build. Every promoted row carries its verbatim quote + deck + date *(gate: invalid by schema
@@ -2437,7 +2437,7 @@ A checkable red-flag list; if a draft does any of these, stop and fix it before 
 - **Never skip the interview**, and **never assume** the topic/content, template, style,
   or — for a brand-new user with no footprint — a domain (ask the subject openly).
 - **Never present last year's data as current** on a deck dated this year — ground to today.
-- **Never leave a build/meta annotation on a slide** — "（可点击编辑的原生图表）"/"(editable native chart)",
+- **Never leave a build/meta annotation on a slide**, in any language — "(editable native chart)",
   "(AI-generated)", "(placeholder)", "(draft)", "generated by…", TODO/FIXME. Slide text is the
   audience's content, never a note about how it was made; that goes in code comments or the hand-off.
 - **Never let stacked groups blur together** — the gap between groups must beat the gap within a group.
