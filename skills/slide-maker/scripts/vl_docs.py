@@ -27,8 +27,8 @@ REQUIRED = {
     REF / "interview-protocol.md": {"count-all", "count-image", "count-drawn", "list-image-comma", "offer-paren"},
     REF / "codex-runtime.md": {"list-drawn"},
     REF / "file-inventory.md": {"count-all", "count-image", "count-drawn", "list-image-plain", "list-drawn-plain"},
-    REPO / "README.md": {"count-all", "vl-heading", "design-count", "vl-badge", "vl-gallery"},
-    REPO / "README_CN.md": {"count-all-zh", "vl-heading-zh", "design-count", "vl-badge-zh", "vl-gallery-zh"},
+    REPO / "README.md": {"vl-heading", "design-count", "vl-badge", "vl-gallery"},
+    REPO / "README_CN.md": {"vl-heading-zh", "design-count", "vl-badge-zh", "vl-gallery-zh"},
 }
 DOCS = list(REQUIRED)
 _MARK = re.compile(r"<!-- vl:([a-z\-]+) -->|<!-- /vl -->")

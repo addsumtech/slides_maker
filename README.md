@@ -19,9 +19,14 @@ slide-maker is an open-source skill for the AI assistant you already use. Give i
 
 ## News
 
-- **December 2026: the <!-- vl:count-all -->thirty<!-- /vl --> templates, reworked.** Each one now has a finished deck built on it: 30 decks, 424 slides. [Play them online or download the `.pptx`](https://slides.addsumtech.com/?lang=en#languages).
-- **December 2026: pick your design from real slides.** You compare four designs, each shown as finished slides in your own words: one or two drawn for your topic, a ready-made template, and always one classic structured deck.
-- Everything else is in the [changelog](CHANGELOG.md).
+**December 2026**
+
+- **[<!-- vl:design-count -->38<!-- /vl --> reusable PowerPoint designs](https://slides.addsumtech.com/?lang=en#languages)**. Play any deck online or download the `.pptx`. To reuse a design, copy its prompt and send it to your AI assistant along with your material.
+- **Preview slides before choosing a style.** Ask slide-maker to lay out a few sample slides with your content, then pick a style for the full deck.
+
+See the [changelog](CHANGELOG.md) for other updates.
+
+## Video demo
 
 https://github.com/user-attachments/assets/8b194041-f5d5-4cfe-8bec-c6b79d216999
 

@@ -19,9 +19,14 @@ slide-maker 是一个开源技能，装在你正在用的 AI 助手里。给它�
 
 ## 最新动态
 
-- **2026 年 12 月：<!-- vl:count-all-zh -->三十<!-- /vl -->套模板全部更新。** 每套都配了一份用它做的完整 PPT，一共 30 份、424 页，[可以在线播放，也可以下载 `.pptx`](https://slides.addsumtech.com/cn/#languages)。
-- **2026 年 12 月：看着真实页面选设计。** 动手之前，你会看到四种设计，每种都是用你的内容做好的几页：一到两种专门为你的主题画，一种用现成模板，还有一种始终是常规的结构化 PPT。
-- 其他更新见[更新日志](CHANGELOG.md)。
+**2026 年 12 月**
+
+- **[<!-- vl:design-count -->38<!-- /vl --> 套可复用的 PPT 设计](https://slides.addsumtech.com/cn/#languages)**。每套都有完整的 PPT，可以在线播放，也可以下载 `.pptx`。看中哪套，就复制提示词，和自己的材料一起发给 AI 助手。
+- **先看样张，再选风格。** 让 slide-maker 用你的内容试排几页，选好风格后再做完整的 PPT。
+
+其他更新见[更新日志](CHANGELOG.md)。
+
+## 视频演示
 
 https://github.com/user-attachments/assets/025e5e32-bfbb-4f68-960f-56849f3e44c5
 
