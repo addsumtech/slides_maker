@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://slides.addsumtech.com/cn/"><img src="docs/readme/banner-zh.webp" alt="slide-maker：把你的材料做成可以编辑的 PPT。背景是它做的三十套完整 PPT 的封面。" width="100%"></a>
+  <a href="https://slides.addsumtech.com/cn/"><img src="docs/readme/banner-zh.webp" alt="slide-maker 可以把你的材料做成可编辑的 PPT。背景展示了 30 份 PPT 的封面。" width="100%"></a>
 </p>
 
 <p align="center">
@@ -15,7 +15,7 @@
   <!-- vl:vl-badge-zh --><a href="https://slides.addsumtech.com/cn/#languages"><img alt="38 套可复用的 PPT 设计" src="https://img.shields.io/badge/PPT%20%E8%AE%BE%E8%AE%A1-38-c2410c"></a><!-- /vl -->
 </p>
 
-slide-maker 是一个开源技能，装在你正在用的 AI 助手里。给它论文、代码仓库、文档，或者只给一个主题，它会整理内容、设计页面，生成一份 `.pptx`，里面的文字、形状和图表都能在 PowerPoint 里继续改。
+slide-maker 是一款开源的 PPT 制作技能。装好后，把论文、文档或代码仓库发给你常用的 AI 助手，它就能帮你梳理内容、设计版式，生成一份 `.pptx` 文件。手头没有材料，也可以只给一个主题。生成的文字、形状和图表都能在 PowerPoint 里继续修改。
 
 ## 最新动态
 
@@ -30,44 +30,55 @@ slide-maker 是一个开源技能，装在你正在用的 AI 助手里。给它�
 
 https://github.com/user-attachments/assets/025e5e32-bfbb-4f68-960f-56849f3e44c5
 
-<p align="center"><sub>视频用我们开源的 <a href="https://github.com/addsumtech/topic-to-video"><strong>topic-to-video</strong></a> 制作，它能把任何主题或 PPT 做成讲解视频</sub></p>
+<p align="center"><sub>这段视频是我们用开源工具 <a href="https://github.com/addsumtech/topic-to-video"><strong>topic-to-video</strong></a> 制作的。给它一个主题或一份 PPT，就能生成带旁白的讲解视频。</sub></p>
 
 ## 快速开始
 
-在终端运行下面这行命令，再按提示选择 AI 助手和安装范围：
+在终端运行下面的命令，按提示选择 AI 助手和安装范围。
 
 ```bash
 npx skills add addsumtech/slides_maker
 ```
 
-然后直接向 AI 助手提需求：
+装好后，直接告诉 AI 助手你要做什么。如果用的是 Claude Code，也可以先输入 `/slide-maker`。
 
 ```text
-用 slide-maker，根据 paper.pdf 做一份中文组会汇报。
-观众是导师和同学，现场讲 12 分钟，约 15 页。
-图多字少，先给我看内容结构和设计方向。
+请用 slide-maker 读一下 paper.pdf，
+帮我做一份中文组会 PPT。
+我要讲给导师和同学听，时间是 12 分钟。
+做 15 页左右，多放图，少放文字。
+先给我看大纲和几页样张。
 ```
 
-观众、页数、风格这类影响方案的信息，它会来问你，短句回答就行；想让它代选，说“你定”。第一次使用会检查电脑环境，缺什么按提示装。
+如果你没说要讲多久、做多少页或用什么风格，助手会接着问。简单回答就行，也可以直接说「你来定」。首次使用时，助手会检查电脑上还缺哪些工具，并告诉你怎么安装。
 
 <details>
-<summary>更多提需求的方式</summary>
+<summary>更多用法和提示词示例</summary>
 
-从代码仓库开始：
+**用手头的材料做 PPT**
 
-```text
-用 slide-maker，按这个代码仓库做一份给新同事看的技术介绍。
-重点讲架构和主要流程。
-```
+除了论文，你还可以提供 Word 文档、Excel 表格、CSV 文件、图片、音频或视频。助手会整理内容，标明出处。如果只有一个主题，它会先上网查资料。
 
-有参考 PPT 时，说明要参考哪些部分：
+**给新同事介绍代码仓库**
 
 ```text
-参考 /path/ref.pptx 的字体、配色和版式。
-用 paper.pdf 的内容重新做一份中文汇报。
+请用 slide-maker 介绍这个代码仓库。
+PPT 是给新同事看的，
+重点讲清楚系统架构和主要流程。
 ```
 
-Claude Code 也可以输入 `/slide-maker`。
+**参考已有 PPT 的设计**
+
+```text
+沿用 /path/ref.pptx 的字体、配色和版式，
+把 paper.pdf 做成一份中文汇报。
+```
+
+如果有品牌手册或 Logo，也可以一起发给助手。它会提取字体和配色，等你确认后再保存，方便下次沿用或调整。
+
+**指定页面尺寸**
+
+告诉助手你要在什么地方展示。除了常用的 16:9、4:3，还支持 1:1、小红书 3:4 图文、9:16 竖版、A4 单页和学术海报。助手会按实际尺寸重新排版。
 
 </details>
 
@@ -79,7 +90,7 @@ Claude Code 也可以输入 `/slide-maker`。
 
 <!-- /vl -->
 
-点开图片，逐页预览整套 PPT。选好后，点「沿用设计」，再点「复制提示词」，把提示词和自己的材料一起发给 AI 助手。也可以下载 PPTX，直接在 PowerPoint 里改。
+点开图片就能逐页查看整份 PPT。想用同样的设计，点「沿用设计」→「复制提示词」，再把提示词和自己的材料一起发给 AI 助手。也可以直接下载 PPTX，在 PowerPoint 里修改。
 
 <!-- vl:vl-gallery-zh -->
 <table>
@@ -142,11 +153,12 @@ Claude Code 也可以输入 `/slide-maker`。
 <details>
 <summary>怎么用自己的材料做 PPT？</summary>
 
-在复制的提示词后面，补充听众、页数和要讲的重点。
+复制提示词后，再补上你要讲给谁听、做多少页、重点讲什么。
 
 ```text
-把方案文档做成 8 页评审 PPT，讲给工程团队听。
-重点讲系统结构、实施顺序和需要优先验证的风险。
+把这份方案做成 8 页 PPT，
+给工程团队开评审会用。
+讲清楚系统架构、实施步骤和要优先排查的风险。
 ```
 
 想试试编辑效果？下载[《Transformer 架构精读》](https://slides.addsumtech.com/templates/decks/zh/transformer-talk/template.pptx)，在 PowerPoint 里改一改第 4 页的表格和第 11 页的图表数据。
@@ -155,91 +167,88 @@ Claude Code 也可以输入 `/slide-maker`。
 
 ## 工作流程
 
-<p align="center"><img src="docs/readme/how-it-works-zh.webp" alt="用一份真实 PPT 展示的六个步骤。1，你的材料：论文、数据、代码仓库，或只有主题。2，一份大纲，由你确认。3，四种设计，都是真实页面，由你选一种。4，按选中的设计逐页做出来。5，程序检查成品，没参与制作的评审逐页看过，发现的问题退回第 4 步。6，你拿到 PPT 文件、PDF、网页预览和演讲备注。" width="880"></p>
+<p align="center"><img src="docs/readme/how-it-works-zh.webp" alt="以一份 PPT 为例，展示从材料到成品的六个步骤。先提供材料或主题，确认大纲，再从四组样张中选一种风格。助手按选定的风格逐页制作，检查并修改后，交付 PPT、演讲备注、PDF 和网页预览。" width="880"></p>
 
-- **检查的是做出来的文件，不是计划。** 脚本直接读成品 `.pptx` 和渲染后的页面，查溢出、重叠、字体和对比度，并把关键数字对回你的材料。正式汇报前，关键数据和结论是否符合你的原意，还请自己确认一遍。
-- **由没参与制作的评审来看。** 独立评审分别读内容和设计，改到通过为止。评审做到多细，由你选。
-- **修改靠说。** “第 7 页改成图表”“压到 10 页”“备注短一点”，它会用原来的脚本重新生成。
-- **记得你教过它的。** 你提过的要求按原话记在自己电脑上，反复出现的会提议存成长期偏好，你同意才写入。`memory.py recall` 可以查看，`memory.py forget` 可以删掉任意一行，个人身份信息一律不收。
+- **检查每一页。** slide-maker 会检查成品和预览图，找出文字溢出、图文重叠、字体不清晰或对比度不足的地方，并核对关键数字的出处。正式汇报前，建议你再确认一遍数据和结论。
+- **选择评审方式。** 看过预览后，你可以决定要检查得多细。如果助手支持多智能体协作，就由没参与制作的 AI 独立评审内容和设计，再把修改意见交给负责制作的 AI。
+- **直接说你想怎么改。** 比如「把第 7 页改成图表」「精简到 10 页」或「讲稿再短一点」。助手会修改原来的生成脚本，重新制作 PPT。
+- **记住你的偏好。** 助手会把你的要求和反馈记在本机，交付时告诉你保存了哪些设计偏好。你随时可以删除这些记录。要保存个人背景或增加长期规则，助手会先征得你的同意。
 
-技能本身免费，运行时使用你的 AI 订阅或 API 额度。页数、材料长度、生图和评审力度决定用量。
+slide-maker 免费开源。制作 PPT 会用到你的 AI 订阅或 API 额度，具体用量取决于材料长度、页数、是否生成图片，以及你选择的评审方式。
 
 <details>
-<summary>评审档位</summary>
+<summary>怎么选评审方式？</summary>
 
-| 评审档位 | 检查范围 |
+| 评审方式 | 检查范围 |
 | --- | --- |
-| `fast`（快速，默认） | 一轮内容与设计评审，抽查约五项关键信息。 |
-| `standard`（标准） | 内容、设计分别评审，最多两轮，抽查约十项关键信息。 |
-| `thorough`（深入） | 更全面的内容、设计与来源检查，最多三轮，核验全部关键信息，适合答辩、路演等重要场合。 |
-| `none`（跳过） | 看过预览后，由你明确选择跳过独立评审；同时跳过该环节对原始资料的复核。 |
+| `fast`（快速，默认） | 一名 AI 评审同时检查内容和设计，通常只评一轮，抽查约 5 条关键结论的出处。 |
+| `standard`（标准） | 两名 AI 评审分别检查内容和设计，最多两轮，抽查约 10 条关键结论的出处。 |
+| `thorough`（深入） | 多名 AI 评审分工检查，最多三轮。核对所有关键结论的出处，必要时交叉验证。适合答辩、路演等重要场合。 |
+| `none`（跳过） | 看过预览后，你可以明确要求跳过独立评审，同时跳过这一阶段对原始资料的复核。 |
 
-长篇 PPT 会按章节分工评审，并检查整体连贯性。让它“自己决定”时，默认至少运行 `fast`，不会自动跳过评审。
+较长的 PPT 会分章节评审，最后再检查全文是否连贯。如果你让助手代选，它至少会做一轮快速评审。
 
 </details>
 
 <details>
 <summary>技术原理</summary>
 
-| 技术 | 作用 |
-| --- | --- |
-| 多 agent 分工 | 内容策划读你的材料，提出 2–3 条相互竞争的故事线（`arc_divergence.py` 先确认它们真的不同再选）；美术指导写设计方案；构建阶段的执行者准备素材。宿主能派发子 agent 时各自独立上下文运行，否则在主线程内完成。 |
-| 原生可编辑 PPTX | DeckKit 生成真实的文本框、形状和图表，而不是截图；画风可以专门为你的主题设计，也可以用 30 套模板之一或你自己的模板。 |
-| 用真实页面选设计 | `option_pages.py` 把每个设计方向用你的内容做成真实的 `.pptx` 再渲染出来，你选中的那一份就是正式制作的起点。 |
-| 针对成品的闸门 | 确定性检查直接读 `.pptx` 和渲染后的页面：溢出、重叠、字体、对比度、规划的主视觉页和明暗节奏是否真的落地，以及每个数字能否追溯到你的原始材料。 |
-| 演员–评审循环 | 独立评审分别审内容和设计，改到评审通过为止；而「通过」必须指明它依据的那份评审记录。 |
-| 盲读回看 | 另一个读者只拿到渲染图和固定问题清单；它读出来的意思和方案不一致，就记为问题。 |
-| 记忆 | `memory.py recall --step design` 返回你的画像、长期偏好、禁区和你教过的规则，任何 agent 都能照做；一直被跳过的规则会拿回来问你。数据存在你的用户目录下。老用户第一次使用时会被问一次，能否从过往 deck 留下的记录初始化记忆；新用户从零开始。 |
-| 任意 agent 运行时 | Claude Code、Codex 和其他 agent 运行同一套脚本；Codex 额外多一道交付闸门。 |
+- **分工协作。** 内容策划根据材料提出两三种讲法，`arc_divergence.py` 会检查这些思路是否有实质差别。选定思路后，设计师确定视觉风格，制作助手准备素材。不支持多智能体协作时，由同一个助手分步完成。
+- **样张预览。** `option_pages.py` 用同一份内容试排出几种风格，分别生成 `.pptx` 文件和预览图。你选好风格后，助手就从这几页开始制作整份 PPT。
+- **页面制作。** 助手可以针对你的主题单独设计，也可以沿用内置模板或你提供的模板。DeckKit 生成的文本框、形状和图表都能在 PowerPoint 里继续编辑。
+- **成品检查。** 程序会读取 `.pptx` 和预览图，检查重点页是否突出、深浅背景的搭配是否符合设计方案，还会回到原始材料中核对关键数字。
+- **独立评审与修改。** 负责制作的 AI 根据评审意见修改 PPT。每次评审通过都要有相应的记录。如果达到评审次数上限后仍有重要问题，助手会逐项说明。
+- **从观众的角度检查。** 让没看过大纲的 AI 只看幻灯片，回答「这页主要讲什么」「哪里看不清」等问题。程序再对照原定要点，标出可能引起误解的地方。
+- **交付前核对。** Claude Code、Codex 等都能运行同一套脚本。Codex 还会在交付前确认检查记录与最终的 PPT 一致。
+
+**管理偏好。** 用 `memory.py recall --step design` 查看设计偏好、要避开的做法和你定下的规则。用 `memory.py forget` 可以删除指定记录。如果一条规则连续几次没用上，助手会问你是否还要保留。
+
+偏好记录放在你的用户目录下。助手会拒绝保存含有邮箱、电话号码、证件号等个人信息的记录。以前用过 slide-maker 的用户首次启用记忆功能时，可以选择是否从过往的制作记录中整理偏好。这个过程不会打开旧 PPT。
 
 </details>
 
-## 你会拿到什么
+## PPT 做好后
 
-| 项目 | 说明 |
-| --- | --- |
-| **可编辑的 PPTX** | 文本框、原生形状和原生图表，数值可以直接改。照片、插画和裁切的论文图仍是图片。 |
-| **公式** | 优先用可编辑的数学文本；分式、矩阵等二维排版可能使用渲染图。 |
-| **讲稿与动效** | 演讲型 PPT 附逐页备注，点击渐显按需要添加。 |
-| **预览与脚本** | PDF、浏览器预览和生成脚本，放在下载目录下以 PPT 名称命名的文件夹里。 |
-| **你的品牌** | 从品牌手册、Logo 或旧 PPT 中提取字体和配色，和你确认后保存复用。当前要求优先。 |
-| **版本管理** | 比较不同版本，恢复整份 PPT 或指定页面。 |
-| **各种尺寸** | 16:9、4:3、1:1、小红书 3:4 图文、9:16 竖版、A4 单页和学术海报，按画布重新排版。 |
-| **各种材料** | 论文、代码仓库、Word、Excel、CSV、图片和音视频，并整理出处。只有主题时，先联网调研。 |
+`.pptx` 文件和生成脚本默认保存在电脑的「下载」目录下，文件夹与 PPT 同名。
+
+- **在 PowerPoint 里修改。** 文字、形状和图表数据都能直接改。照片、插画和论文截图仍是图片。公式会尽量保留为可编辑的文本，分式、矩阵等复杂公式有时会转成图片。
+- **演讲时看备注。** 如果是上台用的 PPT，助手会把每页的讲稿写在「备注」栏里。需要分步讲解时，还可以设置成每点击一次就显示一部分内容。
+- **分享给别人。** 确认定稿后，助手会生成 PDF 和网页预览，也可以按你的要求提前生成。只想让对方看内容，发 PDF 就行。分享网页预览时，把 `viewer.html` 和 `render/` 文件夹一起打包，对方解压后打开 `viewer.html` 就能看。
+- **恢复旧版本。** 你可以让助手对比两个版本，恢复整份 PPT，或只改回其中几页。比如「把第 5 页换回上一版，其他页别动」。
 
 ## 安装与环境
 
-大多数人用[快速开始](#快速开始)里的那行命令就够了。想在所有项目里都能用，安装时选择全局。如果提示找不到 `npx`，或 Node.js 版本过旧，请先安装 [Node.js](https://nodejs.org/en/download) 22.20 或更高版本，重新打开终端后再运行。
+通常按[快速开始](#快速开始)里的方法安装就够了。想在所有项目里使用 slide-maker，安装时选择「全局」。如果终端提示找不到 `npx`，或 Node.js 版本过旧，请安装 [Node.js](https://nodejs.org/en/download) 22.20 或更高版本，重新打开终端后再试。
 
 <details>
-<summary>安装命令的选项</summary>
+<summary>常用安装选项</summary>
 
-- `-g`：全局安装，可在不同项目中使用。
-- `-a claude-code` 或 `-a codex`：直接指定 AI 助手，跳过工具选择。
-- `-y`：跳过安装确认。
+- 加上 `-g` 即可全局安装。
+- 用 `-a claude-code` 或 `-a codex` 指定 AI 助手，安装时就不用再选一次。
+- 加上 `-y` 可以跳过安装确认。
 
 完整选项见 [npx skills 安装说明](https://github.com/vercel-labs/skills)。
 
 </details>
 
 <details>
-<summary>Claude Code 插件和技能市场入口</summary>
+<summary>通过 Claude Code 插件或技能市场安装</summary>
 
-Claude Code 支持插件安装，在 Claude Code 中输入：
+如果想以插件的方式安装，请在 Claude Code 中依次输入以下两条命令。
 
 ```text
 /plugin marketplace add addsumtech/slides_maker
 /plugin install slide-maker@slides-maker
 ```
 
-也可从[腾讯 SkillHub](https://skillhub.cloud.tencent.com/skills/slides-maker)或 [ClawHub](https://clawhub.ai/dong845/skills/slide-maker) 获取。OpenClaw 用户可按 ClawHub 页面的说明安装。
+你也可以从[腾讯 SkillHub](https://skillhub.cloud.tencent.com/skills/slides-maker) 或 [ClawHub](https://clawhub.ai/dong845/skills/slide-maker) 安装。如果你用的是 OpenClaw，请按 ClawHub 页面上的说明操作。
 
 </details>
 
 <details>
 <summary>从源码手动安装</summary>
 
-电脑需已安装 Git 和 Python，在终端中依次运行：
+先确认电脑上装有 Git 和 Python，再在终端中依次运行以下命令。
 
 ```bash
 git clone --depth 1 https://github.com/addsumtech/slides_maker.git
@@ -248,16 +257,16 @@ python3 -m pip install -r skills/slide-maker/requirements.txt
 python3 skills/slide-maker/scripts/install_skill.py --target all
 ```
 
-`all` 会把技能装进本机已有的 AI 助手技能目录；没有可识别目录时，使用通用的 `~/.agents/skills/`。需要指定目录时，把 `all` 换成 `agents`、`codex` 或 `claude`。
+`--target all` 会自动查找本机各个 AI 助手的技能目录，分别安装 slide-maker。找不到时，默认安装到 `~/.agents/skills/`。只想装到某个目录时，把 `all` 换成 `agents`、`codex` 或 `claude`。
 
 </details>
 
 <details>
-<summary>电脑上需要有什么</summary>
+<summary>需要安装哪些软件？</summary>
 
-首次制作 PPT 时会检查这些，并尝试自动安装缺少的 Python 依赖包；系统工具如有缺失，会给出安装命令。
+第一次制作 PPT 时，slide-maker 会检查运行环境，尝试自动安装缺少的 Python 包。如果还缺系统工具，它会给出相应的安装命令。
 
-需要 **Python 3.9+**、用于生成页面预览的 **LibreOffice**，以及用于处理 SVG 图标的 librsvg、cairosvg 或 Chrome 系浏览器。
+请准备好 **Python 3.9 或更高版本** 和 **LibreOffice**。LibreOffice 用来生成页面预览。处理 SVG 图标还需要 librsvg、CairoSVG 或 Chrome 系浏览器，任选其一即可。
 
 | 系统 | LibreOffice | SVG 图标处理工具 |
 | --- | --- | --- |
@@ -265,22 +274,22 @@ python3 skills/slide-maker/scripts/install_skill.py --target all
 | Linux（Ubuntu / Debian） | `sudo apt install libreoffice` | `sudo apt install librsvg2-bin` |
 | Windows | `winget install TheDocumentFoundation.LibreOffice` | 安装 Chrome 或 Edge |
 
-Windows 的测试覆盖较少。若终端只有 `python` 命令，可将示例中的 `python3` 换成 `python`。
+目前在 Windows 上的测试还不够全面。如果终端只认 `python` 命令，可以把示例中的 `python3` 换成 `python`。
 
 </details>
 
 <details>
-<summary>更新与生图</summary>
+<summary>版本更新和图片生成</summary>
 
-有新版本时，slide-maker 会先询问是否更新；已是最新或离线时不打扰。远端版本信息缓存 24 小时，本地改动会每次重新检查。需要关闭版本提醒时，设置 `export SLIDE_MAKER_NO_VERSION_CHECK=1`。
+发现新版本时，slide-maker 会问你是否更新。已经是最新版或电脑未联网时，不会弹出提醒。线上版本信息会缓存 24 小时，本地改动则每次都会检查。要关闭版本提醒，可以在终端运行 `export SLIDE_MAKER_NO_VERSION_CHECK=1`。
 
-需要生成封面或插画时，在对话中说明即可。它会用当前 AI 助手自带的图片生成工具，或你配置的 OpenAI API key。生图是可选项，不影响原生文字、形状和图表的生成。
+需要封面或插画时，直接告诉助手。它可以调用自带的图片生成工具，也可以使用你配置的 OpenAI API 密钥。即使没有图片生成工具，仍能正常制作可编辑的文字、形状和图表。
 
 </details>
 
 ## 遇到问题
 
-生成或渲染报错时，让助手运行技能里的 `scripts/check_env.py`，它会列出缺什么、怎么修。全局安装也可以自己运行：
+如果生成 PPT 或预览时报错，可以让 AI 助手运行 `scripts/check_env.py`，查看缺少哪些工具、怎么安装。全局安装的用户也可以根据安装位置，选择下面对应的一条命令自行检查。
 
 ```bash
 python3 ~/.agents/skills/slide-maker/scripts/check_env.py   # 通用目录
@@ -288,11 +297,11 @@ python3 ~/.codex/skills/slide-maker/scripts/check_env.py    # Codex
 python3 ~/.claude/skills/slide-maker/scripts/check_env.py   # Claude Code
 ```
 
-生成失败、字体显示异常、预览报错和图片来源等问题，可查阅[故障排查与常见问题](skills/slide-maker/references/troubleshooting-faq.md)。仍无法解决时，请在 [Issues](https://github.com/addsumtech/slides_maker/issues) 中附上报错输出。
+遇到制作失败、字体显示异常、预览报错或图片来源不清等问题，可以先看[故障排查与常见问题](skills/slide-maker/references/troubleshooting-faq.md)。如果仍然无法解决，请到 [Issues](https://github.com/addsumtech/slides_maker/issues) 反馈，并附上报错信息。
 
 ## 安全与开源协议
 
-安全问题的报告方式见 [SECURITY.md](SECURITY.md)。本项目采用 [MIT 协议](LICENSE)，免费开源，由[增和科技 Addsum](https://addsumtech.com/cn/) 出品。
+如需报告安全问题，请按 [SECURITY.md](SECURITY.md) 中的说明操作。slide-maker 采用 [MIT 协议](LICENSE)，免费开源，由[增和科技 Addsum](https://addsumtech.com/cn/) 开发。
 
 ## 商业赞助
 
