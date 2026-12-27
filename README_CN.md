@@ -12,7 +12,7 @@
   <img alt="Codex" src="https://img.shields.io/badge/Codex-supported-111827">
   <a href="https://skillhub.cloud.tencent.com/skills/slides-maker"><img alt="腾讯 SkillHub" src="https://img.shields.io/badge/%E8%85%BE%E8%AE%AF_SkillHub-%E7%AB%8B%E5%8D%B3%E8%8E%B7%E5%8F%96-2f6feb"></a>
   <a href="https://clawhub.ai/dong845/skills/slide-maker"><img alt="ClawHub" src="docs/badges/clawhub_cn.svg"></a>
-  <!-- vl:vl-badge-zh --><a href="https://slides.addsumtech.com/cn/#languages"><img alt="模板库: 30" src="https://img.shields.io/badge/%E6%A8%A1%E6%9D%BF%E5%BA%93-30-c2410c"></a><!-- /vl -->
+  <!-- vl:vl-badge-zh --><a href="https://slides.addsumtech.com/cn/#languages"><img alt="38 套可复用的 PPT 设计" src="https://img.shields.io/badge/PPT%20%E8%AE%BE%E8%AE%A1-38-c2410c"></a><!-- /vl -->
 </p>
 
 slide-maker 是一个开源技能，装在你正在用的 AI 助手里。给它论文、代码仓库、文档，或者只给一个主题，它会整理内容、设计页面，生成一份 `.pptx`，里面的文字、形状和图表都能在 PowerPoint 里继续改。
@@ -66,140 +66,87 @@ Claude Code 也可以输入 `/slide-maker`。
 
 </details>
 
-## 模板库
+<a name="ppt-示例与模板"></a>
 
-内置<!-- vl:count-all-zh -->三十<!-- /vl -->套模板，每套有两种配色和七类页面：封面、章节、图文、要点、引语、数据、结尾。下面是其中九套，每套都用一份做好的 PPT 来展示，点图片就能播放。
+<!-- vl:vl-heading-zh -->
+
+## 38 套可复用的 PPT 设计
+
+<!-- /vl -->
+
+点开图片，逐页预览整套 PPT。选好后，点「沿用设计」，再点「复制提示词」，把提示词和自己的材料一起发给 AI 助手。也可以下载 PPTX，直接在 PowerPoint 里改。
 
 <!-- vl:vl-gallery-zh -->
 <table>
   <tr>
-    <td align="center" width="33%">
+    <td align="center" width="33%" valign="top">
       <a href="https://slides.addsumtech.com/deck.html?deck=comic&amp;lang=zh"><img src="docs/readme/decks/comic.webp" alt="用漫画分镜模板做的一整套 PPT，其中四页"></a><br/>
       <sub><strong>漫画分镜</strong><br/>复盘会的开场故事<br/>
-      <a href="https://slides.addsumtech.com/deck.html?deck=comic&amp;lang=zh">播放这套</a> · <a href="https://slides.addsumtech.com/cn/#vl-comic">看模板页面</a></sub>
+      <a href="https://slides.addsumtech.com/deck.html?deck=comic&amp;lang=zh#look">沿用设计</a> · <a href="https://slides.addsumtech.com/showcase/comic/comic.pptx">下载 PPTX</a></sub>
     </td>
-    <td align="center" width="33%">
+    <td align="center" width="33%" valign="top">
       <a href="https://slides.addsumtech.com/deck.html?deck=stainedglass&amp;lang=zh"><img src="docs/readme/decks/stainedglass.webp" alt="用彩绘玻璃模板做的一整套 PPT，其中四页"></a><br/>
       <sub><strong>彩绘玻璃</strong><br/>一场晚间讲座<br/>
-      <a href="https://slides.addsumtech.com/deck.html?deck=stainedglass&amp;lang=zh">播放这套</a> · <a href="https://slides.addsumtech.com/cn/#vl-stainedglass">看模板页面</a></sub>
+      <a href="https://slides.addsumtech.com/deck.html?deck=stainedglass&amp;lang=zh#look">沿用设计</a> · <a href="https://slides.addsumtech.com/showcase/stainedglass/stainedglass.pptx">下载 PPTX</a></sub>
     </td>
-    <td align="center" width="33%">
+    <td align="center" width="33%" valign="top">
       <a href="https://slides.addsumtech.com/deck.html?deck=recipe&amp;lang=zh"><img src="docs/readme/decks/recipe.webp" alt="用食谱卡模板做的一整套 PPT，其中四页"></a><br/>
       <sub><strong>食谱卡</strong><br/>一堂烹饪课<br/>
-      <a href="https://slides.addsumtech.com/deck.html?deck=recipe&amp;lang=zh">播放这套</a> · <a href="https://slides.addsumtech.com/cn/#vl-recipe">看模板页面</a></sub>
+      <a href="https://slides.addsumtech.com/deck.html?deck=recipe&amp;lang=zh#look">沿用设计</a> · <a href="https://slides.addsumtech.com/showcase/recipe/recipe.pptx">下载 PPTX</a></sub>
     </td>
   </tr>
   <tr>
-    <td align="center" width="33%">
+    <td align="center" width="33%" valign="top">
       <a href="https://slides.addsumtech.com/deck.html?deck=ink&amp;lang=zh"><img src="docs/readme/decks/ink.webp" alt="用水墨模板做的一整套 PPT，其中四页"></a><br/>
       <sub><strong>水墨</strong><br/>博物馆公开讲座<br/>
-      <a href="https://slides.addsumtech.com/deck.html?deck=ink&amp;lang=zh">播放这套</a> · <a href="https://slides.addsumtech.com/cn/#vl-ink">看模板页面</a></sub>
+      <a href="https://slides.addsumtech.com/deck.html?deck=ink&amp;lang=zh#look">沿用设计</a> · <a href="https://slides.addsumtech.com/showcase/ink/ink.pptx">下载 PPTX</a></sub>
     </td>
-    <td align="center" width="33%">
+    <td align="center" width="33%" valign="top">
       <a href="https://slides.addsumtech.com/deck.html?deck=wayfinding&amp;lang=zh"><img src="docs/readme/decks/wayfinding.webp" alt="用导视线路模板做的一整套 PPT，其中四页"></a><br/>
       <sub><strong>导视线路</strong><br/>一场设计分享<br/>
-      <a href="https://slides.addsumtech.com/deck.html?deck=wayfinding&amp;lang=zh">播放这套</a> · <a href="https://slides.addsumtech.com/cn/#vl-wayfinding">看模板页面</a></sub>
+      <a href="https://slides.addsumtech.com/deck.html?deck=wayfinding&amp;lang=zh#look">沿用设计</a> · <a href="https://slides.addsumtech.com/showcase/wayfinding/wayfinding.pptx">下载 PPTX</a></sub>
     </td>
-    <td align="center" width="33%">
+    <td align="center" width="33%" valign="top">
       <a href="https://slides.addsumtech.com/deck.html?deck=poster&amp;lang=zh"><img src="docs/readme/decks/poster.webp" alt="用海报大字模板做的一整套 PPT，其中四页"></a><br/>
       <sub><strong>海报大字</strong><br/>议会上的八分钟发言<br/>
-      <a href="https://slides.addsumtech.com/deck.html?deck=poster&amp;lang=zh">播放这套</a> · <a href="https://slides.addsumtech.com/cn/#vl-poster">看模板页面</a></sub>
+      <a href="https://slides.addsumtech.com/deck.html?deck=poster&amp;lang=zh#look">沿用设计</a> · <a href="https://slides.addsumtech.com/showcase/poster/poster.pptx">下载 PPTX</a></sub>
     </td>
   </tr>
   <tr>
-    <td align="center" width="33%">
+    <td align="center" width="33%" valign="top">
       <a href="https://slides.addsumtech.com/deck.html?deck=drafting&amp;lang=zh"><img src="docs/readme/decks/drafting.webp" alt="用蓝图技术线稿模板做的一整套 PPT，其中四页"></a><br/>
       <sub><strong>蓝图技术线稿</strong><br/>工程方案评审<br/>
-      <a href="https://slides.addsumtech.com/deck.html?deck=drafting&amp;lang=zh">播放这套</a> · <a href="https://slides.addsumtech.com/cn/#vl-drafting">看模板页面</a></sub>
+      <a href="https://slides.addsumtech.com/deck.html?deck=drafting&amp;lang=zh#look">沿用设计</a> · <a href="https://slides.addsumtech.com/showcase/drafting/drafting.pptx">下载 PPTX</a></sub>
     </td>
-    <td align="center" width="33%">
+    <td align="center" width="33%" valign="top">
       <a href="https://slides.addsumtech.com/deck.html?deck=bricks&amp;lang=zh"><img src="docs/readme/decks/bricks.webp" alt="用积木模板做的一整套 PPT，其中四页"></a><br/>
       <sub><strong>积木</strong><br/>一堂数学社团课<br/>
-      <a href="https://slides.addsumtech.com/deck.html?deck=bricks&amp;lang=zh">播放这套</a> · <a href="https://slides.addsumtech.com/cn/#vl-bricks">看模板页面</a></sub>
+      <a href="https://slides.addsumtech.com/deck.html?deck=bricks&amp;lang=zh#look">沿用设计</a> · <a href="https://slides.addsumtech.com/showcase/bricks/bricks.pptx">下载 PPTX</a></sub>
     </td>
-    <td align="center" width="33%">
+    <td align="center" width="33%" valign="top">
       <a href="https://slides.addsumtech.com/deck.html?deck=broadsheet&amp;lang=zh"><img src="docs/readme/decks/broadsheet.webp" alt="用报纸头版模板做的一整套 PPT，其中四页"></a><br/>
       <sub><strong>报纸头版</strong><br/>面向公众的年度汇报<br/>
-      <a href="https://slides.addsumtech.com/deck.html?deck=broadsheet&amp;lang=zh">播放这套</a> · <a href="https://slides.addsumtech.com/cn/#vl-broadsheet">看模板页面</a></sub>
+      <a href="https://slides.addsumtech.com/deck.html?deck=broadsheet&amp;lang=zh#look">沿用设计</a> · <a href="https://slides.addsumtech.com/showcase/broadsheet/broadsheet.pptx">下载 PPTX</a></sub>
     </td>
   </tr>
 </table>
 <!-- /vl -->
 
-<p align="center"><a href="https://slides.addsumtech.com/cn/#languages"><strong>查看全部<!-- vl:count-all-zh -->三十<!-- /vl -->套模板和对应的 PPT</strong></a></p>
+<p align="center"><a href="https://slides.addsumtech.com/cn/#languages"><strong>查看全部 <!-- vl:design-count -->38<!-- /vl --> 套设计</strong></a></p>
 
-### 模板怎么用
+<details>
+<summary>怎么用自己的材料做 PPT？</summary>
 
-在[在线模板库](https://slides.addsumtech.com/cn/#languages)选好画风，复制提示词，连同材料、观众和页数一起发给 AI 助手：
+在复制的提示词后面，补充听众、页数和要讲的重点。
 
 ```text
-用 slide-maker，选择标本图鉴（herbarium）模板的浅色配色。
-根据 notes.md，做一份给初中生讲解的 8 页生物课件。
+把方案文档做成 8 页评审 PPT，讲给工程团队听。
+重点讲系统结构、实施顺序和需要优先验证的风险。
 ```
 
-不确定选哪套，可以让它按主题推荐。学校或公司自己的 PPTX 也可以当模板用。
+想试试编辑效果？下载[《Transformer 架构精读》](https://slides.addsumtech.com/templates/decks/zh/transformer-talk/template.pptx)，在 PowerPoint 里改一改第 4 页的表格和第 11 页的图表数据。
 
-有<!-- vl:count-image-zh -->四<!-- /vl -->套模板是用来排图片的：杂志、柔和、拼贴用你的照片，绘本用一组插画。其余<!-- vl:count-drawn-zh -->二十六<!-- /vl -->套用可编辑的原生形状画成，不需要配图。
-
-## 完整示例
-
-这一组画风克制，页面信息更满：图表旁边配表格，还有示意图、公式、来源和备用页，内容紧凑，依然好读。九份都用真实材料做成，中英各一套。想沿用某一份的设计，把它的 `.pptx` 交给 slide-maker 当参考就行。
-
-<table>
-  <tr>
-    <td align="center" width="33%">
-      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/quarterly-review"><img src="docs/readme/examples/zh/quarterly-review.webp" alt="季度经营复盘示例的几页"></a><br/>
-      <sub><strong>季度经营复盘</strong><br/>十二项指标一屏看完，利润率去了哪里也讲清楚<br/>
-      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/quarterly-review">在线翻页</a> · <a href="https://slides.addsumtech.com/templates/decks/zh/quarterly-review/template.pptx">下载 .pptx</a></sub>
-    </td>
-    <td align="center" width="33%">
-      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/ev-market-report"><img src="docs/readme/examples/zh/ev-market-report.webp" alt="行业报告示例的几页"></a><br/>
-      <sub><strong>行业报告</strong><br/>世界地图、排名和国家表格，一套报纸版式<br/>
-      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/ev-market-report">在线翻页</a> · <a href="https://slides.addsumtech.com/templates/decks/zh/ev-market-report/template.pptx">下载 .pptx</a></sub>
-    </td>
-    <td align="center" width="33%">
-      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/thesis-defense"><img src="docs/readme/examples/zh/thesis-defense.webp" alt="毕业答辩示例的几页"></a><br/>
-      <sub><strong>毕业答辩</strong><br/>电路图、推导过程，还有应对提问的备用页<br/>
-      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/thesis-defense">在线翻页</a> · <a href="https://slides.addsumtech.com/templates/decks/zh/thesis-defense/template.pptx">下载 .pptx</a></sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="33%">
-      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/transformer-talk"><img src="docs/readme/examples/zh/transformer-talk.webp" alt="论文精读示例的几页"></a><br/>
-      <sub><strong>论文精读</strong><br/>一篇论文的结构图、公式和训练成本<br/>
-      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/transformer-talk">在线翻页</a> · <a href="https://slides.addsumtech.com/templates/decks/zh/transformer-talk/template.pptx">下载 .pptx</a></sub>
-    </td>
-    <td align="center" width="33%">
-      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/startup-pitch"><img src="docs/readme/examples/zh/startup-pitch.webp" alt="融资路演示例的几页"></a><br/>
-      <sub><strong>融资路演</strong><br/>每个数字都标明出处，没有出处的也直说<br/>
-      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/startup-pitch">在线翻页</a> · <a href="https://slides.addsumtech.com/templates/decks/zh/startup-pitch/template.pptx">下载 .pptx</a></sub>
-    </td>
-    <td align="center" width="33%">
-      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/product-launch"><img src="docs/readme/examples/zh/product-launch.webp" alt="新品发布示例的几页"></a><br/>
-      <sub><strong>新品发布</strong><br/>芯片框图、前后对比跑分、价格和时间<br/>
-      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/product-launch">在线翻页</a> · <a href="https://slides.addsumtech.com/templates/decks/zh/product-launch/template.pptx">下载 .pptx</a></sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="33%">
-      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/corporate-training"><img src="docs/readme/examples/zh/corporate-training.webp" alt="企业内训示例的几页"></a><br/>
-      <sub><strong>企业内训</strong><br/>方法、改写示范、常见误区和限时练习<br/>
-      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/corporate-training">在线翻页</a> · <a href="https://slides.addsumtech.com/templates/decks/zh/corporate-training/template.pptx">下载 .pptx</a></sub>
-    </td>
-    <td align="center" width="33%">
-      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/biology-lesson"><img src="docs/readme/examples/zh/biology-lesson.webp" alt="课堂课件示例的几页"></a><br/>
-      <sub><strong>课堂课件</strong><br/>一整堂粉笔课，每一步实验都写明为什么<br/>
-      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/biology-lesson">在线翻页</a> · <a href="https://slides.addsumtech.com/templates/decks/zh/biology-lesson/template.pptx">下载 .pptx</a></sub>
-    </td>
-    <td align="center" width="33%">
-      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/pour-over-coffee"><img src="docs/readme/examples/zh/pour-over-coffee.webp" alt="小红书图文，3:4 竖版示例的几页"></a><br/>
-      <sub><strong>小红书图文，3:4 竖版</strong><br/>十张竖版卡片，讲清四个数字<br/>
-      <a href="https://slides.addsumtech.com/viewer.html?deck=zh/pour-over-coffee">在线翻页</a> · <a href="https://slides.addsumtech.com/templates/decks/zh/pour-over-coffee/template.pptx">下载 .pptx</a></sub>
-    </td>
-  </tr>
-</table>
-
-<p align="center"><sub>英文版见 <a href="README.md#example-decks">English README</a>，网站上还有<a href="https://slides.addsumtech.com/cn/#examples">更多示例</a>。</sub></p>
+</details>
 
 ## 工作流程
 

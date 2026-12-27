@@ -12,7 +12,7 @@
   <img alt="Codex" src="https://img.shields.io/badge/Codex-supported-111827">
   <a href="https://skillhub.cloud.tencent.com/skills/slides-maker"><img alt="Tencent SkillHub" src="https://img.shields.io/badge/Tencent_SkillHub-get_it-2f6feb"></a>
   <a href="https://clawhub.ai/dong845/skills/slide-maker"><img alt="ClawHub" src="docs/badges/clawhub.svg"></a>
-  <!-- vl:vl-badge --><a href="https://slides.addsumtech.com/?lang=en#languages"><img alt="Templates: 30" src="https://img.shields.io/badge/templates-30-c2410c"></a><!-- /vl -->
+  <!-- vl:vl-badge --><a href="https://slides.addsumtech.com/?lang=en#languages"><img alt="38 reusable PowerPoint designs" src="https://img.shields.io/badge/PPT%20designs-38-c2410c"></a><!-- /vl -->
 </p>
 
 slide-maker is an open-source skill for the AI assistant you already use. Give it a paper, a repository, a document or only a topic. It plans the content, designs the slides and builds a `.pptx` whose text, shapes and charts you can edit in PowerPoint.
@@ -66,140 +66,87 @@ Claude Code also accepts `/slide-maker`.
 
 </details>
 
-## Template library
+<a name="example-decks-and-templates"></a>
 
-The skill includes <!-- vl:count-all -->thirty<!-- /vl --> templates, each with two palettes and seven page types: cover, section, image with text, points, quote, data and closing. Here are nine of them, each shown by a finished deck. Click a picture to play the deck.
+<!-- vl:vl-heading -->
+
+## 38 reusable PowerPoint designs
+
+<!-- /vl -->
+
+Click an image to preview the full deck. Choose “Use this design” and then “Copy prompt”. Send the prompt to your AI assistant along with your own material. You can also download the PPTX and edit it in PowerPoint.
 
 <!-- vl:vl-gallery -->
 <table>
   <tr>
-    <td align="center" width="33%">
+    <td align="center" width="33%" valign="top">
       <a href="https://slides.addsumtech.com/deck.html?deck=comic&amp;lang=en"><img src="docs/readme/decks/comic.webp" alt="Four pages of a finished deck in the Comic panels template"></a><br/>
       <sub><strong>Comic panels</strong><br/>A true story to open a post-mortem<br/>
-      <a href="https://slides.addsumtech.com/deck.html?deck=comic&amp;lang=en">Play the deck</a> · <a href="https://slides.addsumtech.com/?lang=en#vl-comic">See the template</a></sub>
+      <a href="https://slides.addsumtech.com/deck.html?deck=comic&amp;lang=en#look">Use this design</a> · <a href="https://slides.addsumtech.com/showcase/comic/comic.pptx">Download PPTX</a></sub>
     </td>
-    <td align="center" width="33%">
+    <td align="center" width="33%" valign="top">
       <a href="https://slides.addsumtech.com/deck.html?deck=stainedglass&amp;lang=en"><img src="docs/readme/decks/stainedglass.webp" alt="Four pages of a finished deck in the Stained glass template"></a><br/>
       <sub><strong>Stained glass</strong><br/>An evening lecture<br/>
-      <a href="https://slides.addsumtech.com/deck.html?deck=stainedglass&amp;lang=en">Play the deck</a> · <a href="https://slides.addsumtech.com/?lang=en#vl-stainedglass">See the template</a></sub>
+      <a href="https://slides.addsumtech.com/deck.html?deck=stainedglass&amp;lang=en#look">Use this design</a> · <a href="https://slides.addsumtech.com/showcase/stainedglass/stainedglass.pptx">Download PPTX</a></sub>
     </td>
-    <td align="center" width="33%">
+    <td align="center" width="33%" valign="top">
       <a href="https://slides.addsumtech.com/deck.html?deck=recipe&amp;lang=en"><img src="docs/readme/decks/recipe.webp" alt="Four pages of a finished deck in the Recipe card template"></a><br/>
       <sub><strong>Recipe card</strong><br/>A cooking class<br/>
-      <a href="https://slides.addsumtech.com/deck.html?deck=recipe&amp;lang=en">Play the deck</a> · <a href="https://slides.addsumtech.com/?lang=en#vl-recipe">See the template</a></sub>
+      <a href="https://slides.addsumtech.com/deck.html?deck=recipe&amp;lang=en#look">Use this design</a> · <a href="https://slides.addsumtech.com/showcase/recipe/recipe.pptx">Download PPTX</a></sub>
     </td>
   </tr>
   <tr>
-    <td align="center" width="33%">
+    <td align="center" width="33%" valign="top">
       <a href="https://slides.addsumtech.com/deck.html?deck=ink&amp;lang=en"><img src="docs/readme/decks/ink.webp" alt="Four pages of a finished deck in the Ink wash template"></a><br/>
       <sub><strong>Ink wash</strong><br/>A museum talk, in Chinese<br/>
-      <a href="https://slides.addsumtech.com/deck.html?deck=ink&amp;lang=en">Play the deck</a> · <a href="https://slides.addsumtech.com/?lang=en#vl-ink">See the template</a></sub>
+      <a href="https://slides.addsumtech.com/deck.html?deck=ink&amp;lang=en#look">Use this design</a> · <a href="https://slides.addsumtech.com/showcase/ink/ink.pptx">Download PPTX</a></sub>
     </td>
-    <td align="center" width="33%">
+    <td align="center" width="33%" valign="top">
       <a href="https://slides.addsumtech.com/deck.html?deck=wayfinding&amp;lang=en"><img src="docs/readme/decks/wayfinding.webp" alt="Four pages of a finished deck in the Wayfinding template"></a><br/>
       <sub><strong>Wayfinding</strong><br/>A design talk<br/>
-      <a href="https://slides.addsumtech.com/deck.html?deck=wayfinding&amp;lang=en">Play the deck</a> · <a href="https://slides.addsumtech.com/?lang=en#vl-wayfinding">See the template</a></sub>
+      <a href="https://slides.addsumtech.com/deck.html?deck=wayfinding&amp;lang=en#look">Use this design</a> · <a href="https://slides.addsumtech.com/showcase/wayfinding/wayfinding.pptx">Download PPTX</a></sub>
     </td>
-    <td align="center" width="33%">
+    <td align="center" width="33%" valign="top">
       <a href="https://slides.addsumtech.com/deck.html?deck=poster&amp;lang=en"><img src="docs/readme/decks/poster.webp" alt="Four pages of a finished deck in the Type poster template"></a><br/>
       <sub><strong>Type poster</strong><br/>Eight minutes before a town council<br/>
-      <a href="https://slides.addsumtech.com/deck.html?deck=poster&amp;lang=en">Play the deck</a> · <a href="https://slides.addsumtech.com/?lang=en#vl-poster">See the template</a></sub>
+      <a href="https://slides.addsumtech.com/deck.html?deck=poster&amp;lang=en#look">Use this design</a> · <a href="https://slides.addsumtech.com/showcase/poster/poster.pptx">Download PPTX</a></sub>
     </td>
   </tr>
   <tr>
-    <td align="center" width="33%">
+    <td align="center" width="33%" valign="top">
       <a href="https://slides.addsumtech.com/deck.html?deck=drafting&amp;lang=en"><img src="docs/readme/decks/drafting.webp" alt="Four pages of a finished deck in the Drafting sheet template"></a><br/>
       <sub><strong>Drafting sheet</strong><br/>An engineering design review<br/>
-      <a href="https://slides.addsumtech.com/deck.html?deck=drafting&amp;lang=en">Play the deck</a> · <a href="https://slides.addsumtech.com/?lang=en#vl-drafting">See the template</a></sub>
+      <a href="https://slides.addsumtech.com/deck.html?deck=drafting&amp;lang=en#look">Use this design</a> · <a href="https://slides.addsumtech.com/showcase/drafting/drafting.pptx">Download PPTX</a></sub>
     </td>
-    <td align="center" width="33%">
+    <td align="center" width="33%" valign="top">
       <a href="https://slides.addsumtech.com/deck.html?deck=bricks&amp;lang=en"><img src="docs/readme/decks/bricks.webp" alt="Four pages of a finished deck in the Toy bricks template"></a><br/>
       <sub><strong>Toy bricks</strong><br/>A maths club lesson<br/>
-      <a href="https://slides.addsumtech.com/deck.html?deck=bricks&amp;lang=en">Play the deck</a> · <a href="https://slides.addsumtech.com/?lang=en#vl-bricks">See the template</a></sub>
+      <a href="https://slides.addsumtech.com/deck.html?deck=bricks&amp;lang=en#look">Use this design</a> · <a href="https://slides.addsumtech.com/showcase/bricks/bricks.pptx">Download PPTX</a></sub>
     </td>
-    <td align="center" width="33%">
+    <td align="center" width="33%" valign="top">
       <a href="https://slides.addsumtech.com/deck.html?deck=broadsheet&amp;lang=en"><img src="docs/readme/decks/broadsheet.webp" alt="Four pages of a finished deck in the Broadsheet front page template"></a><br/>
       <sub><strong>Broadsheet front page</strong><br/>An annual report to the public<br/>
-      <a href="https://slides.addsumtech.com/deck.html?deck=broadsheet&amp;lang=en">Play the deck</a> · <a href="https://slides.addsumtech.com/?lang=en#vl-broadsheet">See the template</a></sub>
+      <a href="https://slides.addsumtech.com/deck.html?deck=broadsheet&amp;lang=en#look">Use this design</a> · <a href="https://slides.addsumtech.com/showcase/broadsheet/broadsheet.pptx">Download PPTX</a></sub>
     </td>
   </tr>
 </table>
 <!-- /vl -->
 
-<p align="center"><a href="https://slides.addsumtech.com/?lang=en#languages"><strong>See all <!-- vl:count-all -->thirty<!-- /vl --> templates and their decks</strong></a></p>
+<p align="center"><a href="https://slides.addsumtech.com/?lang=en#languages"><strong>Browse all <!-- vl:design-count -->38<!-- /vl --> designs</strong></a></p>
 
-### Using a template
+<details>
+<summary>How do I use my own material?</summary>
 
-Choose a style in the [online library](https://slides.addsumtech.com/?lang=en#languages), copy its prompt and paste it into your assistant with your material, audience and slide count:
+Add your audience, slide count and key points to the prompt you copied.
 
 ```text
-Use slide-maker with the Herbarium (herbarium) template and its light palette.
-Turn notes.md into an 8-slide biology lesson for middle-school students.
+Turn the proposal into an 8-slide presentation for our engineering team.
+Explain the architecture, the order of implementation and which risks to test first.
 ```
 
-If you are unsure, ask for a recommendation based on your topic. Your school's or company's own PPTX works as a template too.
+To try editing a deck in PowerPoint, download [Inside the Transformer](https://slides.addsumtech.com/templates/decks/en/transformer-talk/template.pptx). Change the table on slide 4 or the chart data on slide 11.
 
-<!-- vl:count-image-cap -->Four<!-- /vl --> templates arrange pictures: Editorial magazine, Soft organic and Collage scrapbook take your photos, and Watercolour storybook takes a set of illustrations. The other <!-- vl:count-drawn -->twenty-six<!-- /vl --> are drawn with editable native shapes and need no pictures.
-
-## Example decks
-
-Here the look stays quiet and the pages carry more: tables beside charts, diagrams, equations, sources and backup slides, dense and still easy to read. Nine finished decks made from real material, each in English and in Chinese. To reuse a design, give its `.pptx` to slide-maker as a reference deck.
-
-<table>
-  <tr>
-    <td align="center" width="33%">
-      <a href="https://slides.addsumtech.com/viewer.html?deck=en/quarterly-review"><img src="docs/readme/examples/en/quarterly-review.webp" alt="Pages of the quarterly review example deck"></a><br/>
-      <sub><strong>Quarterly review</strong><br/>Twelve metrics on one screen, and where the margin went<br/>
-      <a href="https://slides.addsumtech.com/viewer.html?deck=en/quarterly-review">Flip online</a> · <a href="https://slides.addsumtech.com/templates/decks/en/quarterly-review/template.pptx">Download .pptx</a></sub>
-    </td>
-    <td align="center" width="33%">
-      <a href="https://slides.addsumtech.com/viewer.html?deck=en/ev-market-report"><img src="docs/readme/examples/en/ev-market-report.webp" alt="Pages of the market report example deck"></a><br/>
-      <sub><strong>Market report</strong><br/>A world map, rankings and country tables in one newspaper grid<br/>
-      <a href="https://slides.addsumtech.com/viewer.html?deck=en/ev-market-report">Flip online</a> · <a href="https://slides.addsumtech.com/templates/decks/en/ev-market-report/template.pptx">Download .pptx</a></sub>
-    </td>
-    <td align="center" width="33%">
-      <a href="https://slides.addsumtech.com/viewer.html?deck=en/thesis-defense"><img src="docs/readme/examples/en/thesis-defense.webp" alt="Pages of the thesis defense example deck"></a><br/>
-      <sub><strong>Thesis defense</strong><br/>Circuit drawings, derivations and backup slides for the questions<br/>
-      <a href="https://slides.addsumtech.com/viewer.html?deck=en/thesis-defense">Flip online</a> · <a href="https://slides.addsumtech.com/templates/decks/en/thesis-defense/template.pptx">Download .pptx</a></sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="33%">
-      <a href="https://slides.addsumtech.com/viewer.html?deck=en/transformer-talk"><img src="docs/readme/examples/en/transformer-talk.webp" alt="Pages of the paper talk example deck"></a><br/>
-      <sub><strong>Paper talk</strong><br/>The architecture, the equations and the cost of one paper<br/>
-      <a href="https://slides.addsumtech.com/viewer.html?deck=en/transformer-talk">Flip online</a> · <a href="https://slides.addsumtech.com/templates/decks/en/transformer-talk/template.pptx">Download .pptx</a></sub>
-    </td>
-    <td align="center" width="33%">
-      <a href="https://slides.addsumtech.com/viewer.html?deck=en/startup-pitch"><img src="docs/readme/examples/en/startup-pitch.webp" alt="Pages of the startup pitch example deck"></a><br/>
-      <sub><strong>Startup pitch</strong><br/>Every number names its source, or says it has none<br/>
-      <a href="https://slides.addsumtech.com/viewer.html?deck=en/startup-pitch">Flip online</a> · <a href="https://slides.addsumtech.com/templates/decks/en/startup-pitch/template.pptx">Download .pptx</a></sub>
-    </td>
-    <td align="center" width="33%">
-      <a href="https://slides.addsumtech.com/viewer.html?deck=en/product-launch"><img src="docs/readme/examples/en/product-launch.webp" alt="Pages of the product launch example deck"></a><br/>
-      <sub><strong>Product launch</strong><br/>A chip diagram, benchmarks before and after, prices and dates<br/>
-      <a href="https://slides.addsumtech.com/viewer.html?deck=en/product-launch">Flip online</a> · <a href="https://slides.addsumtech.com/templates/decks/en/product-launch/template.pptx">Download .pptx</a></sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" width="33%">
-      <a href="https://slides.addsumtech.com/viewer.html?deck=en/corporate-training"><img src="docs/readme/examples/en/corporate-training.webp" alt="Pages of the corporate training example deck"></a><br/>
-      <sub><strong>Corporate training</strong><br/>The method, worked examples, common traps and timed exercises<br/>
-      <a href="https://slides.addsumtech.com/viewer.html?deck=en/corporate-training">Flip online</a> · <a href="https://slides.addsumtech.com/templates/decks/en/corporate-training/template.pptx">Download .pptx</a></sub>
-    </td>
-    <td align="center" width="33%">
-      <a href="https://slides.addsumtech.com/viewer.html?deck=en/biology-lesson"><img src="docs/readme/examples/en/biology-lesson.webp" alt="Pages of the classroom lesson example deck"></a><br/>
-      <sub><strong>Classroom lesson</strong><br/>A whole lesson in chalk, with the reason for every step<br/>
-      <a href="https://slides.addsumtech.com/viewer.html?deck=en/biology-lesson">Flip online</a> · <a href="https://slides.addsumtech.com/templates/decks/en/biology-lesson/template.pptx">Download .pptx</a></sub>
-    </td>
-    <td align="center" width="33%">
-      <a href="https://slides.addsumtech.com/viewer.html?deck=en/pour-over-coffee"><img src="docs/readme/examples/en/pour-over-coffee.webp" alt="Pages of the social carousel, 3:4 example deck"></a><br/>
-      <sub><strong>Social carousel, 3:4</strong><br/>Ten portrait cards that come down to four numbers<br/>
-      <a href="https://slides.addsumtech.com/viewer.html?deck=en/pour-over-coffee">Flip online</a> · <a href="https://slides.addsumtech.com/templates/decks/en/pour-over-coffee/template.pptx">Download .pptx</a></sub>
-    </td>
-  </tr>
-</table>
-
-<p align="center"><sub>The Chinese versions are in the <a href="README_CN.md#完整示例">Chinese README</a>. <a href="https://slides.addsumtech.com/?lang=en#examples">More examples</a> are on the site.</sub></p>
+</details>
 
 ## How it works
 

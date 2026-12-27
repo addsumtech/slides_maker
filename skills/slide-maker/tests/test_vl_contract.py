@@ -403,36 +403,45 @@ check(vc.SERIES_MIN == 4, "the series floor is four designed colours per ground"
 check(all(len(G["roles"]["series"]) >= 4 for s_ in vl_specs.load().values() for G in s_["grounds"].values()),
       "every ground carries at least four series colours")
 
-# The README shows nine styles, each by the finished deck built on it; the online library shows every style (2026-12-24).
+# The nine featured designs retain their original pictures and order. Each links to its own prompt and PPTX.
+from lxml import html as _html
 import vl_docs as _vd
 _reg = vl_specs.load()
-_g = _vd.gallery(_reg)
-check(len(_vd.SHOWCASE) == 9 and _g == set(_vd.SHOWCASE) <= set(_reg),
-      "the README template library shows nine registered styles ({})".format(sorted(_g or [])))
-for _blk, _site, _l in (("vl-gallery", "https://slides.addsumtech.com/?lang=en#vl-", "en"),
-                        ("vl-gallery-zh", "https://slides.addsumtech.com/cn/#vl-", "zh")):
-    _t = _vd._render(_blk, _reg)
-    _cells = re.findall(r"<td[^>]*>(.*?)</td>", _t, re.S)
-    check(len(_cells) == 9 and _t.count("<tr>") == 3 and
-          all(len(re.findall(r"<td\b", row)) == 3 for row in re.findall(r"<tr>(.*?)</tr>", _t, re.S)),
-          "{} lays nine styles out three to a row ({} cells, {} rows)".format(_blk, len(_cells), _t.count("<tr>")))
-    check(all(c.count('href="{}{}"'.format(_site, n)) == 1 and "readme/decks/{}.webp".format(n) in c and
-              c.count('href="https://slides.addsumtech.com/deck.html?deck={}&amp;lang={}"'.format(n, _l)) == 2
-              for n, c in zip(_vd.SHOWCASE, _cells)),
-          "{}: every cell opens its finished deck and links its template at {}<name>".format(_blk, _site))
-    check(all(re.search(r"<strong>[^<]+</strong>", c) for c in _cells), "{}: every cell names its look".format(_blk))
-if _g is not None:
-    check(all((_vd.REPO / "docs/readme/decks" / (n + ".webp")).is_file() for n in _vd.SHOWCASE),
-          "every deck picture the README gallery shows is in the repository")
+_featured = ("comic", "stainedglass", "recipe", "ink", "wayfinding", "poster", "drafting", "bricks", "broadsheet")
+_site = "https://slides.addsumtech.com"
+_total = len(_reg) + len(_vd.REFERENCE_DECKS)
+check(set(_reg).isdisjoint(_vd.REFERENCE_DECKS), "a reference design is never counted twice")
+for _blk, _l in (("vl-gallery", "en"), ("vl-gallery-zh", "zh")):
+    _table = _html.fromstring(_vd._render(_blk, _reg))
+    _rows = _table.findall(".//tr")
+    _cells = _table.findall(".//td")
+    check(len(_rows) == 3 and all(len(row.findall("td")) == 3 for row in _rows) and
+          all(c.get("width") == "33%" and c.get("align") == "center" for c in _cells),
+          f"{_blk} lays nine designs out in three equal columns")
+    _download = "下载 PPTX" if _l == "zh" else "Download PPTX"
+    for _n, _c in zip(_featured, _cells):
+        _title = _reg[_n]["display"][_l]
+        _deck = f"{_site}/deck.html?deck={_n}&lang={_l}"
+        _image = f"docs/readme/decks/{_n}.webp"
+        _file = f"{_site}/showcase/{_n}/{_n}.pptx"
+        _images = _c.xpath(".//a/img")
+        check(len(_images) == 1 and _images[0].get("src") == _image and _images[0].get("alt", "").strip() and
+              _images[0].getparent().get("href") == _deck and _c.findtext(".//strong") == _title,
+              f"{_blk}: {_n} shows its localized title and opens the right deck from its preview")
+        _name = "沿用设计" if _l == "zh" else "Use this design"
+        _links = [(link.text_content().strip(), link.get("href")) for link in _c.xpath(".//a[not(img)]")]
+        check(_links == [(_name, _deck + "#look"), (_download, _file)],
+              f"{_blk}: {_n} links to its own design and PPTX in {_l}")
+        check((_vd.REPO / _image).is_file(), f"{_blk}: the gallery image {_image} is in the repository")
 _expanded = dict(_reg, future_style=dict(_reg["calendar"], name="future_style"))
 for _blk in ("vl-gallery", "vl-gallery-zh"):
     _future = _vd._render(_blk, _expanded)
-    check("decks/future_style.webp" not in _future and _future.count("<td ") == 9 and
-          "-{}-".format(len(_expanded)) in _vd._render("vl-badge", _expanded),
-          "{} stays curated while the library badge counts every registered style".format(_blk))
+    check(_future == _vd._render(_blk, _reg) and str(_total + 1) in
+          _vd._render(_blk.replace("gallery", "heading"), _expanded),
+          "{} stays curated as the design count grows".format(_blk))
 _selected = _vd.SHOWCASE
 try:
-    _vd.SHOWCASE = dict(_selected, missing_style=("", ""))
+    _vd.SHOWCASE = dict(_selected, missing_style=_selected["ink"])
     try:
         _vd._render("vl-gallery", _reg)
         _selection_error = None
@@ -442,45 +451,42 @@ try:
           "a selected style absent from the registry is refused by name")
 finally:
     _vd.SHOWCASE = _selected
-# One template library replaces the old visual-language section in both READMEs (2026-10-30). The example
-# decks come back as their own section right after it (the owner, 2026-11-03): templates set the look, the examples
-# show what a finished deck contains (charts, tables, timelines, diagrams), so they link a whole deck, never a style.
-for _f, _a, _b, _old, _ex, _lang in (
-        ("README.md", "## Template library", "### Using a template", "## Visual languages", "## Example decks", "en"),
-        ("README_CN.md", "## 模板库", "### 模板怎么用", "## 设计语言", "## 完整示例", "zh")):
+# One gallery per README, with usage instructions in a disclosure.
+for _f, _a, _summary, _old, _blk in (
+        ("README.md", f"## {_total} reusable PowerPoint designs", "How do I use my own material?",
+         {"## Visual languages", "## Template library", "## Example decks", "## Example decks and templates"}, "vl-gallery"),
+        ("README_CN.md", f"## {_total} 套可复用的 PPT 设计", "怎么用自己的材料做 PPT？",
+         {"## 设计语言", "## 模板库", "## 完整示例", "## PPT 示例与模板"}, "vl-gallery-zh")):
     _txt = (_vd.REPO / _f).read_text(encoding="utf-8")
     _heads = [l for l in _txt.splitlines() if l.startswith("## ")]
     _library = _txt.split(_a, 1)[1].split("\n## ", 1)[0] if _a in _txt else ""
-    check(_heads.count(_a) == 1 and _b in _library and _old not in _heads,
-          "{} has one template library containing its usage instructions ({})".format(_f, _heads[:6]))
-    check('viewer.html?deck=' not in _library and 'gallery-more' not in _txt,
-          "{}: the template library links styles, not example decks".format(_f))
-    check(_heads.count(_ex) == 1 and _heads.index(_ex) == _heads.index(_a) + 1,
-          "{}: the example decks follow the template library as their own section ({})".format(_f, _heads[:6]))
-    _examples = _txt.split(_ex, 1)[1].split("\n## ", 1)[0] if _ex in _txt else ""
-    _decks = re.findall(r'viewer\.html\?deck=({}/[a-z0-9-]+)"><img'.format(_lang), _examples)
-    check(len(_decks) == len(set(_decks)) == 9 and
-          all(_examples.count("templates/decks/{}/template.pptx".format(d)) == 1 for d in _decks) and
-          "#vl-" not in _examples,
-          "{}: nine {} example decks, each flippable online and downloadable ({})".format(_f, _lang, _decks))
+    _marker = "<!-- vl:{} -->".format(_blk)
+    check(_vd.gallery(_reg, _vd.REPO / _f) == set(_featured),
+          f"{_f}: the featured registry images match the selection")
+    check(f"<!-- vl:design-count -->{_total}<!-- /vl -->" in _library,
+          f"{_f}: the full gallery link gives the total number of designs")
+    check("viewer.html?deck=" not in _txt, f"{_f}: all deck previews use the shared player")
+    check(_heads.count(_a) == 1 and not _old.intersection(_heads) and "gallery-more" not in _txt,
+          "{} has one design section ({})".format(_f, _heads[:6]))
+    check(_txt.count(_marker) == 1 and _marker + _vd._render(_blk, _reg) + "<!-- /vl -->" in _library,
+          "{}: its complete localized gallery appears once in that section".format(_f))
+    check(re.search(r"<details>\s*<summary>" + re.escape(_summary) + r"</summary>\s*\S.+?</details>", _library, re.S),
+          "{}: reuse instructions expand in that section".format(_f))
 # counts past twenty stay words: "four image-led and 26 drawn" mixed the two styles in one sentence (2026-10-22, 30)
 check([_vd._en(n) for n in (19, 20, 21, 26, 30, 45, 99)] ==
       ["nineteen", "twenty", "twenty-one", "twenty-six", "thirty", "forty-five", "ninety-nine"],
       "_en spells counts past twenty: {}".format([_vd._en(n) for n in (21, 26, 30, 99)]))
-# the badge beside ClawHub counts the library (2026-10-22): generated, so the number follows the registry
-_b = _vd._render("vl-badge", _reg)
-# the library is a section of the home page since 2026-10-23 (#languages), the Chinese badge on the Chinese home page
-check('href="https://slides.addsumtech.com/?lang=en#languages"' in _b and "-{}-".format(len(_reg)) in _b and "alt=\"Templates: {}\"".format(len(_reg)) in _b,
-      "vl-badge links the library section and carries the count: {!r}".format(_b))
-_bz = _vd._render("vl-badge-zh", _reg)
-check('href="https://slides.addsumtech.com/cn/#languages"' in _bz and "-{}-".format(len(_reg)) in _bz,
-      "vl-badge-zh links the Chinese home page's library and carries the count: {!r}".format(_bz))
-for _f, _url in (("README.md", "https://slides.addsumtech.com/?lang=en#languages"), ("README_CN.md", "https://slides.addsumtech.com/cn/#languages")):
+# The badge and the gallery heading count every design, including the reference decks.
+for _f, _blk, _url in (("README.md", "vl-badge", _site + "/?lang=en#languages"),
+                       ("README_CN.md", "vl-badge-zh", _site + "/cn/#languages")):
     _txt = (_vd.REPO / _f).read_text(encoding="utf-8")
-    check("slides.addsumtech.com/languages/\"" not in _txt and _txt.count(_url) >= 2,
-          "{} links the library section ({}), not the retired /languages/ page".format(_f, _url))
-for _f, _blk in (("README.md", "vl-badge"), ("README_CN.md", "vl-badge-zh")):
-    _txt = (_vd.REPO / _f).read_text(encoding="utf-8")
+    _badge = _html.fromstring(_vd._render(_blk, _reg))
+    _heading = _vd._render(_blk.replace("badge", "heading"), _reg).strip()
+    check(_badge.get("href") == _url and f"-{_total}-" in _badge.find("img").get("src")
+          and _badge.find("img").get("alt") == _heading[3:],
+          f"{_f}: badge and heading agree on all {_total} designs")
+    check(_txt.count(_url) >= 2 and "slides.addsumtech.com/languages/" not in _txt,
+          f"{_f}: the badge and gallery link open the complete library")
     _i, _j = _txt.find("<!-- vl:{} -->".format(_blk)), _txt.find("clawhub")
     check(_i >= 0 and abs(_i - _j) < 400, "{} carries {} beside the ClawHub badge".format(_f, _blk))
 import vl_conformance as _vcf1

@@ -7,6 +7,7 @@ pair. A hand-written count once drifted ("the nine DRAWN languages" after two mo
 `--write` refuses a doc whose markers do not pair: it once paired an open marker with a far close and replaced the
 prose between (final review). usage: vl_docs.py --write | --check"""
 import argparse
+from html import escape
 import re
 import sys
 from pathlib import Path
@@ -26,9 +27,8 @@ REQUIRED = {
     REF / "interview-protocol.md": {"count-all", "count-image", "count-drawn", "list-image-comma", "offer-paren"},
     REF / "codex-runtime.md": {"list-drawn"},
     REF / "file-inventory.md": {"count-all", "count-image", "count-drawn", "list-image-plain", "list-drawn-plain"},
-    REPO / "README.md": {"count-all", "count-image-cap", "count-drawn", "vl-badge", "vl-gallery"},
-    REPO / "README_CN.md": {"count-all-zh", "count-image-zh", "count-drawn-zh", "vl-badge-zh",
-                            "vl-gallery-zh"},
+    REPO / "README.md": {"count-all", "vl-heading", "design-count", "vl-badge", "vl-gallery"},
+    REPO / "README_CN.md": {"count-all-zh", "vl-heading-zh", "design-count", "vl-badge-zh", "vl-gallery-zh"},
 }
 DOCS = list(REQUIRED)
 _MARK = re.compile(r"<!-- vl:([a-z\-]+) -->|<!-- /vl -->")
@@ -62,9 +62,9 @@ def _en(n):
 _CELL = re.compile(r"readme/decks/([a-z0-9_]+)\.webp")       # a gallery cell's picture
 
 
-def gallery(reg):
-    """The languages the README's template library shows, or None in an installed copy without a repo README."""
-    p = REPO / "README.md"
+def gallery(reg, path=None):
+    """Registered styles featured in a README, or None in an installed copy without a repo README."""
+    p = path or REPO / "README.md"
     if not p.is_file():
         return None
     return {n for n in _CELL.findall(p.read_text(encoding="utf-8")) if n in reg}
@@ -72,6 +72,12 @@ def gallery(reg):
 
 LIBRARY = "https://slides.addsumtech.com/?lang=en#languages"   # home page section; ?lang=en, or it opens in the browser's language
 LIBRARY_ZH = "https://slides.addsumtech.com/cn/#languages"
+# The site's decks.js lists one ID per reference design, shared by its two translations.
+REFERENCE_DECKS = frozenset({
+    "transformer-talk", "quarterly-review", "product-launch", "startup-pitch",
+    "chengdu", "corporate-training", "kids-ai-explainer", "michael-jackson-king-of-pop",
+})
+
 # Nine styles, each shown by the finished deck built on it (2026-12-24); the online library carries every registered one.
 SHOWCASE = {
     "comic": ("A true story to open a post-mortem", "复盘会的开场故事"),
@@ -89,41 +95,43 @@ GALLERY_COLUMNS = 3
 
 def _gallery(reg, zh):
     """The README gallery's table: a cell shows four pages of the finished deck made with the style, opens that deck, and
-    links the style's own pages in the library."""
+    links to its reuse prompt and editable PPTX."""
     missing = [n for n in SHOWCASE if n not in reg]
     if missing:
         raise ValueError("vl_docs.SHOWCASE names no registered style: {}".format(missing))
     deck = "https://slides.addsumtech.com/deck.html?deck={}&amp;lang=" + ("zh" if zh else "en")
-    style = ("https://slides.addsumtech.com/cn/#vl-" if zh else "https://slides.addsumtech.com/?lang=en#vl-") + "{}"
-    play, more, alt = ("播放这套", "看模板页面", "用{}模板做的一整套 PPT，其中四页") if zh else \
-        ("Play the deck", "See the template", "Four pages of a finished deck in the {} template")
+    download = "https://slides.addsumtech.com/showcase/{0}/{0}.pptx"
+    reuse, save, alt = ("沿用设计", "下载 PPTX", "用{}模板做的一整套 PPT，其中四页") if zh else \
+        ("Use this design", "Download PPTX", "Four pages of a finished deck in the {} template")
     names, rows = list(SHOWCASE), []
     for i in range(0, len(names), GALLERY_COLUMNS):
         cells = []
         for n in names[i:i + GALLERY_COLUMNS]:
             name = reg[n]["display"]["zh" if zh else "en"]
             cells.append(
-                '    <td align="center" width="33%">\n'
+                '    <td align="center" width="33%" valign="top">\n'
                 '      <a href="{deck}"><img src="docs/readme/decks/{n}.webp" alt="{alt}"></a><br/>\n'
                 '      <sub><strong>{name}</strong><br/>{use}<br/>\n'
-                '      <a href="{deck}">{play}</a> · <a href="{style}">{more}</a></sub>\n'
-                '    </td>'.format(deck=deck.format(n), style=style.format(n), n=n, name=name, use=SHOWCASE[n][1 if zh else 0],
-                                   play=play, more=more, alt=alt.format(name)))
+                '      <a href="{deck}#look">{reuse}</a> · <a href="{file}">{save}</a></sub>\n'
+                '    </td>'.format(deck=deck.format(n), file=download.format(n), n=n, name=escape(name),
+                                   use=escape(SHOWCASE[n][1 if zh else 0]),
+                                   reuse=reuse, save=save, alt=escape(alt.format(name))))
         rows.append("  <tr>\n" + "\n".join(cells) + "\n  </tr>")
     return "\n<table>\n" + "\n".join(rows) + "\n</table>\n"
 
 
 def _badge(n, label, alt, url=LIBRARY):
-    """The README's badge beside ClawHub: the library's language count, linked to the library section."""
+    """Link the design count directly to the full gallery."""
     from urllib.parse import quote
-    return '<a href="{}"><img alt="{}: {}" src="https://img.shields.io/badge/{}-{}-c2410c"></a>'.format(
-        url, alt, n, quote(label), n)
+    return '<a href="{}"><img alt="{}" src="https://img.shields.io/badge/{}-{}-c2410c"></a>'.format(
+        escape(url), escape(alt), quote(label), n)
 
 
 def _render(block, reg):
     drawn = [s for s in reg.values() if s["kind"] == "drawn"]
     image = [s for s in reg.values() if s["kind"] == "image-led"]
     names = lambda ss, fmt, sep: sep.join(fmt.format(s["name"]) for s in ss)
+    designs = len(REFERENCE_DECKS.union(reg))
     table = {
         "count-all": lambda: _en(len(reg)), "count-drawn": lambda: _en(len(drawn)), "count-image": lambda: _en(len(image)),
         "count-image-cap": lambda: _en(len(image)).capitalize(),
@@ -136,8 +144,11 @@ def _render(block, reg):
         "offer-paren": lambda: (lambda parts: parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " or " + parts[-1])(
             ["`{}` ({})".format(s["name"], ", ".join(s["offer"]["en"])) for s in drawn]),
         "offer-zh": lambda: "；".join("{} → {}".format("、".join(s["offer"]["zh"]), s["display"]["zh"]) for s in drawn) + "。",
-        "vl-badge": lambda: _badge(len(reg), "templates", "Templates"),
-        "vl-badge-zh": lambda: _badge(len(reg), "模板库", "模板库", LIBRARY_ZH),
+        "design-count": lambda: str(designs),
+        "vl-heading": lambda: f"\n\n## {designs} reusable PowerPoint designs\n\n",
+        "vl-heading-zh": lambda: f"\n\n## {designs} 套可复用的 PPT 设计\n\n",
+        "vl-badge": lambda: _badge(designs, "PPT designs", f"{designs} reusable PowerPoint designs"),
+        "vl-badge-zh": lambda: _badge(designs, "PPT 设计", f"{designs} 套可复用的 PPT 设计", LIBRARY_ZH),
         "vl-gallery": lambda: _gallery(reg, zh=False), "vl-gallery-zh": lambda: _gallery(reg, zh=True),
         "tier-one-list": lambda: " · ".join("`{}`".format(n) for n in ct.TIER1),
         "tier-two-table": lambda: "\n" + "\n".join(["| component | draws in the skin |", "|---|---|"] +
@@ -235,7 +246,7 @@ def _known(reg):
     for b in ("count-all", "count-drawn", "count-image", "count-image-cap", "count-all-zh", "count-drawn-zh",
               "count-image-zh", "list-drawn", "list-image", "list-image-comma", "list-drawn-plain", "list-image-plain",
               "offer-arrow", "offer-paren", "offer-zh", "tier-one-list", "tier-two-table", "skin-table",
-              "vl-badge", "vl-badge-zh", "vl-gallery", "vl-gallery-zh"):
+              "vl-heading", "vl-heading-zh", "design-count", "vl-badge", "vl-badge-zh", "vl-gallery", "vl-gallery-zh"):
         known.add(b)
     return known
 
