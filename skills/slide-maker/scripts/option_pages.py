@@ -188,7 +188,7 @@ def build_structured(prs, d, words, out, folder):
     words = dict(words, **{p: dict(words[p], pngs=icons[p]) for p in icons})
     page = structured_pages.use(d, prs, words, folder)
     build_plain(prs, d, words, page=page)
-    return bad + page.tight
+    return bad + page.tight + page.thin
 
 
 def build_plain(prs, d, words, folder=None, page=None):
@@ -410,39 +410,6 @@ def other_words(words):
             ("longer lines", dict(words, points=page("points", 3, 80, 80), steps=page("steps", 4, 80, 80)))]
 
 
-def bare_band(slide, size):
-    """(share, "rows" or "columns") of the widest band of a page with nothing in it. The thirteen forms leave a quarter of the height
-    and a sixteenth of the width at most, on any page but the cover."""
-    boxes = [[v / 914400.0 for v in (x.left, x.top, x.left + x.width, x.top + x.height)] for x in slide.shapes]
-    boxes = [b for b in boxes if (b[2] - b[0]) * (b[3] - b[1]) < .9 * size[0] * size[1]]
-    bands = []
-    for side, name in ((1, "height"), (0, "width")):
-        at = 0.0
-        for a, b in sorted((b[side], b[side + 2]) for b in boxes) + [(size[side], 0)]:
-            bands.append(((a - at) / size[side], name))
-            at = max(at, b)
-    return max(bands, key=lambda b: b[0] / (.27 if b[1] == "height" else .15))
-
-
-def hollow_row(slide, size):
-    """How much of its height the fullest of a row of equal, tall blocks leaves bare in one piece. The thirteen forms: a third."""
-    def at(x):
-        return [v / 914400.0 for v in (x.left, x.top, x.left + x.width, x.top + x.height)]
-
-    def filled(x):
-        return getattr(getattr(x, "fill", None), "type", None) == 1
-    rows, near = {}, .05
-    for x in slide.shapes:
-        b = at(x)
-        if filled(x) and b[3] - b[1] > .3 * size[1]:
-            held = [c for c in (at(y) for y in slide.shapes if y.shape_id != x.shape_id)
-                    if c[0] > b[0] - near and c[1] > b[1] - near and c[2] < b[2] + near and c[3] < b[3] + near]
-            if held:
-                bare = max(min(c[1] for c in held) - b[1], b[3] - max(c[3] for c in held)) / (b[3] - b[1])
-                rows.setdefault((round(b[1], 1), round(b[3], 1)), []).append(bare)
-    return max([min(r) for r in rows.values() if len(r) > 2] or [0])
-
-
 def mute_shape(slide, ground, size):
     """The share of a cover its shapes take when none of them is strong and nothing stands on any, else 0. On the covers of the thirteen
     forms a shape is a strong field or carries words, numbers or icons."""
@@ -460,18 +427,6 @@ def mute_shape(slide, ground, size):
         if any(y is not x and c[0] > b[0] - .1 and c[1] > b[1] - .1 and c[2] < b[2] + .1 and c[3] < b[3] + .1 for c, y in said):
             return 0
         total += area
-    return total
-
-
-def idle(slide, size):
-    """The share of an inner page taken by shapes that carry no word, number or icon. The thirteen forms: 3% at most."""
-    said = [y for y in slide.shapes if not hasattr(y, "fill") or y.has_text_frame and y.text_frame.text.strip()]
-    total = 0
-    for x in slide.shapes:
-        area = x.width * x.height / 914400.0 ** 2 / (size[0] * size[1])
-        if (getattr(getattr(x, "fill", None), "type", None) == 1 and x not in said and area < .9 and min(x.width, x.height) > 91440
-                and not any(x.left <= y.left + y.width / 2 <= x.left + x.width and x.top <= y.top + y.height / 2 <= x.top + x.height for y in said)):
-            total += area
     return total
 
 
@@ -521,16 +476,6 @@ def form_faults(pptx, d, words, size, folder):
     prs = Presentation(str(pptx))
     out = word_losses(slides, words) + ["{}: {}".format(names[f["slide"] - 1], f["text"][:200]) for f in structured_pages.findings(prs)]
     out = list(dict.fromkeys(out))
-    for name, s in list(zip(names, slides))[1:]:
-        if (bare := hollow_row(s, size)) > .45:
-            out.append("{}: its blocks are {:.0%} empty. Make them as high as their words need (self.pair_h), or set the words larger or in "
-                       "the middle of them".format(name, bare))
-        if (share := idle(s, size)) > .1:
-            out.append("{}: {:.0%} of the page is a shape with nothing on it, and the words stand beside it. Set each item's number or icon on its "
-                       "part, or, where these items do not relate that way, leave the shape out and give them the room".format(name, share))
-        share, side = bare_band(s, size)
-        if share > (.27 if side == "height" else .15):
-            out.append("{}: {:.0%} of the page's {} is one empty band. Let the items fill the room page() returns, or set them larger".format(name, share, side))
     mine, near = [cp.signature(str(pptx), i) for i in range(len(names))], []
     with tempfile.TemporaryDirectory() as tmp:
         for form, (pages, _cover, _skeleton) in structured_pages.FORMS.items():

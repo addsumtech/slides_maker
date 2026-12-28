@@ -310,7 +310,7 @@ def main():
             (foot.replace("s, m, W, H, u = self.new(title)", "s, m, W, H, u = self.new(title); self.to_the_foot(s)"), EN, wide)])
     check(not fine + chinese + upright, "a form that holds what the ready ones hold passes, in any language and size: {}".format(fine + chinese + upright))
     check(len(renamed) == 1 and '"report"' in renamed[0], "a ready form under another name is called by its own: {}".format(renamed))
-    check(any("empty band" in n and n.startswith("points") for n in corner), "a page left half empty is named: {}".format(corner))
+    check(any("empty band" in n and "Most days" in n for n in corner), "a page left half empty is named: {}".format(corner))
     check(len(fixed) == 1 and "2 points" in fixed[0] and "IndexError" in fixed[0] and "sides.py line" in fixed[0],
           "a form that only holds three points is named, with its line: {}".format(fixed))
     check(any("not on the page" in n and "Ships pass" in n for n in lost), "words left off are named: {}".format(lost))
@@ -318,14 +318,14 @@ def main():
           "shapes that cross are not called too many words: {}".format(across))
     check(len(borrowed) == 1 and "the cover of `brief`" in borrowed[0], "a ready form's cover is not taken for its own: {}".format(borrowed))
     check(len(inner) == 1 and "only the cover says" in inner[0], "a shape that only the cover has is named: {}".format(inner))
-    check(any("nothing on it" in n and n.startswith("steps") for n in idle), "a large shape beside the steps with nothing on it is named: {}".format(idle))
+    check(any("nothing on it" in n for n in idle), "a large shape beside the steps with nothing on it is named: {}".format(idle))
     check(any("to_the_foot" in n for n in foot) and not any("more words" in n for n in foot) and not told,
           "a band at the foot is not called too many words, and passes once it is declared: {} {}".format(foot, told))
     check(len(dead) == 1 and "says nothing there" in dead[0] and not lit, "a small shape that never changes is named, one that lights the "
           "part is not: {} {}".format(dead, lit))
     check(any("pale shape" in n for n in pale) and not any("pale shape" in n for n in marked),
           "a cover whose shape is pale and says nothing is named, a strong one is not: {} {}".format(pale, marked))
-    check(any("blocks are" in n and n.startswith("steps") for n in hollow), "tall blocks with their words at the top are named: {}".format(hollow))
+    check(any("blocks are" in n for n in hollow), "tall blocks with their words at the top are named: {}".format(hollow))
     (here / "sides.py").write_text(OWN, encoding="utf-8")
     keep = sys.argv[0]
     sys.argv[0] = str(here / "build.py")                          # the finished deck: the file stands beside its build script
@@ -336,7 +336,19 @@ def main():
         s, x, y, w, _h = k.page(p["title"])
         k.put(s, x, y, w, p["say"], 48, bold=True, face=k.head)
     k.fitted(verdict, {"title": "What we heard", "say": "Both sides want fewer lorries"})
-    check(len(prs.slides) == 1 and not k.tight and "fewer lorries" in prs.slides[0].shapes[-1].text_frame.text, "a page drawn for this deck is sized like the others")
+    check(len(prs.slides) == 1 and not k.tight + k.thin and "fewer lorries" in prs.slides[0].shapes[-1].text_frame.text, "a page drawn for this deck is sized like the others")
+
+    def top_only(p):                                              # a page drawn for one deck fills its room, or is named while it is built
+        s, x, y, w, h = k.page(p["title"])
+        for i, item in enumerate(p["items"]):
+            k.pair(s, x + i * w / 2, y, w / 2 - 0.3, 0.3 * h, item, (24, 18), k.on)
+    with contextlib.redirect_stdout(io.StringIO()) as out:
+        k.fitted(top_only, dict(two["points"], title="Half a page"))
+    check(len(k.thin) == 1 and "'Half a page'" in out.getvalue() and "empty band" in k.thin[0], "a page of this deck left half empty is named: {}".format(k.thin))
+    ready = sp.use(plain("sidebar", **WIDE)[0], dk.blank_deck(7.5, 13.333), EN)
+    ready.sections = ["Help"]
+    ready.points(dict(LATER[1][1]))
+    check(not ready.tight + ready.thin, "a ready page with little on it is left alone: {}".format(ready.thin))
     check(refused(lambda: sp.use(dict(direction[0], form="gone.py"), prs, EN), "gone.py", "beside directions.json"), "a missing file is named, with where it was looked for")
     with contextlib.redirect_stdout(io.StringIO()) as out:
         check(op.main([str(here / "new"), "--new", "Two sides", "--like", "split"]) == 0 and op.main([str(here / "new"), "--new", "X", "--like", "nope"]) == 2, "--like starts one")

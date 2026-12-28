@@ -33,6 +33,8 @@ MOST PAGES ARE ONE OF THESE: call them as often as the deck needs, each time wit
 EACH PAGE SIZES ITSELF to the deck's page (wide, 4:3, square, portrait) and faces: it is tried on a page of its own, checked for room as the
 finished deck will be, and drawn at the largest size at which every word has its place. When none does, or a word is too long for its place,
 the call prints which page and why, and keeps it in `k.tight`: shorten that page's lines or make it two pages, and leave the sizes alone.
+A page you compose yourself, in a form of your own or for this deck, is looked at for the opposite too: blocks half empty, a shape with
+nothing on it, an empty band (`k.thin`). Mend those in the drawing, not with more words.
 
 compare takes {"title": ..., "nav": ..., "columns": ["Repair", "Heat pump"], "rows": [["Cost now", "Lower", "Higher"], ...],
 "pick": "Heat pump", "takeaway": ...}. Anything else (a conclusion, a quotation, a picture, a diagram this deck needs) takes the frame and fills the room it returns:
@@ -549,13 +551,74 @@ def faults(prs):
     return [f["text"] for f in findings(prs) if f["text"].startswith(ROOM)]
 
 
+def bare_band(slide, size):
+    """(share, "rows" or "columns") of the widest band of a page with nothing in it. The thirteen forms leave a quarter of the height
+    and a sixteenth of the width at most, on any page but the cover."""
+    boxes = [[v / 914400.0 for v in (x.left, x.top, x.left + x.width, x.top + x.height)] for x in slide.shapes]
+    boxes = [b for b in boxes if (b[2] - b[0]) * (b[3] - b[1]) < .9 * size[0] * size[1]]
+    bands = []
+    for side, name in ((1, "height"), (0, "width")):
+        at = 0.0
+        for a, b in sorted((b[side], b[side + 2]) for b in boxes) + [(size[side], 0)]:
+            bands.append(((a - at) / size[side], name))
+            at = max(at, b)
+    return max(bands, key=lambda b: b[0] / (.27 if b[1] == "height" else .15))
+
+
+def hollow_row(slide, size):
+    """How much of its height the fullest of a row of equal, tall blocks leaves bare in one piece. The thirteen forms: a third."""
+    def at(x):
+        return [v / 914400.0 for v in (x.left, x.top, x.left + x.width, x.top + x.height)]
+
+    def filled(x):
+        return getattr(getattr(x, "fill", None), "type", None) == 1
+    rows, near = {}, .05
+    for x in slide.shapes:
+        b = at(x)
+        if filled(x) and b[3] - b[1] > .3 * size[1]:
+            held = [c for c in (at(y) for y in slide.shapes if y.shape_id != x.shape_id)
+                    if c[0] > b[0] - near and c[1] > b[1] - near and c[2] < b[2] + near and c[3] < b[3] + near]
+            if held:
+                bare = max(min(c[1] for c in held) - b[1], b[3] - max(c[3] for c in held)) / (b[3] - b[1])
+                rows.setdefault((round(b[1], 1), round(b[3], 1)), []).append(bare)
+    return max([min(r) for r in rows.values() if len(r) > 2] or [0])
+
+
+def idle(slide, size):
+    """The share of an inner page taken by shapes that carry no word, number or icon. The thirteen forms: 3% at most."""
+    said = [y for y in slide.shapes if not hasattr(y, "fill") or y.has_text_frame and y.text_frame.text.strip()]
+    total = 0
+    for x in slide.shapes:
+        area = x.width * x.height / 914400.0 ** 2 / (size[0] * size[1])
+        if (getattr(getattr(x, "fill", None), "type", None) == 1 and x not in said and area < .9 and min(x.width, x.height) > 91440
+                and not any(x.left <= y.left + y.width / 2 <= x.left + x.width and x.top <= y.top + y.height / 2 <= x.top + x.height for y in said)):
+            total += area
+    return total
+
+
+def empty(slide, size, items=True):
+    """What says that an inner page is not filled: [text, ...]. `items`: it holds a row or a list of things, so it has a room to fill; a page
+    that says one thing large may leave most of itself white."""
+    out = []
+    if (bare := hollow_row(slide, size)) > .45:
+        out.append("its blocks are {:.0%} empty. Make them as high as their words need (self.pair_h), or set the words larger or in "
+                   "the middle of them".format(bare))
+    if (share := idle(slide, size)) > .1:
+        out.append("{:.0%} of the page is a shape with nothing on it, and the words stand beside it. Set each item's number or icon on its "
+                   "part, or, where these items do not relate that way, leave the shape out and give them the room".format(share))
+    share, side = bare_band(slide, size)
+    if items and share > (.27 if side == "height" else .15):
+        out.append("{:.0%} of the page's {} is one empty band. Let the items fill the room page() returns, or set them larger".format(share, side))
+    return out
+
+
 # ── the forms ─────────────────────────────────────────────────────────────────────────────────────────────────
 class _Form(Structured):
     """What the forms share: words that take the largest size their room allows, set as one block."""
 
     def __init__(self, prs, d, words):
         super().__init__(prs, d, words)
-        dk, self.tight = self.dk, []
+        dk, self.tight, self.thin = self.dk, [], []
         ground, ink = dk.GROUND or dk._as_rgb(dk.WHITE), dk._as_rgb(self.on)
         self.solid, self.strong = self.on, self.deep             # a strong field with white words on it; words in the lead's colour
         self.glow, self.floor, self.tray = self.lead["fill"], self.sch["context"], "FFFFFF"     # coloured words on that field; under the tiles; under a chart
@@ -605,6 +668,10 @@ class _Form(Structured):
                 if not best[2] else "{!r}: {} too long for its place in this form and would be cut in two. Use a shorter word, or another form".format(
                 words["title"], ", ".join(map(repr, dict.fromkeys(best[2]))) + (" is" if len(set(best[2])) == 1 else " are")))
             print("structured_pages: " + self.tight[-1])
+        elif getattr(draw, "__module__", __name__) != __name__ and getattr(draw, "__name__", "") != "cover":
+            for text in empty(list(self.prs.slides)[-1], (self.W, self.H), bool(words.get("items"))):       # a page the agent composed
+                self.thin.append("{!r}: {}".format(words["title"], text))
+                print("structured_pages: " + self.thin[-1])
 
     def at_scale(self, scale, draw, *a):
         u = self.u
