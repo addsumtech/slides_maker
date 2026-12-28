@@ -26,6 +26,10 @@ adds one slide:
 
 MOST PAGES ARE ONE OF THESE: call them as often as the deck needs, each time with that page's own words, in the shape words.json has:
 {"title": ..., "nav": its section, "items": [[head, line], ...], "icons": ["tabler:door", ...]}. Icons are fetched by name. A line may be "".
+EACH PAGE SIZES ITSELF to the deck's page (wide, 4:3, square, portrait) and faces: it is tried on a page of its own, checked for room as the
+finished deck will be, and drawn at the largest size at which every word has its place. When none does, or a word is too long for its place,
+the call prints which page and why, and keeps it in `k.tight`: shorten that page's lines or make it two pages, and leave the sizes alone.
+
 compare takes {"title": ..., "nav": ..., "columns": ["Repair", "Heat pump"], "rows": [["Cost now", "Lower", "Higher"], ...],
 "pick": "Heat pump", "takeaway": ...}. Anything else (a conclusion, a quotation, a picture) takes the frame and fills the room it returns:
 
@@ -35,6 +39,10 @@ compare takes {"title": ..., "nav": ..., "columns": ["Repair", "Heat pump"], "ro
     # k.block(s, x, y, w, h, k.kinds[0]["fill"]) is a soft block, k.pair(s, x, y, w, h, (head, line), (28, 20), k.on) words on it,
     # k.fill(s, x, y, w, h, k.solid) a dark field for white words; k.lead["fill"] and k.lead["field"] are the lead colour, strong and pale
 """
+import contextlib
+import functools
+import io
+import json
 import re
 import sys
 import tempfile
@@ -230,7 +238,7 @@ class Plain:
         foot = 0.42 * u
         say = str(page.get("takeaway") or "")
         side = 0.26 * w if say and self.wide else 0
-        low = 1.2 * u if say and not self.wide else 0
+        low = max(1.2 * u, self.aside_h(w, say) + 0.3 * u) if say and not self.wide else 0
         many = len(page["categories"]) > 8
         dk.native_chart(s, x - 0.08 * u, top, w - side - (0.3 * u if side else 0), h - foot - low,
                         page["categories"], [(n, v) for n, v in page["series"]], kind="line" if many else "column",
@@ -247,6 +255,10 @@ class Plain:
             self.rule(s, x, y, w, self.accent, 0.03)
             y += 0.16 * self.u
         self.put(s, x, y, w, say, 22, bold=True, face=self.head)
+
+    def aside_h(self, w, say):
+        """How tall the message under a chart is."""
+        return self.dk.measure_text([(say, True)], w, 22 * self.u, font=self.head)
 
     def series(self):
         return None                                              # the palette set for the deck
@@ -303,6 +315,9 @@ class Structured(Plain):
             self.fetched[names] = got
         return self.fetched[names]
 
+    def to_the_foot(self, s):
+        self.dk.design_intent(s, envelope="bleed", reason="the fields of colour that say what the talk holds run off the foot of the page")
+
     def block(self, s, x, y, w, h, fill, round=True):
         self.dk.box(s, x, y, w, h, fill=fill, round=round, r=0.14 * self.u if round else None)
 
@@ -313,7 +328,7 @@ class Structured(Plain):
             self.dk.icon_tile(s, x, y, size, str(png), fill=colour, glyph="FFFFFF", alt="")
         else:
             self.dk.disc(s, x, y, size, fill=colour)
-            pt = 32 * size / self.u
+            pt = max(32 * size, 14.5) / self.u                    # white on a mid tone reads from 14 points bold up
             self.put(s, x, y + size / 2 - pt * 0.0115 * self.u, size, str(i + 1), pt, "FFFFFF", True, self.head, self.dk.PP_ALIGN.CENTER)
 
     def tall_as(self, w, words, size, bold=False):
@@ -321,6 +336,15 @@ class Structured(Plain):
         dk, face = self.dk, self.head if bold else self.dk.FONT
         lines = line_words.fit(words, w - dk.TEXT_INSET_LR, size * self.u, face, dk.EADISPLAY if bold else None, bold)
         return sum(dk.measure_text([(ln, bold)], w, size * self.u, font=face) for ln in lines) + 0.06
+
+    def cuts(self, w, words, size, bold=False):
+        """The words that do not stand on one line of this width: the line would break inside them."""
+        return [one for one in re.split(r"[\s-]+", words) if len(one) > 6 and not self.dk.script_of(one)
+                and self.tall_as(0.97 * w, one, size, bold) > 1.5 * self.tall_as(99, "x", size, bold)]   # a renderer may set it a hair wider
+
+    def usual(self, z, w, h, items):
+        """The usual (head, line) sizes of a card; where an item does not fit its room, the largest that do."""
+        return z if all(self.tall_as(w, a, z[0], True) + self.tall_as(w, b, z[1]) <= h for a, b in items) else self.size(w, h, items, 22)
 
     def head_size(self, room, page):
         """The largest size at which every head of a row stands on one line; 22 where none does."""
@@ -334,14 +358,17 @@ class Structured(Plain):
 
     def title(self, s, x, y, w, words):
         self.due = s, words
-        return super().title(s, x, y, w, words)
+        z = 32 if self.tall_as(w, words, 32, True) < 2.4 * self.tall_as(99, "x", 32, True) and not self.cuts(w, words, 32, True) else self.heading(w, words, (28, 26, 24))
+        return self.put(s, x, y, w, words, z, bold=True, face=self.head) + 0.3 * self.u
 
-    due = None, None
+    due, cut = (None, None), []                                   # the words that wait for their title box; words cut in two so far
 
     def put(self, s, x, y, w, words, *a, **kw):
         """As in Plain; and the words a page was opened with become its real title (the outline, the slide list, a screen reader),
         read before any other text, wherever the form sets them."""
         b = super().put(s, x, y, w, words, *a, **kw)
+        bold = kw.get("bold", len(a) > 2 and a[2])
+        self.cut += self.cuts(w, words, a[0], bold)
         if self.due[0] is s and self.due[1] == words:
             self.due, dk = (None, None), self.dk
             sh = s.shapes[-1]
@@ -360,28 +387,28 @@ class Structured(Plain):
         names = [i[0] for i in words["points"]["items"]]
         s, n = self.new(words["title"])[0], len(names)
         m, strip = 0.075 * W, not self.wide or (self.d.get("cover") in ("centred", "full-bleed-type"))
+        self.to_the_foot(s)
         side = 0 if strip else 0.36 * W                         # what the talk holds, in the colours it keeps
         low = (0.44 if not self.wide else 0.30) * H if strip else 0
         mid = dk.PP_ALIGN.CENTER if strip and self.wide else None
         tw = W - side - 2 * m
-        size = 50 if self.tall_as(tw, words["title"], 50, True) < 2.6 * u else 40
-        th, sh = self.tall_as(tw, words["title"], size, True), self.tall_as(tw, words["subtitle"], 20)
+        sh = self.tall_as(tw, words["subtitle"], 20)
+        size = next((z for z in (50, 40, 36, 32, 28, 26, 24, 22, 20) if not self.cuts(tw, words["title"], z, True)
+                     and self.tall_as(tw, words["title"], z, True) < min(2.6 * u if z == 50 else 99, H - low - sh - 1.4 * u)), 28)
+        th = self.tall_as(tw, words["title"], size, True)
         top = (H - low - th - sh - 0.3 * u) / 2 + 0.1 * u
         self.rule(s, (W - 0.9 * u) / 2 if mid is not None else m, top - 0.34 * u, 0.9 * u, self.accent, 0.06)
         b = self.put(s, m, top, tw, words["title"], size, bold=True, face=self.head, align=mid)
         self.put(s, m, b + 0.3 * u, tw, words["subtitle"], 20, dk.MUTE, align=mid)
+        bw, bh = (W / n, low) if strip and self.wide else (side or W, (low or H) / n)
+        d, inset = min(0.95 * u, 0.56 * bh), 0.45 * u if self.wide else m
+        room = bw - inset - d - 0.45 * u
+        z = self.size(room, bh - 0.2 * u, [(name, "") for name in names], 22, 3)[0]
         for i, (name, k) in enumerate(zip(names, self.kinds)):
-            if strip and self.wide:
-                bx, by, bw, bh = i * W / n, H - low, W / n, low
-            else:
-                bw, bh = side or W, (low or H) / n
-                bx, by = W - bw, H - (n - i) * bh
+            bx, by = (i * bw, H - low) if strip and self.wide else (W - bw, H - (n - i) * bh)
             self.block(s, bx, by, bw, bh, k["fill"], round=False)
-            d = min(0.95 * u, 0.56 * bh)
-            ix = bx + (0.45 * u if self.wide else m)
-            self.mark(s, ix, by + (bh - d) / 2, d, words["points"], i, k["disc"])
-            room = bx + bw - ix - d - 0.45 * u
-            self.put(s, ix + d + 0.2 * u, by + (bh - self.tall_as(room, name, 22, True)) / 2, room, name, 22, self.on, True, self.head)
+            self.mark(s, bx + inset, by + (bh - d) / 2, d, words["points"], i, k["disc"])
+            self.put(s, bx + inset + d + 0.2 * u, by + (bh - self.tall_as(room, name, z, True)) / 2, room, name, z, self.on, True, self.head)
 
     def points(self, page):
         u = self.u
@@ -403,11 +430,11 @@ class Structured(Plain):
                 self.put(s, bx + pad, ty + heads + 0.1 * u, room, line, 18, self.on)
         else:
             each = (h - gap * (n - 1)) / n                       # few things: taller cards, a larger mark and larger words, down to the foot
-            d = min(1.05 * u * max(1, each / (2.6 * u)), 1.5 * u)
+            d = min(1.05 * u * max(1, each / (2.6 * u)), 1.5 * u, 0.84 * each)
             room = w - 2 * pad - d - 0.3 * u
-            z = self.size(room, each - 0.66 * u, page["items"], 28) if each > 2.6 * u else (23, 18)
+            z = self.size(room, each - 0.66 * u, page["items"], 28) if each > 2.6 * u else self.usual((23, 18), room, each - 0.3 * u, page["items"])
             most = max(self.tall_as(room, a, z[0], True) + self.tall_as(room, b, z[1]) for a, b in page["items"]) + 0.66 * u
-            bh = min(each, max(3.8 * u, most))
+            bh = min(each, max(4.7 * u, most))
             for i, ((head, line), k) in enumerate(zip(page["items"], self.kinds)):
                 by = top + i * (bh + gap)
                 a, b = self.tall_as(room, head, z[0], True), self.tall_as(room, line, z[1])
@@ -448,10 +475,11 @@ class Structured(Plain):
                 b = self.put(s, bx + 0.12 * u, yy + tall + 0.34 * u, room, head, size, bold=True, face=self.head)
                 self.put(s, bx + 0.12 * u, b + 0.1 * u, room, line, 18, dk.MUTE)
         else:
-            gap, d = 0.42 * u, 0.9 * u
-            each, room = (h - gap * (n - 1)) / n, w - d - 0.95 * u
-            bh = min(each, 3.0 * u)
-            z = self.size(room, bh - 0.5 * u, page["items"], 28) if each > 1.9 * u else (22, 17)
+            gap = min(0.42 * u, 0.27 * h / n)
+            each = (h - gap * (n - 1)) / n
+            d, bh = min(0.9 * u, 0.84 * each), min(each, 3.4 * u)
+            room = w - d - 0.95 * u
+            z = self.size(room, bh - 0.5 * u, page["items"], 28) if each > 1.9 * u else self.usual((22, 17), room, bh - max(0.24 * u, 0.18), page["items"])
             for i, (head, line) in enumerate(page["items"]):
                 by = top + i * (bh + gap)
                 a, b = self.tall_as(room, head, z[0], True), self.tall_as(room, line, z[1])
@@ -460,7 +488,7 @@ class Structured(Plain):
                 self.put(s, x + d + 0.6 * u, by + (bh - a - b) / 2, room, head, z[0], self.on, True, self.head)
                 self.put(s, x + d + 0.6 * u, by + (bh - a - b) / 2 + a, room, line, z[1], self.on)
                 if i < n - 1:
-                    dk.arrow(s, x + 0.3 * u + d / 2 - 0.13 * u, by + bh + 0.08 * u, 0.26 * u, gap - 0.16 * u, dk._as_rgb(self.lead["mark"]), "down")
+                    dk.arrow(s, x + 0.3 * u + d / 2 - 0.13 * u, by + bh + 0.19 * gap, 0.26 * u, 0.62 * gap, dk._as_rgb(self.lead["mark"]), "down")
 
     def series(self):
         """The chart's colours: the accent, then the ink; where a dark accent is hardly told from the ink, the lead's pale tone instead."""
@@ -469,11 +497,28 @@ class Structured(Plain):
             return None
         return [self.accent, dk._as_rgb(self.lead["fill"]), dk.MUTE] + [dk._as_rgb(k["disc"]) for k in self.kinds]
 
+    def aside_h(self, w, say):
+        pad = 0.26 * self.u
+        return self.tall_as(w - 2 * pad, say, self.heading(w - 2 * pad, say, (22, 20, 18), 8), True) + 2 * pad
+
     def aside(self, s, x, y, w, say):
         pad = 0.26 * self.u
         z = self.heading(w - 2 * pad, say, (22, 20, 18), 8)
         self.block(s, x, y, w, self.tall_as(w - 2 * pad, say, z, True) + 2 * pad, self.lead["wash"])
         self.put(s, x + pad, y + pad, w - 2 * pad, say, z, self.lead["text"], True, self.head)
+
+
+ROOM = ("CHIP/LABEL TOO SMALL", "FOOTER", "OCCLUSION", "OVERFLOW", "OVERLAP", "RULE THROUGH TEXT", "TEXT COLLISION", "TEXT PADDING")
+
+
+def faults(prs):
+    """How many faults of room (the kind a smaller scale can heal) the deck's own check finds on the pages of `prs`."""
+    import lint_deck
+    with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
+        prs.save(tmp + "/page.pptx")
+        lint_deck.lint(tmp + "/page.pptx", json_out=tmp + "/said.json", notes_ok=True)
+        said = json.loads(Path(tmp, "said.json").read_text(encoding="utf-8"))["findings"]
+    return sum(f["text"].startswith(ROOM) for f in said)
 
 
 # ── the forms ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -482,7 +527,7 @@ class _Form(Structured):
 
     def __init__(self, prs, d, words):
         super().__init__(prs, d, words)
-        dk = self.dk
+        dk, self.tight = self.dk, []
         ground, ink = dk.GROUND or dk._as_rgb(dk.WHITE), dk._as_rgb(self.on)
         self.solid, self.strong = self.on, self.deep             # a strong field with white words on it; words in the lead's colour
         self.glow, self.floor, self.tray = self.lead["fill"], self.sch["context"], "FFFFFF"     # coloured words on that field; under the tiles; under a chart
@@ -494,6 +539,50 @@ class _Form(Structured):
                         "muted": dk._blend(dk._as_rgb(self.sch["muted"]), ink, 0.25)}
             self.floor = self.sch["context"]
 
+    # (title and furniture, content): the content goes smaller first, so that the frame stays the same from page to page
+    SCALES = (1, 1), (1, .94), (1, .88), (1, .82), (.88, .82), (.88, .76), (.76, .76)
+
+    def fitted(self, draw, words, *a):
+        """Draw a page at the largest scale at which every word has its room, judged on a trial page by the check the finished deck
+        goes through. A wide face, long words, a narrow page: each takes what a fixed size had left. A page that is still too full,
+        or fits only when small, is named in `tight` and printed."""
+        prs, best = self.prs, None
+        try:
+            for scale in self.SCALES:
+                self.prs = self.dk.blank_deck(self.W, self.H)
+                self.cut = []
+                self.at_scale(scale, draw, words, *a)
+                n = faults(self.prs) + len(self.cut)
+                if best is None or n < best[0]:
+                    best = n, scale, self.cut
+                if not n:
+                    break
+        finally:
+            self.prs = prs
+        self.at_scale(best[1], draw, words, *a)
+        if best[0] or best[1][1] < .8:
+            self.tight.append("{!r} holds more words than this page has room for: they {}. Shorten its lines, or make it two pages".format(
+                words["title"], "do not fit at any readable size" if best[0] else "fit only at {:.0%} of the usual size".format(best[1][1]))
+                if not best[2] else "{!r}: {} too long for its place in this form and would be cut in two. Use a shorter word, or another form".format(
+                words["title"], ", ".join(map(repr, dict.fromkeys(best[2]))) + (" is" if len(set(best[2])) == 1 else " are")))
+            print("structured_pages: " + self.tight[-1])
+
+    def at_scale(self, scale, draw, *a):
+        u = self.u
+
+        def page(*b, **kw):
+            now, self.u = self.u, u * scale[0]
+            try:
+                return type(self).page(self, *b, **kw)
+            finally:
+                self.u = now
+        self.page, self.u = page, u * scale[1]
+        try:
+            draw(*a)
+        finally:
+            self.u = u
+            del self.page
+
     def pair_h(self, w, item, size):
         head, line = item
         return self.tall_as(w, head, size[0], True) + (0.08 * self.u + self.tall_as(w, line, size[1]) if line else 0)
@@ -504,10 +593,14 @@ class _Form(Structured):
         def fits(z, most):
             one = self.tall_as(99, "x", z[0], True)
             return all(self.pair_h(w, i, z) <= h and self.tall_as(w, i[0], z[0], True) < (most + .4) * one
-                       and self.whole(w, i[0], z[0]) for i in items)
+                       and self.whole(w, i[0], z[0]) and not self.cuts(w, i[1], z[1]) for i in items)
         ladder = [z for z in ((40, 22), (34, 21), (30, 20), (28, 20), (26, 19), (24, 18), (22, 18), (20, 17), (18, 16), (16, 14)) if z[0] <= big]
         good = [(next((z for z in ladder if fits(z, most)), ladder[-1]), least) for most, least in ((1, 22), (rows, 20), (rows + 1, 20), (rows + 2, 20))]
         return next((z for z, least in good if z[0] >= least), max(good)[0])
+
+    def fit(self, w, h, lines, big):
+        """The largest size, up to `big`, at which every one of `lines` stands in w x h."""
+        return next((z for z in range(big, 14, -1) if all(self.tall_as(w, b, z) <= h and not self.cuts(w, b, z) for b in lines)), 14)
 
     def pair(self, s, x, y, w, h, item, size, ink=None, soft=None, align=None, at=0.5, row=()):
         """A head and its line as one block; `at` 0 top, .5 middle, 1 foot of the room. `row`: the items that stand beside it,
@@ -536,16 +629,18 @@ class _Form(Structured):
             at += len(words[at:]) - len(words[at:].lstrip())
             if line_words.cut_cost(words, at) > 1 or even and ln[-1].isalnum() and len(ln) < 0.45 * max(map(len, lines)):
                 return False
-        return all(self.tall_as(w, one, size, True) < 1.5 * self.tall_as(99, "x", size, True) for one in words.split() if not dk.script_of(one))
+        return not self.cuts(w, words, size, True)
 
     def heading(self, w, words, sizes=(32, 28, 24), rows=2, h=99):
         """The largest of `sizes` at which a title stands in `rows` lines and in `h`; one step or two smaller where that keeps
-        a Chinese or Japanese word whole and its lines of a like length, or a title that may take two lines on one."""
+        a Chinese or Japanese word whole and its lines of a like length, or a title that may take two lines on one; and as small as
+        20 where a long word would be cut in two at all of them."""
         def fits(z, most=rows):
             tall = self.tall_as(w, words, z, True)
             return tall <= h and tall < (most + .4) * self.tall_as(99, "x", z, True)
 
-        good = [z for z in sizes if fits(z)] or [sizes[-1]]
+        good = [z for z in (*sizes, *range(sizes[-1] - 2, 19, -2)) if not self.cuts(w, words, z, True) and fits(z)]
+        good = [z for z in good if z in sizes] or good or [z for z in sizes if fits(z)] or [sizes[-1]]
         near = [z for z in good if z >= 0.75 * good[0]]
         return next((z for z in near if rows <= 2 and fits(z, 1)), next((z for z in near if self.whole(w, words, z, True)), good[0]))
 
@@ -607,7 +702,7 @@ class _Form(Structured):
     def hair(self, s, x, y, w, colour=None, h=None):
         """A dividing line, across, or down where it has a height."""
         c = self.dk.box(s, x, y, w if h is None else 0.014 * self.u, 0.014 * self.u if h is None else h, fill=colour or self.sch["line"])
-        self.dk.decorative(c, "a dividing line: the space on both sides already sets the parts apart")
+        return self.dk.decorative(c, "a dividing line: the space on both sides already sets the parts apart")
 
     def disc(self, s, cx, cy, r, colour, why, **kw):
         """A disc other things sit on or that runs off the page, said to the checks as what it is."""
@@ -679,6 +774,7 @@ class _Brief(_Form):
         s, x, y, w, h = self.page(page["title"], self.section(page, 5))
         row, lw = min(h / n, 1.35 * u), 0.42 * w
         z = self.size(lw - 1.5 * u, row - 0.42 * u, [(a, "") for a, _b in page["items"]], 24)
+        bz = self.fit(w - lw - 0.35 * u, row - 0.16 * u, [b for _a, b in page["items"]], 20)
         for i, (a, b) in enumerate(page["items"]):
             yy = y + i * row
             c = dk._flat(s.shapes.add_shape(MSO_SHAPE.PENTAGON, Inches(x), Inches(yy + 0.08 * u), Inches(lw), Inches(row - 0.16 * u)))
@@ -688,7 +784,7 @@ class _Brief(_Form):
             c.line.fill.background()
             self.mid(s, x + 0.2 * u, yy, 0.6 * u, row, str(i + 1), 30, self.on)
             self.mid(s, x + 0.85 * u, yy, lw - 1.5 * u, row, a, z[0], self.on)
-            self.mid(s, x + lw + 0.35 * u, yy, w - lw - 0.35 * u, row, b, 20, None, False)
+            self.mid(s, x + lw + 0.35 * u, yy, w - lw - 0.35 * u, row, b, bz, None, False)
             if i < n - 1:
                 self.hair(s, x + lw + 0.35 * u, yy + row, w - lw - 0.35 * u)
 
@@ -714,10 +810,11 @@ class _Report(_Form):
 
     def page(self, title, at=0, gap=0.3):
         s, m, W, H, u = self.new(title)
-        bar = 1.2 * u if self.wide else 1.5 * u
+        z = self.heading(W - 2 * m, title, (30, 26, 24, 22), 1 if self.wide else 2)
+        bar = max((1.2 if self.wide else 1.5) * u, self.tall_as(W - 2 * m, title, z, True) + 0.44 * u)
         self.fill(s, 0, 0, W, bar, self.deep)
         self.rule(s, 0, bar, W, self.lead["fill"], 0.07)
-        self.mid(s, m, 0, W - 2 * m, bar, title, self.heading(W - 2 * m, title, (30, 26, 24, 22), 1 if self.wide else 2), "FFFFFF")
+        self.mid(s, m, 0, W - 2 * m, bar, title, z, "FFFFFF")
         return s, m, bar + 0.5 * u, W - 2 * m, H - bar - 1.0 * u
 
     def points(self, page):
@@ -728,8 +825,9 @@ class _Report(_Form):
         gap, d = 0.3 * u, 1.5 * u
         bw = (w - gap * (n - 1)) / n
         z = self.size(bw - 0.4 * u, 1.2 * u, [(a, "") for a, _b in page["items"]], 24)[0]
-        bar = max(1.0 * u, max(self.tall_as(bw - 0.4 * u, a, z, True) for a, _b in page["items"]) + 0.36 * u)
-        t = max(self.tall_as(bw - 0.6 * u, b, 19) for _a, b in page["items"])
+        bar = max(1.0 * u, max(self.tall_as(bw - 0.4 * u, a, z, True) for a, _b in page["items"]) + max(0.36 * u, 0.3))
+        bz = self.fit(bw - 0.6 * u, h - bar - d - 0.7 * u, [b for _a, b in page["items"]], 19)
+        t = max(self.tall_as(bw - 0.6 * u, b, bz) for _a, b in page["items"])
         top = y + bar + (h - bar - d - 0.4 * u - t) / 2
         for i, ((a, b), k) in enumerate(zip(page["items"], self.kinds)):
             bx = x + i * (bw + gap)
@@ -737,7 +835,7 @@ class _Report(_Form):
             self.fill(s, bx, y, bw, bar, k["fill"])
             self.mid(s, bx + 0.2 * u, y, bw - 0.4 * u, bar, a, z, self.on, align=c)
             self.mark(s, bx + (bw - d) / 2, top, d, page, i, k["disc"])
-            self.put(s, bx + 0.3 * u, top + d + 0.4 * u, bw - 0.6 * u, b, 19, self.on, align=c)
+            self.put(s, bx + 0.3 * u, top + d + 0.4 * u, bw - 0.6 * u, b, bz, self.on, align=c)
 
     def steps(self, page):
         if not self.wide:
@@ -829,7 +927,7 @@ class _Sidebar(_Form):
         gap = 0.22 * u
         bh = (h - gap * (n - 1)) / n
         d = min(1.15 * u, 0.62 * bh)
-        z = self.size(w - d - 1.1 * u, bh - 0.24 * u, page["items"])
+        z = self.size(w - d - 1.1 * u, bh - max(0.24 * u, 0.18), page["items"])
         for i, (item, k) in enumerate(zip(page["items"], self.kinds)):
             by = y + i * (bh + gap)
             self.block(s, x, by, w, bh, k["fill"])
@@ -866,6 +964,7 @@ class _Tabs(_Sidebar):
         c, tw, band = self.dk.PP_ALIGN.CENTER, W - 2.6 * m, 0.9 * u
         self.fill(s, 0, 0, W, 0.42 * u, self.solid)
         self.fill(s, 0, H - band, W, band, self.solid)
+        self.to_the_foot(s)
         n, cw = len(self.sections), (W - 2 * m) / len(self.sections)
         for i, name in enumerate(self.sections):
             self.mid(s, m + i * cw + 0.1 * u, H - band, cw - 0.2 * u, band, name, 17 if self.wide else 16, "FFFFFF", False, c)
@@ -888,13 +987,14 @@ class _Tabs(_Sidebar):
         bh, lw = (h - gap * (n - 1)) / n, 0.40 * w
         d = min(0.95 * u, 0.6 * bh)
         z = self.size(lw - d - 0.9 * u, bh - 0.2 * u, [(a, "") for a, _b in page["items"]], 26)[0]
+        bz = self.fit(w - lw - 0.8 * u, bh - 0.2 * u, [b for _a, b in page["items"]], 20)
         for i, ((a, b), k) in enumerate(zip(page["items"], self.kinds)):
             by = y + i * (bh + gap)
             self.fill(s, x, by, lw, bh, k["fill"])
             self.fill(s, x + lw, by, w - lw, bh, self.sch["panel"])
             self.mark(s, x + 0.35 * u, by + (bh - d) / 2, d, page, i, k["disc"])
             self.mid(s, x + d + 0.6 * u, by, lw - d - 0.8 * u, bh, a, z, self.on)
-            self.mid(s, x + lw + 0.4 * u, by, w - lw - 0.8 * u, bh, b, 20, self.on, False)
+            self.mid(s, x + lw + 0.4 * u, by, w - lw - 0.8 * u, bh, b, bz, self.on, False)
 
     def steps(self, page):
         if not self.wide:
@@ -927,11 +1027,12 @@ class _Table(_Form):
     def cover(self, words):
         s, m, W, H, u = self.new(words["title"])
         tw, n = 0.8 * W - m, len(self.titles)
-        b = self.put(s, m, 0.95 * u, tw, words["title"], self.heading(tw, words["title"], (48, 42, 36), 2 if self.wide else 4), bold=True, face=self.head)
-        self.put(s, m, b + 0.25 * u, tw, words["subtitle"], 20, self.dk.MUTE)
         lines = max(self.tall_as(W - 2 * m - 1.3 * u, a, 20 if self.wide else 18) for a in self.titles) + 0.16 * u
         row = max(min(0.95 * u, (H - 4.1 * u) / n), lines)
         top = H - 0.75 * u - n * row
+        z = self.heading(tw, words["title"], (48, 42, 36, 30), 2 if self.wide else 4, top - self.tall_as(tw, words["subtitle"], 20) - 1.45 * u)
+        b = self.put(s, m, 0.95 * u, tw, words["title"], z, bold=True, face=self.head)
+        self.put(s, m, b + 0.25 * u, tw, words["subtitle"], 20, self.dk.MUTE)
         self.rule(s, m, top, W - 2 * m, self.dk.DEEP, 0.045)
         for i, name in enumerate(self.titles):
             self.mid(s, m + 0.1 * u, top + i * row, 0.9 * u, row, "{:02d}".format(i + 1), 22, self.strong)
@@ -941,15 +1042,17 @@ class _Table(_Form):
     def page(self, title, at=0, gap=0.3):
         s, x, y, w, h = super().page(title, at, 0.28)
         self.rule(s, x, y, w, self.dk.DEEP, 0.045)
-        return s, x, y + 0.045 * self.u, w, h - 0.045 * self.u
+        clear = 0.045 * self.u if self.wide or not gap else 0.25 * self.u
+        return s, x, y + clear, w, h - clear
 
     def points(self, page):
         u, n = self.u, len(page["items"])
-        s, x, y, w, h = self.page(page["title"], self.section(page, 4))
+        s, x, y, w, h = self.page(page["title"], self.section(page, 4), 0)
         d, lw = min((0.85 if self.wide else 1.1) * u, 0.6 * h / n), 0.31 * w
         most = 0 if self.wide else max(self.tall_as(w - d - 0.75 * u, a, 24, True) + self.tall_as(w - d - 0.75 * u, b, 20) for a, b in page["items"]) + 0.5 * u
-        row = min(h / n, max(2.1 * u if self.wide else 3.4 * u, most))
+        row = min(h / n, max(2.1 * u if self.wide else 4.9 * u, most))
         z = self.size(lw - 0.2 * u, row - 0.2 * u, [(a, "") for a, _b in page["items"]], 24)[0]
+        bz = self.fit(x + w - (x + d + 0.55 * u) - lw - 0.2 * u, row - 0.2 * u, [b for _a, b in page["items"]], 20)
         both = self.size(w - d - 0.75 * u, row - 0.2 * u, page["items"], 24 if row < 2.6 * u else 28)
         for i, ((a, b), k) in enumerate(zip(page["items"], self.kinds)):
             yy, cx, ink = y + i * row, x + d + 0.55 * u, None if i % 2 else self.on
@@ -958,7 +1061,7 @@ class _Table(_Form):
             self.mark(s, x + 0.2 * u, yy + (row - d) / 2, d, page, i, k["disc"])
             if self.wide:
                 self.mid(s, cx, yy, lw - 0.2 * u, row, a, z, ink)
-                self.mid(s, cx + lw, yy, x + w - cx - lw - 0.2 * u, row, b, 20, ink, False)
+                self.mid(s, cx + lw, yy, x + w - cx - lw - 0.2 * u, row, b, bz, ink, False)
             else:
                 self.pair(s, cx, yy, w - d - 0.75 * u, row, (a, b), both, ink)
             self.hair(s, x, yy + row, w)
@@ -980,7 +1083,7 @@ class _Table(_Form):
             self.mid(s, cx + 0.25 * u, y + bar, cw - 0.4 * u, head, a, z[0], self.on)
             self.put(s, cx + 0.25 * u, y + bar + head + 0.28 * u, cw - 0.5 * u, b, z[1] + 1)
             if i:
-                self.hair(s, cx, y + bar, 0, h=body - bar)
+                self.dk.overlap_intent(self.hair(s, cx, y + bar, 0, h=body - bar), "the column's edge runs through its head and its words")
         self.rule(s, x, y + body, w, self.dk.DEEP, 0.03)
 
     def chart(self, page, source):
@@ -1031,7 +1134,7 @@ class _Bento(_Form):
             self.mark(s, x + p, y + p, d, page, i, k["disc"])
             self.pair(s, x + p, y + p, w - 2 * p, h - 2 * p, page["items"][i], z, self.on, at=1, row=row)
         else:
-            d = min(d, max(0.6 * u, w - 2 * p - 2.2 * u))                    # a narrow tile: the words before the mark
+            d = min(d if self.wide else min(1.1 * u, 0.62 * h), max(0.6 * u, w - 2 * p - 2.2 * u))      # a narrow tile: the words before the mark
             self.mark(s, x + p, y + (h - d) / 2, d, page, i, k["disc"])
             self.pair(s, x + p + d + 0.25 * u, y, w - 2 * p - d - 0.25 * u, h, page["items"][i], z, self.on)
 
@@ -1076,7 +1179,8 @@ class _Bento(_Form):
             each = (h - top - g * n) / n
             cells = [(m, m + top + g + i * (each + g), w, each) for i in range(n)]
             self.claim(s, m, m, w, top, page["title"])
-        sides = [(c[2] - 0.72 * u, c[3] - 0.72 * u) for c in cells]
+        sides = [(c[2] - 0.72 * u, c[3] - 0.72 * u) if self.wide or c[3] > 2.4 * u else         # a low tile: the words beside the mark
+                 (c[2] - 0.97 * u - min(1.1 * u, 0.62 * c[3]), c[3] - 0.3 * u) for c in cells]
         z = min(self.size(a, b - 1.3 * u if b > 2.6 * u else b, [i]) for (a, b), i in zip(sides, page["items"]))
         for i, c in enumerate(cells):
             foot = [j for j, o in enumerate(cells) if self.wide and o[1] + o[3] == c[1] + c[3] and o[2] <= c[2] + 0.5 * u]
@@ -1164,7 +1268,7 @@ class _Quad(_Form):
     def points(self, page):
         u = self.u
         s, cells = self.grid(page["title"], len(page["items"]))
-        d, above = min(1.15 * u, 0.42 * min(c[3] for c in cells)), cells[0][2] < 4.4 * u
+        d, above = min(1.15 * u, 0.42 * min(c[3] for c in cells)), cells[0][2] < max(4.4 * u, 0.95 * cells[0][3] if self.wide else 0)
         side, down = (0.4 * u, d + 0.7 * u) if above else (d + 0.75 * u, 0)
         z = self.size(cells[0][2] - side - 0.4 * u, cells[0][3] - down - 0.4 * u, page["items"], 28)
         for i, ((x, y, w, h), item, k) in enumerate(zip(cells, page["items"], self.kinds)):
@@ -1209,9 +1313,10 @@ class _Statement(_Form):
         s, m, W, H, u = self.new(words["title"])
         self.ground(s, self.solid)
         tw = W - 2 * m
-        z = self.heading(tw, words["title"], (80, 72, 64, 56, 48, 42), 3 if self.wide else 5, H - 3.2 * u)
+        g = (0.35 if self.wide else 0.6) * u
+        z = self.heading(tw, words["title"], (80, 72, 64, 56, 48, 42), 3 if self.wide else 5, H - 2.85 * u - g)
         t = self.tall_as(tw, words["title"], z, True)
-        self.put(s, m, H - 1.75 * u - t, tw, words["title"], z, "FFFFFF", True, self.head)
+        self.put(s, m, H - 1.4 * u - g - t, tw, words["title"], z, "FFFFFF", True, self.head)
         self.put(s, m, H - 1.4 * u, tw, words["subtitle"], 24, self.glow)
 
     def page(self, title, at=0, gap=0.3, ground=None):
@@ -1229,18 +1334,20 @@ class _Statement(_Form):
         tx = x + d + 0.4 * u
         lw = 0.42 * w if self.wide else x + w - tx
         z = self.size(lw, row - 0.1 * u, [(a, b if not self.wide else "") for a, b in page["items"]], 40)
+        bz = self.fit(x + w - tx - lw - 0.3 * u, row - 0.3 * u, [b for _a, b in page["items"]], 22)
         for i, ((a, b), k) in enumerate(zip(page["items"], self.kinds)):
             yy = y + i * row
             self.mark(s, x, yy + (row - d) / 2, d, page, i, k["disc"])
             if self.wide:
                 self.mid(s, tx, yy, lw, row, a, z[0])
-                self.mid(s, tx + lw + 0.3 * u, yy, x + w - tx - lw - 0.3 * u, row, b, 22, None, False)
+                self.mid(s, tx + lw + 0.3 * u, yy, x + w - tx - lw - 0.3 * u, row, b, bz, None, False)
             else:
                 self.pair(s, tx, yy, lw, row, (a, b), z)
 
     def steps(self, page):
         u, n = self.u, len(page["items"])
         s, x, y, w, h = self.page(page["title"], self.section(page, 5), ground=self.solid)
+        soft = next(c for c in (self.sch["context"], "FFFFFF") if c == "FFFFFF" or self.dk.contrast_ratio(self.dk._as_rgb(c), self.dk._as_rgb(self.solid)) >= 4.5)
         if self.wide:
             gap = 0.4 * u
             cw = (w - gap * (n - 1)) / n
@@ -1249,13 +1356,16 @@ class _Statement(_Form):
             top = y + max(0, 0.5 * (h - tall))
             for i, item in enumerate(page["items"]):
                 self.put(s, x + i * (cw + gap), top, cw, str(i + 1), 110 if n < 5 else 96, self.glow, True, self.head)
-                self.pair(s, x + i * (cw + gap), top + 1.9 * u, cw, h, item, z, "FFFFFF", self.sch["context"], at=0)
+                self.pair(s, x + i * (cw + gap), top + 1.9 * u, cw, h, item, z, "FFFFFF", soft, at=0)
         else:
             row = h / n
-            z = self.size(w - 1.6 * u, row - 0.2 * u, page["items"], 30)
+            z, big = self.size(w - 1.6 * u, row - 0.2 * u, page["items"], 30), self.fit(1.5 * u, row, ["8"], 80)
             for i, item in enumerate(page["items"]):
-                self.mid(s, x, y + i * row, 1.5 * u, row, str(i + 1), 80, self.glow)
-                self.pair(s, x + 1.6 * u, y + i * row, w - 1.6 * u, row, item, z, "FFFFFF", self.sch["context"])
+                self.mid(s, x, y + i * row, 1.5 * u, row, str(i + 1), big, self.glow)
+                self.pair(s, x + 1.6 * u, y + i * row, w - 1.6 * u, row, item, z, "FFFFFF", soft)
+
+    def aside_h(self, w, say):
+        return self.tall_as(w, say, self.heading(w, say, (34, 30, 26, 24), 7), True)
 
     def aside(self, s, x, y, w, say):
         self.put(s, x, y, w, say, self.heading(w, say, (34, 30, 26, 24), 7), self.strong, True, self.head)
@@ -1363,13 +1473,14 @@ class _Hub(_Form):
             top = max(0.6 * u, (0.56 * H - t - b - 0.3 * u) / 2)
             self.put(s, 0.11 * W, top, tw, words["title"], z, "FFFFFF", True, self.head, c)
             self.put(s, 0.11 * W, top + t + 0.3 * u, tw, words["subtitle"], 20, self.glow, align=c)
-            row, d = min(1.3 * u, 0.34 * H / n), 0.9 * u
+            row = min(1.3 * u, 0.34 * H / n)
+            d = min(0.9 * u, 0.84 * row)
             for i, ((a, _b), k) in enumerate(zip(page["items"], self.kinds)):
                 yy = 0.63 * H + i * row
                 self.mark(s, 0.16 * W, yy + (row - d) / 2, d, page, i, k["disc"])
                 self.mid(s, 0.16 * W + d + 0.3 * u, yy, 0.74 * W - d - 0.3 * u, row, a, 24)
             return
-        n, cx, cy, r = len(page["items"]), 0.72 * W, 0.5 * H, 0.61 * H
+        n, cx, cy, r = len(page["items"]), 0.72 * W, 0.5 * H, min(0.61 * H, 0.42 * W)
         self.disc(s, cx, cy, r, self.solid, "the one idea, cut by the edge of the page; its parts sit on the rim")
         x, row, d = cx - 0.68 * r, min(1.9 * u, 0.84 * H / n), 1.25 * u
         tw = W - x - 0.6 * u
@@ -1396,13 +1507,16 @@ class _Hub(_Form):
             box = (0.5 * u, cy - 0.6 * r, cx + 0.62 * r - 0.5 * u, 1.2 * r)     # clear of the marks on the rim
             room = (cx + r + 0.5 * u, 0.6 * u, W - cx - r - 1.1 * u, H - 1.2 * u)
         else:
-            self.at = (0.5 * W, 0.0, 0.62 * W)
-            cx, cy, r = self.at
-            box = (cx - 0.70 * r, 0.35 * u, 1.4 * r, 0.62 * r)
-            room = (0.7 * u, r + 0.5 * u, W - 1.4 * u, H - r - 1.1 * u)
+            r = 0.62 * W
+            low = min(r, 0.35 * H, H - 0.75 * W)                 # how far down the disc comes. On a shorter page it hangs higher and
+            if low < r:                                          # is wider: 0.84 of the page at four fifths of its depth, so it holds the title
+                r = (0.1764 * W * W + 0.04 * low * low) / (0.4 * low)
+            self.at = cx, cy, r = 0.5 * W, low - r, r
+            box = (0.066 * W, 0.35 * u, 0.868 * W, 0.62 * low) if low >= 0.62 * W else (0.11 * W, 0.3 * u, 0.78 * W, 0.8 * low - 0.3 * u)
+            room = (0.7 * u, low + 0.5 * u, W - 1.4 * u, H - low - 1.1 * u)
         self.disc(s, cx, cy, r, self.solid, "the one idea, cut by the edge of the page; its parts sit on the rim")
         x, y, w, h = box
-        self.mid(s, x, y, w, h, title, self.heading(w, title, (34, 30, 28, 26, 24), 6, h), "FFFFFF", align=None if self.wide else c)
+        self.mid(s, x, y, w, h, title, self.heading(w, title, (34, 30, 28, 26, 24, 22, 20), 6, h), "FFFFFF", align=None if self.wide else c)
         return (s,) + room
 
     def points(self, page):
@@ -1430,16 +1544,19 @@ class _Hub(_Form):
         pitch = 0.9 * d
         x += (w - d - pitch * (n - 1)) / 2
         cw = min(pitch, d) - 0.25 * u
-        z = self.size(0.72 * d, 0.52 * d, [(a, "") for a, _b in page["items"]], 24)[0]
-        low = max(self.tall_as(cw, b, 18) for _a, b in page["items"])
+        big = min(34, 14 * d / u)                                # the number, and the head in what it leaves of the disc
+        under = max(0.36 * d, 0.13 * d + self.tall_as(d, "1", big, True))
+        z = self.size(0.72 * d, min(0.52 * d, 0.88 * d - under), [(a, "") for a, _b in page["items"]], 24)[0]
+        bz = self.fit(cw, h - d - 0.3 * u, [b for _a, b in page["items"]], 18)
+        low = max(self.tall_as(cw, b, bz) for _a, b in page["items"])
         top = y + max(0, 0.4 * (h - d - 0.3 * u - low))
         for i in range(n):
             self.disc(s, x + i * pitch + d / 2, top + d / 2, d / 2, self.tone(i, n), "each step reaches into the next", line="FFFFFF", line_w=3)
         for i, (a, b) in enumerate(page["items"]):
             bx = x + i * pitch
-            self.put(s, bx, top + 0.13 * d, d, str(i + 1), 34, self.on, True, self.head, c)
-            self.mid(s, bx + 0.14 * d, top + 0.36 * d, 0.72 * d, 0.44 * d, a, z, self.on, align=c)
-            self.put(s, bx + (d - cw) / 2, top + d + 0.3 * u, cw, b, 18, dk.MUTE, align=c)
+            self.put(s, bx, top + 0.13 * d, d, str(i + 1), big, self.on, True, self.head, c)
+            self.mid(s, bx + 0.14 * d, top + under, 0.72 * d, max(0.8 * d - under, self.tall_as(0.72 * d, a, z, True)), a, z, self.on, align=c)
+            self.put(s, bx + (d - cw) / 2, top + d + 0.3 * u, cw, b, bz, dk.MUTE, align=c)
 
     def chart(self, page, source):
         u, say = self.u, str(page.get("takeaway") or "")
@@ -1459,22 +1576,28 @@ class _Stairs(_Form):
         n = len(page["items"])
         lo, hi = ((0.17, 0.52) if self.wide else (0.12, 0.34))
         cw, tw = W / n, (0.70 if self.wide else 0.86) * W - m
-        z = self.heading(tw, words["title"], (50, 44, 38, 34), 3, (0.42 if self.wide else 0.4) * H)
-        b = self.put(s, m, 0.75 * u, tw, words["title"], z, bold=True, face=self.head)
-        self.put(s, m, b + 0.2 * u, 0.55 * W if self.wide else tw, words["subtitle"], 20, self.dk.MUTE)
+        most = 0.42 * H if self.wide else 0.4 * H
+        if m + tw > (n - 1) * cw + 0.04 * W:                     # the title runs out over the last step: it ends above it
+            most = (1 - hi) * H - 1.45 * u
+        z = self.heading(tw, words["title"], (50, 44, 38, 34, 30), 3, most)
+        b = self.put(s, m, 0.75 * u, tw, words["title"], z, bold=True, face=self.head) + 0.2 * u
         zz = self.size(cw - 0.5 * u, 0.8 * u, [(a, "") for a, _b in page["items"]], 24)[0]
+        low, free = max(lo * H, max(self.tall_as(cw - 0.5 * u, a, zz, True) for a, _b in page["items"]) + 0.45 * u), 0.55 * W if self.wide else tw
         for i, ((a, _b), k) in enumerate(zip(page["items"], self.kinds)):
-            tall = (lo + (hi - lo) * i / (n - 1.0)) * H
+            tall = low + (hi * H - low) * i / (n - 1.0)
+            if tall > H - b - 0.9 * u:
+                free = min(free, i * cw - m - 0.2 * u)
             self.fill(s, i * cw, H - tall, cw, tall, k["fill"])
             self.put(s, i * cw + 0.3 * u, H - tall + 0.25 * u, cw - 0.5 * u, a, zz, self.on, True, self.head)
+        self.put(s, m, b, free, words["subtitle"], 20, self.dk.MUTE)
 
     def points(self, page):
         u, n = self.u, len(page["items"])
         s, x, y, w, h = self.page(page["title"], self.section(page, 4), 0.4)
         gap, off = 0.14 * u, (0.085 if self.wide else 0.05) * w
-        bh = min((h - gap * (n - 1)) / n, (2.3 if self.wide else 3.6) * u)
+        bh = min((h - gap * (n - 1)) / n, (2.3 if self.wide else 4.7) * u)
         d = min((1.0 if bh < 2.6 * u else 1.25) * u, 0.6 * bh)
-        z = self.size(w - off * (n - 1) - d - 1.2 * u, bh - 0.24 * u, page["items"], 26 if bh < 2.6 * u else 28)
+        z = self.size(w - off * (n - 1) - d - 1.2 * u, bh - max(0.24 * u, 0.18), page["items"], 26 if bh < 2.6 * u else 28)
         for i, (item, k) in enumerate(zip(page["items"], self.kinds)):
             bx, by, bw = x + i * off, y + i * (bh + gap), w - off * (n - 1)
             self.fill(s, bx, by, bw, bh, k["fill"])
@@ -1523,12 +1646,12 @@ class _House(_Form):
         eaves, base = (0.25 if self.wide else 0.17) * H, 0.3 * u
         self.roof(s, x, 0.45 * u, w, eaves - 0.45 * u, self.deep)
         ix, iw, low = x + 0.05 * w, 0.90 * w, (0.24 if self.wide else 0.3) * H
-        z = self.heading(iw, words["title"], (48, 42, 36, 32), 2 if self.wide else 4)
-        t, b = self.tall_as(iw, words["title"], z, True), self.tall_as(iw, words["subtitle"], 20)
-        room = H - 0.45 * u - base - low - eaves
-        top = eaves + (room - t - b - 0.15 * u) / 2
+        room, b, g = H - 0.45 * u - base - low - eaves, self.tall_as(iw, words["subtitle"], 20), (0.15 if self.wide else 0.3) * u
+        z = self.heading(iw, words["title"], (48, 42, 36, 32, 28, 26), 2 if self.wide else 4, room - b - g - 0.3 * u)
+        t = self.tall_as(iw, words["title"], z, True)
+        top = eaves + (room - t - b - g) / 2
         self.put(s, ix, top, iw, words["title"], z, bold=True, face=self.head, align=c)
-        self.put(s, ix, top + t + 0.15 * u, iw, words["subtitle"], 20, self.dk.MUTE, align=c)
+        self.put(s, ix, top + t + g, iw, words["subtitle"], 20, self.dk.MUTE, align=c)
         gap, by = 0.3 * u, H - 0.45 * u - base - low
         pw = (iw - gap * (n - 1)) / n
         zz = self.size(pw - 0.3 * u, low * 0.8, [(a, "") for a, _b in page["items"]], 24)[0]
@@ -1543,7 +1666,7 @@ class _House(_Form):
         flat = 0.62 if self.wide else 0.7
         tw = (flat + 0.08) * w
         z = self.heading(tw, title, (30, 28, 26, 24, 22), 2 if self.wide else 3)
-        tall = max(1.35 * u, self.tall_as(tw, title, z, True) + 0.55 * u)
+        tall = max(1.35 * u, self.tall_as(tw, title, z, True) + 0.65 * u)
         self.roof(s, x, y, w, tall, self.deep, flat)
         self.mid(s, x + (w - tw) / 2, y + 0.04 * u, tw, tall, title, z, "FFFFFF", align=self.dk.PP_ALIGN.CENTER)
         self.foot = 0.28 * u
@@ -1587,7 +1710,7 @@ class _House(_Form):
     def chart(self, page, source):
         u, say, c = self.u, str(page.get("takeaway") or ""), self.dk.PP_ALIGN.CENTER
         s, x, y, w, h = self.page(page["title"], self.section(page))
-        t = max(0.62 * u, self.tall_as(w, say, 22, True) + 0.24 * u) if say else 0
+        t = max(0.62 * u, self.tall_as(w, say, 22, True) + 0.36 * u) if say else 0
         self.graph(s, x, y, w, h - (t + 0.1 * u if say else 0), page, source)
         if say:                                                 # what the figures come to is what the house stands on
             self.fill(s, 0.05 * self.W, self.H - 0.4 * u - self.foot - t, 0.90 * self.W, t, self.lead["fill"])
@@ -1614,4 +1737,7 @@ def defaults(d):
 
 def use(d, prs, words):
     """The form of a structured direction, ready to add slides to `prs`: .cover, .points, .steps, .chart, .page (see the top)."""
-    return FORMS[d.get("form") or "cards"][0](prs, d, words)
+    k = FORMS[d.get("form") or "cards"][0](prs, d, words)
+    for name in ("cover", "points", "steps", "chart", "compare"):
+        setattr(k, name, functools.partial(k.fitted, getattr(k, name)))
+    return k

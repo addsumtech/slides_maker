@@ -42,7 +42,10 @@ LATER = [("points", {"title": "Who to ask", "nav": "Help", "items": [["Animals",
 OPTIONS = {"title": "A heat pump costs more now and lowers the bills", "nav": "Help", "columns": ["Repair the boiler", "Heat pump"], "pick": "Heat pump",
            "rows": [["Work", "Quick", "Two weeks longer"], ["Bills afterwards", "Same as today", "Lower every year"], ["Spare parts", "Weeks to arrive", "In stock"]],
            "takeaway": "The dearer choice is the cheaper one to live with"}
-CASES = [(EN, (13.333, 7.5), {}), (ZH, (7.5, 13.333), {}), (LONG, (10, 7.5), {"bg": "#14202B", "ink": "#F3F5F7", "mute": "#AEB9C2"})]
+WIDE = {"font_body": "DejaVu Sans", "font_display": "DejaVu Sans"}       # a wide face (Verdana's widths): what a deck without its own face falls back to
+CASES = [(EN, (13.333, 7.5), {}), (ZH, (7.5, 13.333), {}), (LONG, (10, 7.5), {"bg": "#14202B", "ink": "#F3F5F7", "mute": "#AEB9C2"}),
+         (dict(LONG, chart=dict(EN["chart"], title="Requests to correct a record fell once patients could read it", takeaway="Most came in the first three months")), (7.5, 7.5), WIDE),
+         (EN, (10, 5.625), WIDE), (ZH, (7.5, 10), {})]
 
 
 def plain(form=None, **more):
@@ -112,6 +115,14 @@ def one(case):
         text = [x for x in slide.shapes if x.has_text_frame and x.text_frame.text.strip()]
         if slide.shapes.title is None or slide.shapes.title.top < 0 or text[0] != slide.shapes.title:
             fails.append("{} {}: page {}'s title is not its visible heading, first of its words".format(form, size, n))
+        if form == "hub" and n > 1 and i < len(CASES) and size[1] >= size[0]:      # white words stay on the disc they were set on
+            disc = max(slide.shapes, key=lambda x: x.width)
+            box = lint_deck._rbox(next(b for b in lint_deck._boxes(slide, *size) if b["text"] and slide.shapes.title.text_frame.text[:9] in b["full"]))
+            cx, cy, r = (disc.left + disc.width / 2) / 914400, (disc.top + disc.height / 2) / 914400, disc.width / 2 / 914400
+            fails += ["{} {}: page {}'s title leaves its disc".format(form, size, n) for x in box[::2] if (x - cx) ** 2 + (box[3] - cy) ** 2 > r * r]
+        said_at = [(lint_deck._rbox(b), b["full"][:20]) for b in lint_deck._boxes(slide, *(size if i < len(CASES) else (13.333, 7.5))) if b["text"]]
+        fails += ["{} {}: page {}: {!r} runs into {!r}".format(form, size, n, a, b) for j, (p, a) in enumerate(said_at) for q, b in said_at[j + 1:]
+                  if min(p[2], q[2]) - max(p[0], q[0]) > 0.03 and min(p[3], q[3]) - max(p[1], q[1]) > 0.06]
         for x in slide.shapes:
             fills = [p.series[i].format.fill.fore_color.rgb for p in x.chart.plots for i in range(len(p.series))] if x.has_chart and x.chart.plots[0].categories.__len__() < 9 else []
             if len(fills) > 1 and dk.contrast_ratio(*fills[:2]) < 1.6:
@@ -162,6 +173,17 @@ def main():
     check(refused(lambda: k.points(dict(EN["points"], items=[["a", "b"]] * 6)), "6 items", "2 to 4"), "more than a page holds is refused, not cut")
     check(refused(lambda: k.points(dict(EN["points"], nav="Elsewhere")), "Elsewhere", "k.sections"), "a section nobody listed is named")
     check(refused(lambda: k.compare(dict(OPTIONS, nav="Quiet days", pick="Neither")), "2-4 columns", "pick"), "a pick that is not one of the options is refused")
+    k = sp.use(plain("stairs", **WIDE)[0], prs := dk.blank_deck(7.5, 7.5), LONG)
+    with contextlib.redirect_stdout(io.StringIO()) as out:
+        k.points(dict(LONG["points"], items=LONG["points"]["items"] * 2))
+    check(len(k.tight) == 1 and "Two worries" in out.getvalue() and len(prs.slides) == 1, "a page too full for its size is drawn once and named: {}".format(k.tight))
+    for f in names:                                              # a long word is set smaller, not cut in two; one that no size holds is named
+        k = sp.use(plain(f)[0], dk.blank_deck(13.333, 7.5), EN)
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            k.cover(dict(EN, title="Krankenversicherungsbeiträge verständlich erklärt"))
+            check(not k.tight, "{}: a long word keeps its line: {}".format(f, k.tight))
+            k.steps(dict(EN["steps"], title="Donaudampfschifffahrtsgesellschaftskapitänswitwenversicherungsbeiträge" * 2))
+        check(len(k.tight) == 1 and "cut in two" in out.getvalue(), "{}: a word too long for the page is named: {}".format(f, k.tight))
     import icons
     from PIL import Image
     icons.icon_png = lambda name, out, **kw: (Image.new("RGBA", (320, 320), "white").save(out), out)[1]

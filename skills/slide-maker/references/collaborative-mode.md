@@ -188,7 +188,7 @@ direction*; the single real render confirms *fidelity*.
    `k = structured_pages.use(direction, prs, words)`, then one call per slide: `k.cover`, `k.points` (2-4 things side by side),
    `k.steps` (3-5 in order), `k.chart`, `k.compare` (options against the same criteria), as often as the content asks, and
    `k.page(title)` for anything else (the frame drawn, the room left returned). Read the top of `scripts/structured_pages.py` first: it
-   is the whole recipe. Its options page was drawn by this same code, so (a)'s `style.py` and test render are not needed. The soft blocks keep its
+   is the whole recipe; a page it prints as too full needs fewer words or a second page. Its options page was drawn by this same code, so (a)'s `style.py` and test render are not needed. The soft blocks keep its
    hues, one per kind of thing; its icon family marks the categories; the layouts inside the frame change with the content; pictures
    and one page in full colour come where the content earns them. The user likes the kind but not the form: name another `form` and build again. Move `directions.json` and `words.json` to the deck's folder (the hand-off gate and the build read them there) and delete the
    rest of `_directions/` (the page, `pages/`, the rejected modules): don't leave demo files littering

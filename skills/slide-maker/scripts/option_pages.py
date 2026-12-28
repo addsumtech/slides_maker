@@ -182,8 +182,9 @@ def build_structured(prs, d, words, out):
             bad.append('words.json: the form "{}" lists the sections of the deck on every page. Give {} a "nav", its section in one to '
                        'three words'.format(form, ", ".join("`{}`".format(p) for p in lost)))
     words = dict(words, **{p: dict(words[p], pngs=icons[p]) for p in icons})
-    build_plain(prs, d, words, page=structured_pages.use(d, prs, words))
-    return bad
+    page = structured_pages.use(d, prs, words)
+    build_plain(prs, d, words, page=page)
+    return bad + page.tight
 
 
 def build_plain(prs, d, words, folder=None, page=None):

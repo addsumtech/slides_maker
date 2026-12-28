@@ -21,6 +21,9 @@ section is a distilled summary — the full notes live on the
   same words, colours and icons, and work in wide, 4:3 and portrait decks, on a white, tinted or dark page. `option_pages.py --forms` says what each is for, and
   `structured_pages.use` keeps the chosen one on every page of the finished deck, with a page that holds options against the same criteria in
   one editable table. Every page's visible heading is its real title in PowerPoint. The cards look as they did.
+  Each page finds its own size: it is tried first and judged by the check the finished deck goes through, so wide 16:9, 4:3, square and
+  portrait pages, a wide typeface or long German words all keep every word whole and in its place, and a page that holds too much is
+  named with what to do about it.
 - **A Chinese noun keeps its ending**: the system's word list splits "library", "volunteer" or "marketing department" before the last character, so a
   title could break there. It no longer does.
 - **"Sample data" is said in the deck's language**: Japanese and Korean decks had it in English; any other language can give its own note.
