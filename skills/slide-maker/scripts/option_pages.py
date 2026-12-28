@@ -479,12 +479,17 @@ def form_faults(pptx, d, words, size, folder):
             near.append(([cp.divergence(m, cp.signature(tmp + "/ref.pptx", i)) for i, m in enumerate(mine)], form))
     same, form = min((sum(far) / len(far), form) for far, form in near)
     inside = [min((far[names.index(p)], form) for far, form in near) for p in ("points", "steps")]
+    cover, whose = min((far[0], form) for far, form in near)
+    if cover < .02 <= same:
+        out.append("its cover is the cover of `{}`. The first page the user sees shows the shape that says how the parts relate, large: "
+                   "write cover()".format(whose))
     if same < cp.SAME_COMPOSITION:
         out.append('its pages are laid out like the ready form "{0}". Name that one ("form": "{0}"), or let the shape that says how these '
                    "parts relate decide where things stand".format(form))
     elif max(inside)[0] < cp.SAME_COMPOSITION and staying(slides[1], slides[2], size) < .004:
         out.append("only the cover says how the parts relate: points is laid out like `{}`, steps like `{}`, and nothing but the title stays "
-                   "from page to page. Let page() draw the shape, small, on every page, and steps() set the steps on it".format(inside[0][1], inside[1][1]))
+                   "from page to page. Let page() draw the shape small, beside the title, with the part this page is about lit, and steps() set the "
+                   "steps on it, large".format(inside[0][1], inside[1][1]))
     for what, other in other_words(words):
         prs = dk.blank_deck(*size)
         try:
@@ -688,9 +693,10 @@ THE IDEA, before any code. Write the three answers here, in place of the questio
    (for and against, before and after), run side by side (who does what, handed over), lie in layers (a stack, a hierarchy), follow a
    day or a road (a journey), fill a calendar, spread over a map. If the user described their pages, that description is the answer.
 2. WHICH ONE SHAPE SAYS THAT with the words covered? A ring, a funnel, two facing fields, lanes, layers, a line with stations.
-   On the cover it stands large. On EVERY page it stays small, in one place, drawn by page() itself, and does a job: it holds the
-   title, lists the sections, or lights the part this page is about. On the steps page the steps stand ON it, large: round the ring,
-   down the funnel, across the lanes. A shape that only the cover has is a decoration of the cover.
+   On the cover it stands large. On EVERY page it stays small, in one place (beside the title, along an edge), drawn by page()
+   itself, and does a job: it holds the title, lists the sections, or lights the part this page is about; unlit in a corner it is
+   an ornament. On the steps page the steps stand ON it, large: round the ring, down the funnel, across the lanes. A shape that only
+   the cover has is a decoration of the cover.
 3. WHERE DOES THE EYE GO on the points page and on the steps page: first, second, third?
 
 WHAT MAKES IT LOOK FINISHED (all thirteen ready forms keep to this):
@@ -721,15 +727,15 @@ Type sizes are points on that same page; the kit scales them with u (and a page 
   self.block(s, x, y, w, h, colour)  self.fill(...)  a rounded, a square field;  self.shape(s, [(x, y), ...], colour)  any straight-edged one
   self.disc(s, cx, cy, r, colour, "why it lies under or over other things")   self.arc(s, cx, cy, r, thick, from_degrees, to_degrees, colour)
                                                      a block, field, shape or mark that lies across another one on purpose takes why="..." too;
-                                                     the middle of part i of n on a ring: a = math.radians(360 * (i + .5) / n), then
-                                                     (cx + r * math.sin(a), cy - r * math.cos(a))
+  spots = self.ring(s, cx, cy, r, thick, [colour, ...])      a ring with one part per colour, clockwise from the top; returns the middle of
+                                                     each part, where its number or icon stands. Large for the steps, small in page()
   self.hair(s, x, y, w)  self.hair(s, x, y, 0, h=h)  a dividing line across, down;   self.link(s, x, y, pitch, d, n, colour, down=False)
   self.mark(s, x, y, d, page, i, self.kinds[i]["disc"])      the item's icon on a disc, or its number;   self.number(s, x, y, d, i, colour)
   self.graph(s, x, y, w, h, page, source)            the chart
   colours   self.deep with "FFFFFF" on it: the user's own colour, or its dark tone where white words could not stand on that
             self.kinds[i]["fill"] with self.on on it · self.lead["fill"], ["field"], ["wash"] with self.on · self.solid with "FFFFFF" and
             self.glow · self.strong for coloured words on the page · self.sch["panel"], ["line"], ["muted"] · self.dk.MUTE, self.dk.DEEP
-  align     self.dk.PP_ALIGN.CENTER                  bold headings take face=self.head
+  align     self.dk.PP_ALIGN.CENTER, always for words in a disc or on a part of the shape;      bold headings take face=self.head
   self.wide is False on an upright page: compose it again there (or `return super().points(page)`), never squeeze columns
 Read `class {pages}` in scripts/structured_pages.py first: these same calls, finished, in about eighty lines.
 Do not set words in a size smaller than size() gives, or catch its faults: a page that is too full is printed, and wants fewer words.

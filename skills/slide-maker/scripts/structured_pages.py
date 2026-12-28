@@ -758,6 +758,15 @@ class _Form(Structured):
         return self.shape(s, [(cx + r * math.sin(a), cy - r * math.cos(a)) for a in at]
                           + [(cx + (r - thick) * math.sin(a), cy - (r - thick) * math.cos(a)) for a in reversed(at)], colour, "a piece of a ring: words stand inside the ring")
 
+    def ring(self, s, cx, cy, r, thick, colours):
+        """A ring in as many equal parts as there are colours, the first one from the top, clockwise. Returns the middle of each part,
+        [(x, y), ...]: where its number or icon stands."""
+        n, gap = len(colours), min(5.0, 5.0 * self.u / r)            # degrees: a small ring needs a wider gap to be read as parts
+        spots = [(cx + (r - thick / 2) * math.sin(a), cy - (r - thick / 2) * math.cos(a)) for a in (2 * math.pi * (i + .5) / n for i in range(n))]
+        for i, c in enumerate(colours):
+            self.arc(s, cx, cy, r, thick, 360 * i / n + gap / 2, 360 * (i + 1) / n - gap / 2, c)
+        return spots
+
     def link(self, s, x, y, pitch, d, n, colour, thick=0.05, down=False):
         """The line that joins n discs of diameter d, `pitch` apart, drawn between them."""
         for i in range(n - 1):

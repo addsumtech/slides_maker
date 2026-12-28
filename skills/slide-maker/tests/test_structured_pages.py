@@ -273,11 +273,14 @@ def main():
             self.fill(s, x + i * (bw + 0.2 * u), y, bw, h, self.kinds[0]["fill"])
             self.pair(s, x + i * (bw + 0.2 * u) + 0.2 * u, y + 0.1 * u, bw - 0.4 * u, 0.4 * h, item, z, self.on, at=0)
 """
+    borrowed = OWN[:OWN.index("    def cover(")] + OWN[OWN.index("    def page("):]
+    inner = OWN[:OWN.index("    def page(")]                      # all of the idea on the cover, the pages as in `cards`
     assert len({OWN, corner, fixed, lost, across, hollow}) == 6
     with ThreadPoolExecutor(4) as pool:                           # each is a build of its own, so they run side by side
-        fine, chinese, upright, renamed, corner, fixed, lost, across, hollow = pool.map(tried, [
+        fine, chinese, upright, renamed, corner, fixed, lost, across, hollow, borrowed, inner = pool.map(tried, [
             (OWN, EN, wide), (OWN, ZH, (10, 5.625)), (OWN, LONG, (7.5, 13.333)), (renamed, EN, wide), (corner, two, wide), (fixed, EN, wide),
-            (lost, EN, wide), (across, EN, wide), (hollow, EN, wide)])
+            (lost, EN, wide), (across, EN, wide), (hollow, EN, wide), (borrowed, EN, wide),
+            (inner, EN, wide)])
     check(not fine + chinese + upright, "a form that holds what the ready ones hold passes, in any language and size: {}".format(fine + chinese + upright))
     check(len(renamed) == 1 and '"report"' in renamed[0], "a ready form under another name is called by its own: {}".format(renamed))
     check(any("empty band" in n and n.startswith("points") for n in corner), "a page left half empty is named: {}".format(corner))
@@ -286,6 +289,8 @@ def main():
     check(any("not on the page" in n and "Ships pass" in n for n in lost), "words left off are named: {}".format(lost))
     check(any("across each other" in n and "why=" in n for n in across) and not any("more words" in n for n in across),
           "shapes that cross are not called too many words: {}".format(across))
+    check(len(borrowed) == 1 and "the cover of `brief`" in borrowed[0], "a ready form's cover is not taken for its own: {}".format(borrowed))
+    check(len(inner) == 1 and "only the cover says" in inner[0], "a shape that only the cover has is named: {}".format(inner))
     check(any("blocks are" in n and n.startswith("steps") for n in hollow), "tall blocks with their words at the top are named: {}".format(hollow))
     (here / "sides.py").write_text(OWN, encoding="utf-8")
     keep = sys.argv[0]
@@ -304,6 +309,8 @@ def main():
     made = (here / "new" / "two_sides.py").read_text(encoding="utf-8")
     compile(made, "two_sides.py", "exec")
     check("class _Split" in made and 'sp.FORMS["split"]' in made, "from the ready form it names")
+    spots = k.ring(k.new("Ring")[0], 4, 4, 2, 0.5, ["2E7C93"] * 4)
+    check([(x > 4, y > 4) for x, y in spots] == [(True, False), (True, True), (False, True), (False, False)], "a ring runs clockwise from the top: {}".format(spots))
     for call, args in re.findall(r"self\.(\w+)\(([^()]*(?:\([^()]*\)[^()]*)*)", made):      # the kit its author is told about is the kit there is
         known = {p for c in sp.Form.__mro__ if call in vars(c) for p in inspect.signature(vars(c)[call]).parameters}
         check(known, "the starter names self.{}(), which does not exist".format(call))
