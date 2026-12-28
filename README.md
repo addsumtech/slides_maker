@@ -55,11 +55,11 @@ Your assistant may ask how long you’ll speak, how many slides you need or what
 <details>
 <summary>More examples and prompts</summary>
 
-**Start with your own material**
+#### Start with your own material
 
 You can use papers, Word documents, Excel spreadsheets, CSV files, images, audio or video. Your assistant organises the material and tracks the sources. If you give it just a topic, it starts by researching it online.
 
-**Introduce a codebase to new teammates**
+#### Introduce a codebase to new teammates
 
 ```text
 Use slide-maker to introduce this codebase to new hires.
@@ -67,7 +67,7 @@ Give them an overview of the architecture.
 Walk them through the main workflows.
 ```
 
-**Use an existing presentation as a reference**
+#### Use an existing presentation as a reference
 
 ```text
 Use the fonts, colours and layouts in /path/ref.pptx.
@@ -76,7 +76,7 @@ Build a new presentation in English from paper.pdf.
 
 You can also share brand guidelines or a logo. Your assistant asks you to confirm the fonts and colours before saving them. You can override those choices for any presentation.
 
-**Choose a slide size**
+#### Choose a slide size
 
 Tell your assistant where you’ll show the slides. It adapts the layout for 16:9 or 4:3 slides, square posts (1:1), RedNote posts (3:4), vertical slides (9:16), A4 handouts and academic posters.
 
