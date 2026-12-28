@@ -152,6 +152,7 @@ PPT 是给新同事看的，
 
 <details>
 <summary>怎么用自己的材料做 PPT？</summary>
+<br>
 
 复制提示词后，再补上你要讲给谁听、做多少页、重点讲什么。
 
@@ -178,6 +179,7 @@ slide-maker 免费开源。制作 PPT 会用到你的 AI 订阅或 API 额度，
 
 <details>
 <summary>怎么选评审方式？</summary>
+<br>
 
 | 评审方式 | 检查范围 |
 | --- | --- |
@@ -192,6 +194,7 @@ slide-maker 免费开源。制作 PPT 会用到你的 AI 订阅或 API 额度，
 
 <details>
 <summary>技术原理</summary>
+<br>
 
 - **分工协作。** 内容策划根据材料提出两三种讲法，`arc_divergence.py` 会检查这些思路是否有实质差别。选定思路后，设计师确定视觉风格，制作助手准备素材。不支持多智能体协作时，由同一个助手分步完成。
 - **样张预览。** `option_pages.py` 用同一份内容试排出几种风格，分别生成 `.pptx` 文件和预览图。你选好风格后，助手就从这几页开始制作整份 PPT。
@@ -222,6 +225,7 @@ slide-maker 免费开源。制作 PPT 会用到你的 AI 订阅或 API 额度，
 
 <details>
 <summary>常用安装选项</summary>
+<br>
 
 - 加上 `-g` 即可全局安装。
 - 用 `-a claude-code` 或 `-a codex` 指定 AI 助手，安装时就不用再选一次。
@@ -233,6 +237,7 @@ slide-maker 免费开源。制作 PPT 会用到你的 AI 订阅或 API 额度，
 
 <details>
 <summary>通过 Claude Code 插件或技能市场安装</summary>
+<br>
 
 如果想以插件的方式安装，请在 Claude Code 中依次输入以下两条命令。
 
@@ -247,6 +252,7 @@ slide-maker 免费开源。制作 PPT 会用到你的 AI 订阅或 API 额度，
 
 <details>
 <summary>从源码手动安装</summary>
+<br>
 
 先确认电脑上装有 Git 和 Python，再在终端中依次运行以下命令。
 
@@ -263,6 +269,7 @@ python3 skills/slide-maker/scripts/install_skill.py --target all
 
 <details>
 <summary>需要安装哪些软件？</summary>
+<br>
 
 第一次制作 PPT 时，slide-maker 会检查运行环境，尝试自动安装缺少的 Python 包。如果还缺系统工具，它会给出相应的安装命令。
 
@@ -280,6 +287,7 @@ python3 skills/slide-maker/scripts/install_skill.py --target all
 
 <details>
 <summary>版本更新和图片生成</summary>
+<br>
 
 发现新版本时，slide-maker 会问你是否更新。已经是最新版或电脑未联网时，不会弹出提醒。线上版本信息会缓存 24 小时，本地改动则每次都会检查。要关闭版本提醒，可以在终端运行 `export SLIDE_MAKER_NO_VERSION_CHECK=1`。
 

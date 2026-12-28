@@ -152,6 +152,7 @@ Click an image to preview the full deck. Choose “Use this design” and then �
 
 <details>
 <summary>How do I use my own material?</summary>
+<br>
 
 Add your audience, slide count and key points to the prompt you copied.
 
@@ -178,6 +179,7 @@ The skill is free and open source. Making a presentation uses your AI subscripti
 
 <details>
 <summary>How much review do I need?</summary>
+<br>
 
 | Review level | What gets checked |
 | --- | --- |
@@ -192,6 +194,7 @@ For longer presentations, reviewers check each section and then the presentation
 
 <details>
 <summary>Under the hood</summary>
+<br>
 
 - **Plan the presentation.** A content planner proposes two or three ways to tell the story. `arc_divergence.py` checks that they differ in substance. Your assistant picks the approach that best fits your goal. Once you approve the outline, a designer plans the layout and other agents prepare the visuals. A single assistant can handle all these steps if needed.
 - **Preview the designs.** `option_pages.py` lays out the same content in several styles and generates a `.pptx` file and preview images for each. The slides you choose form the starting point for the full presentation.
@@ -224,6 +227,7 @@ The command in [Quick start](#quick-start) is all most people need. Choose a glo
 
 <details>
 <summary>Common installation options</summary>
+<br>
 
 - Add `-g` to install the skill globally.
 - Use `-a claude-code` or `-a codex` to select your assistant in advance.
@@ -235,6 +239,7 @@ See the [npx skills documentation](https://github.com/vercel-labs/skills) for al
 
 <details>
 <summary>Claude Code plugin and skill marketplaces</summary>
+<br>
 
 For plugin installation, enter these commands in Claude Code:
 
@@ -249,6 +254,7 @@ Other distribution options: [Tencent SkillHub](https://skillhub.cloud.tencent.co
 
 <details>
 <summary>Manual installation from source</summary>
+<br>
 
 With Git and Python installed, run these commands in order:
 
@@ -265,6 +271,7 @@ python3 skills/slide-maker/scripts/install_skill.py --target all
 
 <details>
 <summary>What software do I need?</summary>
+<br>
 
 The first presentation request checks this and attempts to install missing Python packages. For system tools it shows you the command.
 
@@ -282,6 +289,7 @@ Windows has less test coverage. If your terminal only provides the `python` comm
 
 <details>
 <summary>Updates and generated images</summary>
+<br>
 
 When a newer version is available, slide-maker asks before updating. It stays quiet when current or offline. Remote version information is cached for 24 hours; local changes are checked each time. To disable version notifications, set `export SLIDE_MAKER_NO_VERSION_CHECK=1`.
 
