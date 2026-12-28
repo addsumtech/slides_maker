@@ -869,6 +869,12 @@ class _Sidebar(_Form):
     fits = "a course, a training, a handbook, any long deck: the contents stay in sight on every page, the current one lit"
     needs_nav = True
 
+    def section_name(self, s, *a):
+        """A name in the contents. It may read the same as the page's title ("Conclusion"), and is not that title."""
+        due, self.due = self.due, (None, None)
+        self.mid(s, *a)
+        self.due = due
+
     def cover(self, words):
         if not self.wide:
             return super().cover(words)
@@ -879,7 +885,7 @@ class _Sidebar(_Form):
         top = (H - n * row) / 2
         for i, name in enumerate(self.sections):
             self.mid(s, 0.55 * u, top + i * row, 0.7 * u, row, str(i + 1), 26, self.glow)
-            self.mid(s, 1.3 * u, top + i * row, side - 1.7 * u, row, name, 22, "FFFFFF")
+            self.section_name(s, 1.3 * u, top + i * row, side - 1.7 * u, row, name, 22, "FFFFFF")
             if i:
                 self.hair(s, 0.6 * u, top + i * row, side - 1.2 * u, self.sch["ink_soft"])
         x, tw = side + 0.8 * u, W - side - 1.6 * u
@@ -900,7 +906,7 @@ class _Sidebar(_Form):
             yy, on = 0.62 * u + i * row, i == now
             if on:
                 self.fill(s, 0, yy, side, row, self.lead["fill"])
-            self.mid(s, 0.4 * u, yy, side - 0.6 * u, row, name, 17, self.on if on else self.sch["muted"], on)
+            self.section_name(s, 0.4 * u, yy, side - 0.6 * u, row, name, 17, self.on if on else self.sch["muted"], on)
         x, w = side + 0.65 * u, W - side - 1.3 * u
         top = self.put(s, x, 0.62 * u, w, title, self.heading(w, title), bold=True, face=self.head) + 0.4 * u
         return s, x, top, w, H - top - 0.62 * u
@@ -915,7 +921,7 @@ class _Sidebar(_Form):
             on = i == now
             if on:
                 self.fill(s, m + i * cw, 0, cw, tall, self.lead["fill"])
-            self.mid(s, m + i * cw + 0.1 * u, 0, cw - 0.2 * u, tall, name, z, self.on if on else quiet, on, self.dk.PP_ALIGN.CENTER)
+            self.section_name(s, m + i * cw + 0.1 * u, 0, cw - 0.2 * u, tall, name, z, self.on if on else quiet, on, self.dk.PP_ALIGN.CENTER)
         top = self.put(s, m, tall + 0.45 * u, W - 2 * m, title, self.heading(W - 2 * m, title), bold=True, face=self.head) + 0.35 * u
         return s, m, top, W - 2 * m, H - top - 0.6 * u
 
@@ -967,7 +973,7 @@ class _Tabs(_Sidebar):
         self.to_the_foot(s)
         n, cw = len(self.sections), (W - 2 * m) / len(self.sections)
         for i, name in enumerate(self.sections):
-            self.mid(s, m + i * cw + 0.1 * u, H - band, cw - 0.2 * u, band, name, 17 if self.wide else 16, "FFFFFF", False, c)
+            self.section_name(s, m + i * cw + 0.1 * u, H - band, cw - 0.2 * u, band, name, 17 if self.wide else 16, "FFFFFF", False, c)
         z = self.heading(tw, words["title"], (48, 42, 36), 3)
         t = self.tall_as(tw, words["title"], z, True)
         top = (H - band + 0.42 * u - t - 1.1 * u) / 2

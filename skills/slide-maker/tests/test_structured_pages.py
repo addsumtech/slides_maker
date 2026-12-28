@@ -36,7 +36,7 @@ ZH = {"title": "社区图书馆年度工作汇报", "subtitle": "提交理事会
       "points": {"icons": [], "title": "这一年，我们把力气用在四件事上", "nav": "重点工作", "items": [["延长开放", "晚间开到九点，周末不闭馆。"], ["流动书车", "每周两次开进没有分馆的街区。"], ["儿童阅读", "周六上午固定有故事会。"], ["旧书翻新", "破损的书修好再上架。"]]},
       "steps": {"title": "明年的计划分五步走", "nav": "明年计划", "items": [["摸清需求", "走访街区，听读者怎么说。"], ["定下书单", "每个分馆各配一份。"], ["招募志愿者", "春季集中培训一次。"], ["试点运行", "先在两个分馆试三个月。"], ["全面铺开", "总结经验，推到全区。"]]},
       "chart": {"title": "借阅量连续四年上升", "nav": "数据", "categories": ["2023", "2024", "2025", "2026"], "series": [["借阅册数", [12400, 15800, 18900, 23100]]], "takeaway": "流动书车开通后，增长最快", "sample": True}}
-LATER = [("points", {"title": "Who to ask", "nav": "Help", "items": [["Animals", "The shift lead"], ["Visitors", "The front desk"], ["Injuries", "The vet on call"], ["Anything else", "The office"]]}),
+LATER = [("points", {"title": "Help", "nav": "Help", "items": [["Animals", "The shift lead"], ["Visitors", "The front desk"], ["Injuries", "The vet on call"], ["Anything else", "The office"]]}),
          ("points", {"title": "What to wear", "nav": "Help", "items": [["Closed shoes", ""], ["Long trousers", ""]]}),
          ("steps", {"title": "Closing the day", "nav": "The round", "items": [["Count the keys", ""], ["Lights", ""], ["Doors", ""], ["Log", ""], ["Sign out", ""]]})]
 OPTIONS = {"title": "A heat pump costs more now and lowers the bills", "nav": "Help", "columns": ["Repair the boiler", "Heat pump"], "pick": "Heat pump",
