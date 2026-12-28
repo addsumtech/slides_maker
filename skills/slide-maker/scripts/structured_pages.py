@@ -559,6 +559,8 @@ class _Form(Structured):
         ground, ink = dk.GROUND or dk._as_rgb(dk.WHITE), dk._as_rgb(self.on)
         self.solid, self.strong = self.on, self.deep             # a strong field with white words on it; words in the lead's colour
         self.glow, self.floor, self.tray = self.lead["fill"], self.sch["context"], "FFFFFF"     # coloured words on that field; under the tiles; under a chart
+        if dk.contrast_ratio(dk._as_rgb(self.deep), dk.WHITE) >= 7:                             # the user's colour is itself a dark one
+            self.solid, self.glow = self.deep, self.lead["field"]
         if dk.contrast_ratio(ground, dk.WHITE) > 4.5:            # a dark deck: its fields are lighter than the page, not darker
             self.solid, self.strong, self.glow = self.deep, self.lead["fill"], self.lead["field"]
             self.floor, self.tray = ground, dk._blend(ground, dk._as_rgb(dk.WHITE), 0.08)

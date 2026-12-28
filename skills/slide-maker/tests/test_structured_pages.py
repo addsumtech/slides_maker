@@ -235,6 +235,9 @@ def main():
         k.points(EN["points"])
         fills = {str(x.fill.fore_color.rgb) for x in prs.slides[0].shapes if getattr(getattr(x, "fill", None), "type", None) == 1}
         check((accent[1:] in fills) == exact, "an accent of {} fills the title bar {}: {}".format(accent, "as it is" if exact else "in a darker tone", fills))
+    for accent, exact in (("#7A1F2B", True), ("#2E7C93", False)):        # a dark one carries whole panels and pages too
+        d, _ = plain("sidebar", accent=accent)
+        check((sp.use(d, dk.blank_deck(13.333, 7.5), EN).solid == accent[1:]) == exact, "the dark panel of a deck in {}".format(accent))
     d, _ = plain("sidebar", accent="#1F3F66", bg="#14202B", ink="#FFFFFF")
     k = sp.use(d, dk.blank_deck(13.333, 7.5), EN)
     check(dk.contrast_ratio(dk._as_rgb(k.solid), dk.GROUND) >= 3, "on a dark page a dark accent still parts from the page: {}".format(k.solid))
