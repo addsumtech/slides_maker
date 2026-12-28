@@ -576,14 +576,14 @@ class _Form(Structured):
         """Draw a page at the largest scale at which every word has its room, judged on a trial page by the check the finished deck
         goes through. A wide face, long words, a narrow page: each takes what a fixed size had left. A page that is still too full,
         or fits only when small, is named in `tight` and printed."""
-        prs, best = self.prs, None
+        prs, best, full = self.prs, None, None                   # full: what is wrong at the usual size
         try:
             for scale in self.SCALES:
                 self.prs = self.dk.blank_deck(self.W, self.H)
                 self.cut = []
                 self.at_scale(scale, draw, words, *a)
                 said = faults(self.prs)
-                n = len(said) + len(self.cut)
+                n, full = len(said) + len(self.cut), said if full is None else full
                 if best is None or n < best[0]:
                     best = n, scale, self.cut, said
                 if not n:
@@ -594,6 +594,10 @@ class _Form(Structured):
         if best[3] and not best[2] and all(re.match(r"OVERLAP .*'' x .*'' —", t) for t in best[3]):
             self.tight.append("{!r}: two shapes without words lie across each other at every size ({}). Move one, or say what it does there: "
                               "why=\"...\" in the call that draws it".format(words["title"], best[3][0].split("  ")[0].lower()))
+            print("structured_pages: " + self.tight[-1])
+        elif own(self.d) and full and all(t.startswith("FOOTER") for t in full) and (best[0] or best[1][1] < .8):
+            self.tight.append("{!r}: words stand in the margin at the foot. A band or a column that runs to the foot is declared with "
+                              "self.to_the_foot(s) right after self.new; other words end 0.5 * u above it".format(words["title"]))
             print("structured_pages: " + self.tight[-1])
         elif best[0] or best[1][1] < .8:
             self.tight.append("{!r} holds more words than this page has room for: they {}. Shorten its lines, or make it two pages".format(

@@ -24,7 +24,8 @@ section is a distilled summary — the full notes live on the
   The thirteen are a start, not the limit: when the user describes another structure, or the parts of a deck go round, narrow down, face each
   other or follow a road, the agent writes a form of its own (`--new "<Name>" --like <form>`). It keeps the colours, icons and sizing, and
   is tried with other counts and longer words, and held against the ready ones, before anyone sees it. Blocks left half empty, a pale outline
-  that says nothing on the cover, and a shape that only the cover has are named with what to do about them.
+  that says nothing on the cover, a shape beside the words with nothing on it, a small mark that never changes, and a shape that only the cover
+  has are named with what to do about them.
   Each page finds its own size: it is tried first and judged by the check the finished deck goes through, so wide 16:9, 4:3, square and
   portrait pages, a wide typeface or long German words all keep every word whole and in its place, and a page that holds too much is
   named with what to do about it.

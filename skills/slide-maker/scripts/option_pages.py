@@ -421,7 +421,7 @@ def bare_band(slide, size):
         for a, b in sorted((b[side], b[side + 2]) for b in boxes) + [(size[side], 0)]:
             bands.append(((a - at) / size[side], name))
             at = max(at, b)
-    return max(bands, key=lambda b: b[0] / (.30 if b[1] == "height" else .15))
+    return max(bands, key=lambda b: b[0] / (.27 if b[1] == "height" else .15))
 
 
 def hollow_row(slide, size):
@@ -463,6 +463,38 @@ def mute_shape(slide, ground, size):
     return total
 
 
+def idle(slide, size):
+    """The share of an inner page taken by shapes that carry no word, number or icon. The thirteen forms: 3% at most."""
+    said = [y for y in slide.shapes if not hasattr(y, "fill") or y.has_text_frame and y.text_frame.text.strip()]
+    total = 0
+    for x in slide.shapes:
+        area = x.width * x.height / 914400.0 ** 2 / (size[0] * size[1])
+        if (getattr(getattr(x, "fill", None), "type", None) == 1 and x not in said and area < .9 and min(x.width, x.height) > 91440
+                and not any(x.left <= y.left + y.width / 2 <= x.left + x.width and x.top <= y.top + y.height / 2 <= x.top + x.height for y in said)):
+            total += area
+    return total
+
+
+def ornament(one, two, size):
+    """Does a small shape (not a band along an edge) stand on both pages at the same place, in the same colours, with nothing on it?
+    None of the thirteen forms has one: what stays small lights the section, lists the sections or carries words."""
+    def small(slide):
+        said = [y for y in slide.shapes if not hasattr(y, "fill") or y.has_text_frame and y.text_frame.text.strip()]
+        out = {}
+        for x in slide.shapes:
+            box = tuple(round(v / 914400.0, 1) for v in (x.left, x.top, x.width, x.height))
+            if (getattr(getattr(x, "fill", None), "type", None) == 1 and min(x.width, x.height) > .12 * 914400 and x not in said
+                    and not any(x.left <= y.left + y.width / 2 <= x.left + x.width and x.top <= y.top + y.height / 2 <= x.top + x.height for y in said)):
+                out[box] = str(x.fill.fore_color.rgb)
+        return out
+    a, b = small(one), small(two)
+    both = [k for k in a if k in b]
+    if not both or sum(k[2] * k[3] for k in both) < .003 * size[0] * size[1]:
+        return False
+    across = [max(k[i] + k[i + 2] for k in both) - min(k[i] for k in both) for i in (0, 1)]
+    return across[0] < .3 * size[0] and across[1] < .3 * size[1] and all(a[k] == b[k] for k in both)
+
+
 def staying(one, two, size):
     """The share of the page taken by shapes without words that stand at the same place on both pages: the part of a form that stays."""
     def bare(slide):
@@ -487,8 +519,11 @@ def form_faults(pptx, d, words, size, folder):
         if (bare := hollow_row(s, size)) > .45:
             out.append("{}: its blocks are {:.0%} empty. Make them as high as their words need (self.pair_h), or set the words larger or in "
                        "the middle of them".format(name, bare))
+        if (share := idle(s, size)) > .1:
+            out.append("{}: {:.0%} of the page is a shape with nothing on it, and the words stand beside it. Set each item's number or icon on its "
+                       "part, or, where these items do not relate that way, leave the shape out and give them the room".format(name, share))
         share, side = bare_band(s, size)
-        if share > (.30 if side == "height" else .15):
+        if share > (.27 if side == "height" else .15):
             out.append("{}: {:.0%} of the page's {} is one empty band. Let the items fill the room page() returns, or set them larger".format(name, share, side))
     mine, near = [cp.signature(str(pptx), i) for i in range(len(names))], []
     with tempfile.TemporaryDirectory() as tmp:
@@ -503,6 +538,10 @@ def form_faults(pptx, d, words, size, folder):
     if cover < .02 <= same:
         out.append("its cover is the cover of `{}`. The first page the user sees shows the shape that says how the parts relate, large: "
                    "write cover()".format(whose))
+    if ornament(slides[1], slides[2], size):
+        out.append("a small shape stands at the same place on points and steps and says nothing there. Let it light the part the page is about: "
+                   'give each page its "nav" in words.json (one of k.sections in the deck) and colour that part, '
+                   "self.lit(self.section(page)), in self.deep. Or let it hold the title, or leave it out")
     if (pale := mute_shape(slides[0], dk.GROUND, size)) > .05:
         out.append("its cover shows a pale shape with nothing on it, {:.0%} of the page: an empty outline. Set on each part what it stands for "
                    '(self.mark(s, x, y, d, words["steps"], i, colour) puts its icon or number there; or its head), or draw the shape in '
@@ -722,7 +761,7 @@ THE IDEA, before any code. Write the three answers here, in place of the questio
    itself, and does a job: it holds the title, lists the sections, or lights the part this page is about; unlit in a corner it is
    an ornament. On the steps page the steps stand ON it, large: round the ring, down the funnel, across the lanes. A shape that only
    the cover has is a decoration of the cover. Points that do not relate that way (three reasons, two limits) stand side by side as
-   usual: on the shape they would claim an order they do not have.
+   usual: on the shape they would claim an order they do not have. Steps that are only a list of things to do are the same case.
 3. WHERE DOES THE EYE GO on the points page and on the steps page: first, second, third?
 
 WHAT MAKES IT LOOK FINISHED (all thirteen ready forms keep to this):
@@ -755,6 +794,7 @@ Type sizes are points on that same page; the kit scales them with u (and a page 
                                                      a block, field, shape or mark that lies across another one on purpose takes why="..." too;
   spots = self.ring(s, cx, cy, r, thick, [colour, ...])      a ring with one part per colour, clockwise from the top; returns the middle of
                                                      each part, where its number or icon stands. Large for the steps, small in page()
+  self.to_the_foot(s)                                right after self.new, on every page where a band or a column runs to the foot
   self.hair(s, x, y, w)  self.hair(s, x, y, 0, h=h)  a dividing line across, down;   self.link(s, x, y, pitch, d, n, colour, down=False)
   self.mark(s, x, y, d, page, i, self.kinds[i]["disc"])      the item's icon on a disc, or its number;   self.number(s, x, y, d, i, colour)
   self.graph(s, x, y, w, h, page, source)            the chart

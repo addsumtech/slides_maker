@@ -281,13 +281,31 @@ def main():
         self.ring(s, 0.75 * W, H / 2, 2 * u, 0.4 * u, [self.lead["field"]] * 4)
 
     def page(""", 1)
-    assert len({OWN, corner, fixed, lost, across, hollow, borrowed, pale}) == 8
+    idle = OWN + """
+    def steps(self, page):
+        s, x, y, w, h = self.page(page["title"], self.section(page, 5))
+        n, u = len(page["items"]), self.u
+        self.ring(s, x + h / 2, y + h / 2, h / 2, 0.3 * h, [self.lead["fill"]] * n)
+        z = self.size(w - h - u, h / n - 0.1 * u, page["items"], 24)
+        for i, item in enumerate(page["items"]):
+            self.pair(s, x + h + u, y + i * h / n, w - h - u, h / n, item, z, self.on)
+"""
+    foot = OWN.replace("        return s, m, t + 1.2 * u,", """        self.fill(s, 0, H - 0.5 * u, W, 0.5 * u, self.deep)
+        for i, name in enumerate(("For", "Against", "Your vote")):
+            self.put(s, i * W / 3, H - 0.5 * u, W / 3, name, 14, "FFFFFF", h=0.5 * u)
+        return s, m, t + 1.2 * u,""")
+    dead = OWN.replace("        return s, m, t + 1.2 * u,", """        self.ring(s, W - m - 0.4 * u, H - 0.45 * u, 0.4 * u, 0.15 * u,
+                  [self.deep if i == 9 else self.lead["field"] for i in range(3)])
+        return s, m, t + 1.2 * u,""").replace("H - t - 1.75 * u", "H - t - 2.2 * u")
+    assert len({OWN, corner, fixed, lost, across, hollow, borrowed, pale, dead, idle, foot}) == 11
     with ThreadPoolExecutor(4) as pool:                           # each is a build of its own, so they run side by side
-        fine, chinese, upright, renamed, corner, fixed, lost, across, hollow, borrowed, inner, pale, marked = pool.map(tried, [
+        fine, chinese, upright, renamed, corner, fixed, lost, across, hollow, borrowed, inner, pale, marked, dead, lit, idle, foot, told = pool.map(tried, [
             (OWN, EN, wide), (OWN, ZH, (10, 5.625)), (OWN, LONG, (7.5, 13.333)), (renamed, EN, wide), (corner, two, wide), (fixed, EN, wide),
             (lost, EN, wide), (across, EN, wide), (hollow, EN, wide), (borrowed, EN, wide),
             (inner, EN, wide), (pale, EN, wide),
-            (pale.replace('[self.lead["field"]] * 4)', '[self.deep] * 4)'), EN, wide)])
+            (pale.replace('[self.lead["field"]] * 4)', '[self.deep] * 4)'), EN, wide), (dead, EN, wide),
+            (dead.replace("== 9", '== self.lit(at)'), EN, wide), (idle, EN, wide), (foot, EN, wide),
+            (foot.replace("s, m, W, H, u = self.new(title)", "s, m, W, H, u = self.new(title); self.to_the_foot(s)"), EN, wide)])
     check(not fine + chinese + upright, "a form that holds what the ready ones hold passes, in any language and size: {}".format(fine + chinese + upright))
     check(len(renamed) == 1 and '"report"' in renamed[0], "a ready form under another name is called by its own: {}".format(renamed))
     check(any("empty band" in n and n.startswith("points") for n in corner), "a page left half empty is named: {}".format(corner))
@@ -298,6 +316,11 @@ def main():
           "shapes that cross are not called too many words: {}".format(across))
     check(len(borrowed) == 1 and "the cover of `brief`" in borrowed[0], "a ready form's cover is not taken for its own: {}".format(borrowed))
     check(len(inner) == 1 and "only the cover says" in inner[0], "a shape that only the cover has is named: {}".format(inner))
+    check(any("nothing on it" in n and n.startswith("steps") for n in idle), "a large shape beside the steps with nothing on it is named: {}".format(idle))
+    check(any("to_the_foot" in n for n in foot) and not any("more words" in n for n in foot) and not told,
+          "a band at the foot is not called too many words, and passes once it is declared: {} {}".format(foot, told))
+    check(len(dead) == 1 and "says nothing there" in dead[0] and not lit, "a small shape that never changes is named, one that lights the "
+          "part is not: {} {}".format(dead, lit))
     check(any("pale shape" in n for n in pale) and not any("pale shape" in n for n in marked),
           "a cover whose shape is pale and says nothing is named, a strong one is not: {} {}".format(pale, marked))
     check(any("blocks are" in n and n.startswith("steps") for n in hollow), "tall blocks with their words at the top are named: {}".format(hollow))
