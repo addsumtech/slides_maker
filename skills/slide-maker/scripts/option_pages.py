@@ -496,11 +496,17 @@ def ornament(one, two, size):
 
 
 def staying(one, two, size):
-    """The share of the page taken by shapes without words that stand at the same place on both pages: the part of a form that stays."""
+    """The share of the page taken by shapes without words that stand at the same place on both pages: the part of a form that stays.
+    A field that hangs from the top of the page grows with the title it holds, so its height may differ."""
     def bare(slide):
-        return {tuple(round(v / 914400.0, 1) for v in (x.left, x.top, x.width, x.height)) for x in slide.shapes
-                if not (x.has_text_frame and x.text_frame.text.strip())}
-    return sum(w * h for _x, _y, w, h in bare(one) & bare(two)) / (size[0] * size[1])
+        out = {}
+        for x in slide.shapes:
+            if not (x.has_text_frame and x.text_frame.text.strip()):
+                a, b, w, h = (round(v / 914400.0, 1) for v in (x.left, x.top, x.width, x.height))
+                out[(a, b, w) if b <= 0 else (a, b, w, h)] = w * h
+        return out
+    a, b = bare(one), bare(two)
+    return sum(min(a[k], b[k]) for k in a if k in b) / (size[0] * size[1])
 
 
 def form_faults(pptx, d, words, size, folder):
@@ -549,7 +555,7 @@ def form_faults(pptx, d, words, size, folder):
     if same < cp.SAME_COMPOSITION:
         out.append('its pages are laid out like the ready form "{0}". Name that one ("form": "{0}"), or let the shape that says how these '
                    "parts relate decide where things stand".format(form))
-    elif max(inside)[0] < cp.SAME_COMPOSITION and staying(slides[1], slides[2], size) < .004:
+    elif max(inside)[0] < cp.SAME_COMPOSITION and staying(slides[1], slides[2], size) < .004 and not any("this page has room" in n for n in out):
         out.append("only the cover says how the parts relate: points is laid out like `{}`, steps like `{}`, and nothing but the title stays "
                    "from page to page. Let page() draw the shape small, beside the title (0.7 * u across, or more), with the part this page is about "
                    "lit, and steps() set the steps on it, large".format(inside[0][1], inside[1][1]))

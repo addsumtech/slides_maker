@@ -78,6 +78,8 @@ class Form(sp.FORMS["brief"][0]):
         return s, m, t + 1.2 * u, W - 2 * m, H - t - 1.75 * u
 
     def points(self, page):
+        if not self.wide:
+            return super().points(page)
         s, x, y, w, h = self.page(page["title"], self.section(page, 4))
         u, n, g = self.u, len(page["items"]), 0.25 * self.u
         rows = (n + 1) // 2
