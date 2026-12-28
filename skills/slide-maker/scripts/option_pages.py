@@ -11,20 +11,22 @@ colourways, and the invented option always looked weaker than the finished deck 
 Now each option is built as a .pptx, rendered, and shown as it really is:
 
   drawn      "draw": "<module>.py" in directions.json — cover / points / steps / chart drawn for THIS topic by the
-             agent. One or two per set; this is the option at the level of the ready-made templates.
+             agent. One per set, two when no ready-made look fits; this is the option at the level of the templates.
   language   "vl": "<name>" — a ready-made visual language composes the pages. Nothing to write. With "draw":
              "<module>.py" the pages you draw on it yourself (steps first) replace its own, each taking the kit as a third
              argument: def steps(s, w, k): x, y, width, height = k.frame(s, title=w["title"]). That also counts as an
              option drawn for the topic, and is the safer one when the topic has no object of its own to carry four pages.
   structured a palette and type with none of the above: the deck most people expect. Soft blocks, one icon family, numbered
              steps, the chart with its message beside it. `accent` is all it needs. Keep one in every set.
-  plain      a preset ("dna"): quiet pages in its register. Nothing to write.
+  plain      a preset ("dna"): quiet pages in its register. Nothing to write. Only when the user asks for that register
+             (minimal, dark business, terminal ...), as a fourth option.
+Three options in all: the drawn one, the language that fits (or the second drawn one), the structured one.
 
 The folder holds two files. `directions.json`, the options in the order they are shown (a ready-made one needs only its name):
 
     [{"name": "Tide gauge", "draw": "tide_gauge.py", "rationale": "...", "bg": "#F6F5F0", "ink": "#1F2E35",
       "accent": "#2E7C93", "font_display": "Arial", "font_body": "Arial", "cover": "low-left", "skeleton": "full-bleed"},
-     {"vl": "broadsheet"}, {"dna": "swiss"},
+     {"vl": "broadsheet"},
      {"name": "Structured", "rationale": "...", "accent": "#2E7C93"}]     any of the fields above may be set too
 
 and `words.json`, the words every option shares:
@@ -979,9 +981,11 @@ def main(argv=None):
         print("  ✗ " + text)
     if len(ds) == 1:
         print("  [one option] right only when the user has NAMED the look: record \"direction_gate\": \"n/a - user supplied the look\". "
-              "If they have not, add the other options (four in all) and run this again before you show the page")
+              "If they have not, add the other options (three in all) and run this again before you show the page")
     elif a.images is None:
         print("  [pictures] NOT CHECKED — pass --images photos|illustrations|none")
+    if dd.none_fits_fault(ds):
+        print("  [template] " + dd.none_fits_fault(ds))
     page = folder / "directions.html"
     ah.build_directions_html(ds, str(page), words["title"])
     print("[options] {}".format(page.resolve()))

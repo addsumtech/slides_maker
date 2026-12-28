@@ -94,13 +94,13 @@ full prompt. Scaling ≠ skipping — never infer purpose or content. Some answe
 batch: *a conference talk* → ask which venue, then research it; *a new template* → they
 hand over the file; *"design a clean one" (no template)* → run the **direction gate**
 (DEFAULT on this branch — see Q1's design-one branch for the named skip carves; a Q4 Mode-A
-mimic example decides the look and skips it) — show **4** rendered style directions to pick
-from before the full build (>=1 BESPOKE register invented for the topic + best-fit REAL-DNA
-presets + 1 pure colour-scheme direction —
+mimic example decides the look and skips it) — show **3** options as real slides to pick
+from before the full build (one DRAWN for the topic + the ready-made visual language that fits, or a
+second drawn one when none does + one structured deck —
 see Q1(c)); *"generate a template with an image tool"* → run the mini-interview + generation
 + feedback loop in `references/generated-template.md` (its style gate shows **3** best-fit
 image-backed styles), then **skip the direction gate** (the look is already decided).
-**The count rule, by branch: no image tool → 4 offered; with image tool → 3 offered.** The
+**The count is 3 on both branches; a fourth only when the user asks to see more.** The
 four template choices:
 
 1. **Template / brand.** First **check this user's registered templates** — run
@@ -172,7 +172,7 @@ four template choices:
      carves (skip ONLY when one applies, and say so in one clause at the design checkpoint):
      the user explicitly says "just design one and go", in any language; a Q4 Mode-A mimic example
      decides the look; the deck reuses a registered template; or a tiny-ask (1–2 slide)
-     edit. Under a full per-deck AUTO WAIVER, still GENERATE the four directions, auto-pick
+     edit. Under a full per-deck AUTO WAIVER, still GENERATE the three options, auto-pick
      the best fit, and post the rendered images + pick as the FYI (mirror of the Q1(d)
      image-tool hero checkpoint) — the waiver removes the stop, never the artifact.
      - *Running the gate* → run **Gate A** of `references/collaborative-mode.md`. **The directions
@@ -182,17 +182,37 @@ four template choices:
        different colours", and for an invented option that could only show a cover ornament while its
        points, steps and chart were the same drawn boxes as everyone's: it now shows its own pages, so it
        can win.
-       - 🔴 **On this no-image-tool branch, offer FOUR options:** one or two **DRAWN for this topic**, one
-         **ready-made visual language** that fits (`{"vl": "<name>"}`), always one **STRUCTURED** (a name and an
-         `accent`: soft blocks, icons, numbered steps — the classic deck a user asked to keep on the menu), and
-         the rest **quiet** — a best-fit preset (`{"dna": "<name>"}`, e.g. a technical talk → blueprint /
-         dark_tech / swiss, a Chinese-heritage deck → ink_wash / eastern_traditional / museum_memorial). The page labels
-         them A–D and **E — describe your own** as the fifth slot (the own-letter is dynamic). *(With an
-         image tool it's the OTHER branch — Q1(d)'s style gate — which stays at 3.)*
+       - 🔴 **On this no-image-tool branch, offer THREE options:** one **DRAWN for this topic**; the **ready-made
+         visual language** that fits (`{"vl": "<name>"}`), or a second drawn one when none does; and always one
+         **STRUCTURED** (a name and an `accent`: soft blocks, icons, numbered steps — the classic deck a user asked to
+         keep on the menu; only a user who has ruled that kind of deck out gets another drawn one instead). The page labels them A–C and **D — describe your own** as the last slot (the own-letter is
+         dynamic). A **quiet** preset (`{"dna": "<name>"}`) is not a slot: add one as a FOURTH option only when the
+         user asks for that register (minimal, dark business, terminal, …) or to see more. *(With an image tool it's the
+         OTHER branch — Q1(d)'s style gate — which shows 3 of its own.)*
+       - 🔴 **Does a ready-made look fit THIS user?** Look through the library first: a look that fits is the surest
+         option on the page, since a finished deck already exists in it. Take up to three whose uses (the list under
+         "A native visual language" below) or mood come near, and ask three things of each, from what the user said in
+         the interview and what their material holds, not from the words of the title:
+         1. **The room.** Would this presenter be at ease showing it to this audience for this purpose? Toy bricks for a
+            board, or a metro map at a memorial: no. What the user said about tone, colour or what they do not want
+            settles it (a look comes in its own colours, on a light or a contrast ground).
+         2. **The meaning.** Does the look's own world say something true about this subject or occasion? A route map for
+            a roadmap and a ledger for a quarter's figures do; so does a journal page for a paper, by occasion alone. A
+            pun on a word in the title, or decoration any topic could wear, does not.
+         3. **The content.** Can its pages carry what this deck is mostly made of? Every look draws charts, tables and
+            processes, so ask about the rest: long text, the user's own figures placed whole, and pictures for an
+            image-led look.
+         Three yeses: it takes the slot (of several, the one whose second answer is the most specific, then the one
+         nearer to this audience), and
+         `direction_gate.native_fit` says why in terms of this user. One no and it is out: **never offer the least bad
+         one.** When none is left, draw a **second option for the topic** instead, on a look of its own: another object or
+         another side of the subject, composed differently from the first. Record what came nearest and which of the
+         three it failed: `direction_gate.native_fit: {"language": "none", "nearest": "<name>", "why": "<reason>"}`.
+         Both gates accept that set, with or without pictures, and hold it without the record.
        - 🔴 **AT LEAST ONE of the offered directions MUST be a bespoke register invented for THIS
          topic — not a preset, and DRAWN as real pages** (`"draw": "<module>.py"`, started with
          `option_pages.py --new`; with `--on <look>` when the topic has no object of its own to carry
-         four pages: its pages are then drawn on the ready-made look that fits). Presets are the FLOOR you beat, not the menu you satisfy. It is a
+         four pages: its pages are then drawn on a ready-made look that fits, another one than the set already offers). Presets are the FLOOR you beat, not the menu you satisfy. It is a
          requirement, not a fallback for "a topic no preset fits". The library raises the floor;
          your job is still to beat it.
          **Why this became a MUST rather than a preference:** the previous wording ("PREFER a bespoke
@@ -244,16 +264,16 @@ four template choices:
          `design_plan.visual_language` (`references/visual-languages.md`). 🔴 **When the deck will carry pictures —
          the user's photos or illustrations, OR pictures you will generate (an image tool is available and the
          plan uses imagery) or fetch (real public images) — at least ONE offered direction is a visual
-         language** (photos → editorial / soft / collage by tone; illustrations → storybook), and the gate
+         language** (photos → editorial / soft / collage by tone; illustrations → storybook) when one fits, and the gate
          record states it: `direction_gate.images: photos | illustrations | none` — the KIND of picture,
-         whoever made it. Both runtimes' gates hold a picture deck whose set has none, unless the set records
-         a named `waived`, and they read `images` against the deck's own image records: `none` on a deck whose
+         whoever made it. Both runtimes' gates hold a picture deck whose set has none, unless two options are drawn
+         for the topic because none fits (above) or the set records a named `waived`, and they read `images` against the deck's own image records: `none` on a deck whose
          `image_sources` say `generated`/`sourced` (or whose `imagery` is `series`) is refused as a
          contradiction. The user's own figures (`provided`) do not count — a paper's plots are not a photo deck.
-       - **A native visual language when the deck has no pictures.** When `direction_gate.images` is `none`, at
-         least one offered direction is a NATIVE language — <!-- vl:offer-paren -->`ink` (culture, history, craft), `poster` (launch, manifesto, opinion), `cutpaper` (children, storytelling, community), `drafting` (engineering, architecture, systems design), `starlit` (year in review, letter, thanks, commemoration), `broadsheet` (newsletter, periodic report, community update), `journal` (research talk, lab meeting, paper, defence), `tally` (metrics, quarterly review, operations, growth), `chalkboard` (lesson, class, training, explainer), `interface` (product launch, app, SaaS, feature tour, internal tool), `wayfinding` (roadmap, process, onboarding, journey, strategy route, transport/city), `herbarium` (nature, ecology, sustainability, field research, biology), `airmail` (travel, international, cross-border, logistics, global teams, exchange programme), `vinyl` (music, podcast, culture, creative work, anniversary), `receipt` (pricing, budget, cost breakdown, retail, e-commerce, expenses), `comic` (storytelling, user journey, explainer, product launch, team story), `pixel` (games, gamification, hackathon, youth event, onboarding challenge, game jam), `bricks` (children's education, modular product, system architecture, teamwork, building blocks, STEM workshop), `boardgame` (processes, onboarding, strategy, gamified training, step-by-step plans, game plan), `circuit` (hardware, IoT, embedded systems, AI infrastructure, engineering review, electronics), `topo` (geography, outdoors, climate, field work, strategy landscape), `scoreboard` (sports, competition, team results, sales push, leaderboard, tournament), `periodic` (science education, chemistry, building blocks of a topic, frameworks, taxonomies), `recipe` (food, cooking, recipes, how-to guide, step-by-step process, workshop), `stainedglass` (heritage, culture, celebrations, festivals, art and design history) or `calendar` (timeline, event, anniversary, schedule, countdown, daily habit)<!-- /vl --> — and
+       - **A native visual language when the deck has no pictures.** When `direction_gate.images` is `none`, the
+         ready-made option is a NATIVE language (or none fits, as above) — <!-- vl:offer-paren -->`ink` (culture, history, craft), `poster` (launch, manifesto, opinion), `cutpaper` (children, storytelling, community), `drafting` (engineering, architecture, systems design), `starlit` (year in review, letter, thanks, commemoration), `broadsheet` (newsletter, periodic report, community update), `journal` (research talk, lab meeting, paper, defence), `tally` (metrics, quarterly review, operations, growth), `chalkboard` (lesson, class, training, explainer), `interface` (product launch, app, SaaS, feature tour, internal tool), `wayfinding` (roadmap, process, onboarding, journey, strategy route, transport/city), `herbarium` (nature, ecology, sustainability, field research, biology), `airmail` (travel, international, cross-border, logistics, global teams, exchange programme), `vinyl` (music, podcast, culture, creative work, anniversary), `receipt` (pricing, budget, cost breakdown, retail, e-commerce, expenses), `comic` (storytelling, user journey, explainer, product launch, team story), `pixel` (games, gamification, hackathon, youth event, onboarding challenge, game jam), `bricks` (children's education, modular product, system architecture, teamwork, building blocks, STEM workshop), `boardgame` (processes, onboarding, strategy, gamified training, step-by-step plans, game plan), `circuit` (hardware, IoT, embedded systems, AI infrastructure, engineering review, electronics), `topo` (geography, outdoors, climate, field work, strategy landscape), `scoreboard` (sports, competition, team results, sales push, leaderboard, tournament), `periodic` (science education, chemistry, building blocks of a topic, frameworks, taxonomies), `recipe` (food, cooking, recipes, how-to guide, step-by-step process, workshop), `stainedglass` (heritage, culture, celebrations, festivals, art and design history) or `calendar` (timeline, event, anniversary, schedule, countdown, daily habit)<!-- /vl --> — and
          the record states the pick and its reason:
-         `direction_gate.native_fit: {"language": "<name>", "why": "<topic reason>"}`. The guidance is an offer,
+         `direction_gate.native_fit: {"language": "<name>", "why": "<why it fits this user>"}`. The guidance is an offer,
          not a rule; the record is the rule. Both runtimes hold it; a named `waived` is the escape.
        - **An image-led direction (only when an image tool is available).** One of the offered
          directions MAY be image-led: its visual language is a coherent series of art-directed
@@ -290,11 +310,11 @@ four template choices:
          The check exists because the agent that writes the directions is the same agent that
          judges whether they differ; only an outside measurement catches several skins of one idea. **Hand the user the single `file://…
        directions.html` link** to open in a browser, review side-by-side, and pick from.
-       Collect the pick + knobs. Present the pick as **A / B / C / D (the four
-       rendered directions) plus a final "E — describe your own" option**: if the user picks E, they
+       Collect the pick + knobs. Present the pick as **A / B / C (the three
+       rendered options) plus a final "D — describe your own" option**: if the user picks D, they
        *type the look they have in mind* (a reference, a brand, a mood, a constraint) and you
        **synthesize a new direction from that description** — regenerate the HTML link and show it
-       alongside (iterate until they consent), rather than forcing one of your four guesses. The four
+       alongside (iterate until they consent), rather than forcing one of your three guesses. The three
        are only your opening proposals; the author's own intention always outranks them. **The pick
        fixes the REGISTER (palette · type · composition · the interior register signature), NOT the
        daring — it is a launchpad, not a finished design.** "Picked a preset → rendered the preset" does
@@ -600,8 +620,8 @@ four template choices:
    unsure; carry the choice into the plan (steps 1–2) and the build (step 4).
    - **Direction gate (when to show rendered options first).** Two cases call for it:
      (a) **"design a clean one" / no template** → it's the *recommended default* there —
-     offer **4** directions as described in Q1's design-one branch above (>=1 bespoke register + best-fit DNA presets +
-     1 colour-scheme direction); (b) any other case where the user is **unsure on style** or it's a
+     offer **3** options as described in Q1's design-one branch above (one drawn for the topic + the ready-made look that
+     fits, or a second drawn one + one structured deck); (b) any other case where the user is **unsure on style** or it's a
      **brand-defining / high-stakes** deck → offer **2–3 directions** as a lighter opt-in. Either way it's the same machinery
      (collaborative mode Gate A, `references/collaborative-mode.md` + `scripts/archetypes_html.py`):
      **one HTML link** showing the archetype slides per direction, which the user opens and picks

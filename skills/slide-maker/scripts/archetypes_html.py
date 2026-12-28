@@ -18,8 +18,8 @@ collaborative-mode.md "HTML preview link".)
 PICKING: each direction has a **"Pick this one"** button; clicking it highlights that
 direction and copies a short paste-back line to the clipboard — `I pick direction B —
 Keynote` (or, from the "describe your own" textarea, `I pick <own-letter> (my own): <text>`).
-The own-letter is the slot AFTER the rendered directions — **D** on a 3-up gate, **E** on the
-4-up no-image-tool gate (3 DNA presets + 1 colour-scheme direction) — so a 4th rendered
+The own-letter is the slot AFTER the rendered directions — **D** on a 3-up gate, **E** when a
+fourth option was added at the user's request — so a 4th rendered
 direction never collides with it. The page can't message the session, so the user pastes that
 line back into chat. Parse it to get the choice; on a describe-your-own line, synthesize a new
 direction token-set from their text and regenerate this page.

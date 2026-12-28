@@ -399,7 +399,7 @@ verbatim with `memory.py note`** (the recall's `NEXT:` line prints the exact com
 turns a request they keep repeating into a standing preference (`references/user-taste.md` → Memory).
 
 **🔴 Read `references/interview-protocol.md` before you ask anything on a build ask** — it owns the rest of Step 0: two-stage personalization from THIS user's footprint + `taste.md` precedence (🔴 MUST: current request > this interview's answers > `taste.md`), scaling the interview to the ask, Q1's four template choices (a)–(d) — all four MUST be offered, never a hardcoded institution — with each branch, Q2's delivery · deck-length · appear-builds · primary-goal axes + per-purpose cases + venue research, and Q3's source-material routing per input format.
-> **One 🔴 CHECKPOINT lives in that file:** the Q1(d) generated-template **hero checkpoint** (show the hero + a sample content slide, iterate until the user confirms). The Q1(c) **direction gate** (4 rendered directions) RUNS BY DEFAULT on the design-a-clean-one branch — skippable only via its named carves, and recorded on the design checkpoint's `direction gate:` line.
+> **One 🔴 CHECKPOINT lives in that file:** the Q1(d) generated-template **hero checkpoint** (show the hero + a sample content slide, iterate until the user confirms). The Q1(c) **direction gate** (3 options as real slides) RUNS BY DEFAULT on the design-a-clean-one branch — skippable only via its named carves, and recorded on the design checkpoint's `direction gate:` line.
 
    - **Their own deck, to *improve*** (e.g. "redesign this", "my slides are too
      dense", "make my deck better") → this is a redesign, not a build-from-scratch, and
@@ -965,8 +965,8 @@ than the current working directory, so `python /path/to/build_<deck>.py` works f
 >
 > 🔴 **AND THE SIGNATURE ANCHOR IS COMPETED, NOT COMPOSED ONCE.** Build **2–3 genuinely different
 > compositions of that one page**, render them in ONE pass, read them blind, and pick by what you
-> SAW. Why here and nowhere else: this skill compares LOOKS at deck level (the direction gate, 4
-> rendered directions) and has never compared COMPOSITIONS at page level —
+> SAW. Why here and nowhere else: this skill compares LOOKS at deck level (the direction gate, 3
+> rendered options) and has never compared COMPOSITIONS at page level —
 > `check_direction_applied.py` says so itself, naming skeleton and motif as NOT CHECKED because
 > they are a judgement. This is the judgement, made the way a designer makes it.
 >
@@ -1002,8 +1002,8 @@ than the current working directory, so `python /path/to/build_<deck>.py` works f
 > | **`complex`** | the densest page in the content plan | the design HOLDS the content | looks good but cannot hold the content — a look approved on a spacious page |
 > | **`data`** | the most critical data/conclusion page | the charts speak the same visual language | palette + type were chosen against text, and the first native chart obeys none of them |
 >
-> *(Why not the cover, the obvious third? It already has two gates — branch (c) renders four full
-> directions at the direction gate, branch (d) posts a rendered hero at its own 🔴 checkpoint. Making
+> *(Why not the cover, the obvious third? It already has two gates — branch (c) renders three full
+> options at the direction gate, branch (d) posts a rendered hero at its own 🔴 checkpoint. Making
 > it an anchor would re-prove the one page nothing was missing on, and leave these two unproven.)*
 >
 > 1. Author the **three anchor slides first** — the signature slide plus its `carried_by:` partner if
@@ -1406,7 +1406,8 @@ A few rules that matter (see `references/design-principles.md`):
   `references/interview-protocol.md`).
   A deck with NO pictures offers one of the NATIVE visual languages (<!-- vl:list-drawn -->`ink` · `poster` · `cutpaper` · `drafting` · `starlit` · `broadsheet` · `journal` · `tally` · `chalkboard` · `interface` · `wayfinding` · `herbarium` · `airmail` · `vinyl` · `receipt` · `comic` · `pixel` · `bricks` · `boardgame` · `circuit` · `topo` · `scoreboard` · `periodic` · `recipe` · `stainedglass` · `calendar`<!-- /vl -->, drawn, no
   pictures needed) — the one that fits the topic — and records why in
-  `direction_gate.native_fit` (both gates hold it; `references/visual-languages.md`).
+  `direction_gate.native_fit` (both gates hold it; `references/visual-languages.md`). When none of them fits
+  this user, two looks drawn for the topic stand in (`references/interview-protocol.md` has the three questions).
   Build with `ground="auto"` (light paper, or the language's contrast ground when your last decks already
   sit on light paper) and record what it printed with
   `python3 "$SKILL/scripts/visual_languages.py" --gates NAME --ground G --deck "<deck folder>" --for "<what it is for>"`,

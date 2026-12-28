@@ -19,8 +19,8 @@ REDIVERGE the pair, or keep it WITH A NAMED JUSTIFICATION recorded on the `direc
 (a brand-locked accent is a legitimate reason for a palette match — the shared hue is a mandate,
 and divergence then has to move onto the other three axes).
 
-It ALSO enforces the SET's STRUCTURE, not just its pairs. The branch-(c) gate is "3 real styles
-(best-fit DNA presets and/or a bespoke register) + 1 colour-scheme option" — so at most ONE
+It ALSO enforces the SET's STRUCTURE, not just its pairs. The branch-(c) gate is one look drawn for the
+topic, one ready-made look that fits (or a second drawn one) and one structured deck — so at most ONE
 direction may be a *motif-less colourway* (no preset `dna`, no bespoke motif). A set of several bare
 colourways passes every PAIRWISE test — each pair can differ on palette/type — while being exactly
 the "the options were just different colours" failure the whole preset-driven gate exists to end.
@@ -186,6 +186,21 @@ def _styled(d):
     return bool(d.get("dna") or d.get("vl") or _bespoke(d))     # vl: a curated visual language
 
 
+def _own_looks(directions):
+    """How many options are a look of their OWN, invented for the topic (pages drawn on a ready-made look are not)."""
+    return sum(1 for d in (directions or []) if isinstance(d, dict) and _bespoke(d) and not d.get("vl") and not d.get("dna"))
+
+
+def _none_fits(directions):
+    """The set says none of them fits: no ready-made look in it, and two looks drawn for the topic instead."""
+    return not any(isinstance(d, dict) and d.get("vl") for d in (directions or [])) and _own_looks(directions) >= 2
+
+
+# The other way out of both rules below (the user, 2026-12-28): a library cannot cover every subject, and the least bad
+# one is no offer. Two options drawn for the topic are more work than naming a template, so nobody takes this to save effort.
+NONE_FITS = ("; if no ready-made look fits this user, draw two looks of your own for the topic instead "
+             "(references/interview-protocol.md, \"Does a ready-made look fit THIS user?\")")
+
 IMAGES = ("photos", "illustrations", "none")
 
 
@@ -240,11 +255,11 @@ def images_fault(images, directions, *, image_sources=None, imagery=None):
                 "(design_plan.image_sources / imagery) — pictures you generate or fetch count too: record photos "
                 "or illustrations, and offer a visual language among the directions, e.g. editorial, soft or "
                 "collage (photo-led) or storybook (illustrations) (references/visual-languages.md)".format(said))
-    if any(isinstance(d, dict) and d.get("vl") for d in (directions or [])):
+    if any(isinstance(d, dict) and d.get("vl") for d in (directions or [])) or _none_fits(directions):
         return None
     hint = "storybook (a watercolour series)" if v == "illustrations" else "editorial, soft or collage (photo-led)"
     return ("the deck has {} but no direction is a visual language — offer one with "
-            "visual_languages.direction('<name>'), e.g. {} (references/visual-languages.md)".format(v, hint))
+            "visual_languages.direction('<name>'), e.g. {} (references/visual-languages.md)".format(v, hint) + NONE_FITS)
 
 
 
@@ -255,14 +270,15 @@ def _offer_paren():
     return vl_docs.render("offer-paren").replace("`", "")
 
 
-def _native_langs():
-    """The drawn visual languages, from their manifests (scripts/vl_specs/ — plain data, no deckkit import)."""
+def _langs(kind=None):
+    """The visual languages, or the drawn ones, from their manifests (scripts/vl_specs/ — plain data, no deckkit import)."""
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import vl_specs
-    return tuple(n for n, s in vl_specs.load().items() if s["kind"] == "drawn")
+    return tuple(n for n, s in vl_specs.load().items() if kind in (None, s["kind"]))
 
 
-NATIVE_LANGS = _native_langs()      # = visual_languages.NATIVE: both come from the registry (a test pins it)
+ALL_LANGS = _langs()
+NATIVE_LANGS = _langs("drawn")      # = visual_languages.NATIVE: both come from the registry (a test pins it)
 
 
 def native_offer_fault(images, directions):
@@ -270,19 +286,34 @@ def native_offer_fault(images, directions):
     CLI below runs it at Gate A (native_fit is recorded later, with the pick). Returns the fault, or None."""
     if str(images or "").strip().lower() != "none":
         return None
-    if any(isinstance(d, dict) and d.get("vl") in NATIVE_LANGS for d in (directions or [])):
+    if any(isinstance(d, dict) and d.get("vl") in NATIVE_LANGS for d in (directions or [])) or _none_fits(directions):
         return None
     return ("the deck has no pictures and no direction is a native visual language — offer the one that fits the "
             "topic with visual_languages.direction('<name>'): " + _offer_paren() + " — "
-            "references/visual-languages.md")
+            "references/visual-languages.md" + NONE_FITS)
+
+
+def none_fits_fault(directions, fit=None):
+    """A set that offers no ready-made look says which one came nearest and why it does not fit THIS user — whatever
+    the pictures, so a library nobody opened cannot pass for one that had nothing to give. Returns the fault, or None."""
+    if not _none_fits(directions):
+        return None
+    if (isinstance(fit, dict) and str(fit.get("language") or "").strip().lower() == "none" and fit.get("nearest") in ALL_LANGS
+            and len(str(fit.get("why") or "").strip()) >= 8):
+        return None
+    return ('no ready-made look is offered: record direction_gate.native_fit: {"language": "none", "nearest": "<the closest '
+            'one>", "why": "<what about this user, this occasion or this content it does not fit>"}')
 
 
 def native_fault(images, directions, fit=None):
     """The native-language rule, held by BOTH runtimes' direction gates: a deck with NO pictures offers at least one
     native visual language (drawn, no pictures needed) — the one that fits the topic — and records why in
-    direction_gate.native_fit (the user's decision, 2026-10-05: an optional offer is never made). Returns the
-    fault, or None."""
-    if str(images or "").strip().lower() != "none":
+    direction_gate.native_fit (the user's decision, 2026-10-05: an optional offer is never made). When none fits, two
+    looks drawn for the topic stand in, with none_fits_fault's record. Returns the fault, or None."""
+    unsaid = none_fits_fault(directions, fit)
+    if unsaid:
+        return unsaid
+    if str(images or "").strip().lower() != "none" or _none_fits(directions):
         return None
     missing = native_offer_fault(images, directions)
     if missing:
@@ -418,14 +449,11 @@ def main():
     if r["colourway_excess"]:
         print("[styles]   x UNDER-DESIGNED SET: {} motif-less colourway(s) ({}) beyond the one".format(
             len(r["colourway_excess"]), ", ".join(r["colourway_excess"])))
-        print("             allowed colour-scheme option. The branch-(c) gate is 3 REAL STYLES")
-        print("             (best-fit DNA presets and/or a bespoke register) + 1 colour scheme —")
+        print("             allowed structured option. The branch-(c) gate is one look DRAWN for the topic,")
+        print("             one ready-made look that fits (or a second drawn one) and one structured deck —")
         print("             so at most ONE direction may be a bare palette+type with no motif.")
-        print("             FIX: build the styled slots with `archetypes_html.preset_directions([")
-        print("             names])` (each preset carries its real DNA) or invent a bespoke register")
-        print("             (a dict with `cover_motif` + `ambient_motif`), TOPIC-ADAPTED — read each")
-        print("             preset's `when` field in scripts/presets.py for the best fit. Presets")
-        print("             are the floor you beat, not four colourways with the serial number filed off.")
+        print("             FIX: name a visual language that fits ({\"vl\": \"<name>\"}) or draw another option")
+        print("             for the topic (option_pages.py <folder> --new \"<Name>\").")
         print("             ESCAPE (same as the others): keep the set and record why on the")
         print("             `direction gate:` line (e.g. 'brand mandates a single palette+type; the")
         print("             other three slots carry motif/composition variance').")
@@ -441,6 +469,8 @@ def main():
         print("             ESCAPE: a named `waived` on direction_gate, as the gates accept — never a silent set.")
     else:
         print("[pictures] v images: {} — the picture rule for the candidate set holds".format(a.images))
+    if none_fits_fault(data):
+        print("[template] -- " + none_fits_fault(data))
     sys.exit(2 if _fail else 0)
 
 

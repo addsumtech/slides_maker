@@ -151,8 +151,8 @@ and form reach (a build of raw box/text records why in `design.form_reach.waived
 1. **Make design visible before building.** On the `design a clean one` branch, create the normal
    direction preview and wait for the user's pick. In plain Codex chat, use the HTML preview or
    rendered archetype slides; do not replace the preview with a prose palette description. Keep the
-   exact direction tokens and run the normal diversity check, rather than claiming four colorways are
-   four directions. If a user says to decide, record the auto carve and the rejected alternatives.
+   exact direction tokens and run the normal diversity check, rather than claiming three colorways are
+   three directions. If a user says to decide, record the auto carve and the rejected alternatives.
    **Pick the look for the SUBJECT, not the reflex — run the topic contest in
    `references/design-by-topic.md` FIRST** (domain → apt presets → ANTI-PICK, the guardrail vetoes,
    the CLICHÉ GUARD: no reflex `dark_tech`/`synthwave` for "AI/tech", `terminal` for every dev deck),
@@ -532,7 +532,10 @@ interview answer at all — each reads the built file itself):
    `imagery` is `series`) is refused as a contradiction. With pictures, at least ONE candidate is a visual language
    (`visual_languages.direction("<name>")`: photos → editorial / soft / collage, illustrations → storybook),
    or the gate holds the deck; the set's named `waived` is the escape.
-   With `images: none`, at least ONE candidate is a native language (`visual_languages.direction("<a native language>")` — <!-- vl:list-drawn -->`ink` · `poster` · `cutpaper` · `drafting` · `starlit` · `broadsheet` · `journal` · `tally` · `chalkboard` · `interface` · `wayfinding` · `herbarium` · `airmail` · `vinyl` · `receipt` · `comic` · `pixel` · `bricks` · `boardgame` · `circuit` · `topo` · `scoreboard` · `periodic` · `recipe` · `stainedglass` · `calendar`<!-- /vl -->) and the record carries `native_fit` BESIDE `images`; `codex_delivery_gate.py`
+   **When no ready-made look fits this user**, two looks you drew for the topic stand in for the ready-made one, with
+   or without pictures: record `"native_fit": {"language": "none", "nearest": "<the closest one>", "why":
+   "<what it does not fit>"}` (the three questions: `references/interview-protocol.md` → "Does a ready-made look fit
+   THIS user?"). Otherwise, with `images: none`, at least ONE candidate is a native language (`visual_languages.direction("<a native language>")` — <!-- vl:list-drawn -->`ink` · `poster` · `cutpaper` · `drafting` · `starlit` · `broadsheet` · `journal` · `tally` · `chalkboard` · `interface` · `wayfinding` · `herbarium` · `airmail` · `vinyl` · `receipt` · `comic` · `pixel` · `bricks` · `boardgame` · `circuit` · `topo` · `scoreboard` · `periodic` · `recipe` · `stainedglass` · `calendar`<!-- /vl -->) and the record carries `native_fit` BESIDE `images`; `codex_delivery_gate.py`
    holds a set without it:
 
    ```json

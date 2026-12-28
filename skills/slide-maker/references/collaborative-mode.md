@@ -38,20 +38,24 @@ direction*; the single real render confirms *fidelity*.
 1. From the interview (purpose/audience/style) offer **differentiated directions** — distinct design
    *languages*, never three shades of one idea. **The user picks from REAL SLIDES**: every option is
    built as a .pptx in the user's own words and rendered, by one command that is the same for every
-   agent (`scripts/option_pages.py`, step 3). It shows four options:
-   - **one or two DRAWN for this topic** (`"draw"`), at the level of the ready-made templates; give
-     them the work. Two ways, and a set may hold one of each:
+   agent (`scripts/option_pages.py`, step 3). It shows three options:
+   - **one DRAWN for this topic** (`"draw"`), at the level of the ready-made templates; give
+     it the work. Two ways:
      *a look of its own*, when the topic has an object a stranger would recognise (a gate, a hive, an
      engine): you draw it and compose all four pages round it;
-     *on a ready-made look*, when it has not (a quarterly review, a policy, a budget): take the visual
-     language that fits and draw one or two of its pages for this topic, the steps first
+     *on a ready-made look*, when it has not (a quarterly review, a policy, a budget): take a visual
+     language that fits, another one than the set already offers, and draw one or two of its pages for this topic, the steps first
      (`--new "<Name>" --on <look>`). The template carries the rest, so this is also the safer one;
-   - **one ready-made visual language that fits** (`"vl"`), more when the topic suits two;
-   - **always one STRUCTURED** (`{"name": …, "rationale": …, "accent": "#…"}`, nothing else needed): the deck
+   - **the ready-made visual language that fits** (`"vl"`). Judge it by the user, not the title: the room, the
+     meaning, the content (`references/interview-protocol.md` → "Does a ready-made look fit THIS user?"). **When none
+     fits, a second DRAWN option takes this place**, on a look of its own, and `direction_gate.native_fit` records the
+     nearest one and why it does not fit;
+   - **always one STRUCTURED**, unless the user has ruled that kind of deck out (`{"name": …, "rationale": …, "accent": "#…"}`, nothing else needed): the deck
      most people expect of PowerPoint. Soft blocks, one icon family, numbered steps, the chart with its message
      beside it. Many occasions want exactly this, so it is a full option, not the leftover: recommend it for a
      routine report, a review, a class with much to explain; a launch, a story or a culture topic leans to the first two;
-   - **the rest quiet**: a preset (`"dna"`, read each `when` in `scripts/presets.py`).
+   - *only on request, as a fourth:* **a quiet preset** (`"dna"`, read each `when` in `scripts/presets.py`), when the
+     user asks for that register (minimal, dark business, terminal, …) or for more to choose from.
    - **Presets are the FLOOR you beat, not the menu you satisfy.** The library exists so a rushed deck
      never looks defaulted — but whenever this content has a register the library doesn't quite reach
      (a subject with its own visual world — deep-sea sonar, a manuscript archive, a specific brand
@@ -75,9 +79,9 @@ direction*; the single real render confirms *fidelity*.
    *Corporate* — light, crisp, institutional). Each direction is a **style module** with
    the standard interface (see `references/examples/style_example.py`).
    - **How many — the count rule is set by whether an image tool is in play:**
-     - *"design a clean one" / no image tool* (this gate's recommended-default home) → **4** options, as
-       above, shown as A/B/C/D; **describe-your-own is the next slot (E)** — the own-letter is dynamic,
-       so a 4th rendered direction never collides with it.
+     - *"design a clean one" / no image tool* (this gate's recommended-default home) → **3** options, as
+       above, shown as A/B/C; **describe-your-own is the next slot (D)** — the own-letter is dynamic,
+       so a 4th option added on request never collides with it.
      - *"generate a template with an image tool"* → the look runs through Q1(d)'s **style gate**
        (generated-template.md), which shows **3** best-fit image-backed styles, not this HTML gate.
      - The lighter "unsure / brand-defining" opt-in offer → **2–3** is fine.
@@ -119,7 +123,7 @@ direction*; the single real render confirms *fidelity*.
      axes, no option invented for the topic, and the picture rules. **`--images` is what
      `direction_gate.images` will record:** a deck WITH pictures (the user's, generated or fetched)
      offers at least one visual language, and a deck with **NO pictures (`none`) at least one NATIVE**
-     one (the list and per-topic fit: `references/interview-protocol.md` → "A native visual language
+     one, unless none fits and two options are drawn for the topic (the list and per-topic fit: `references/interview-protocol.md` → "A native visual language
      when the deck has no pictures"), with the pick's reason recorded as `direction_gate.native_fit`.
      Fix each ✗ and run it again. Both hand-off gates read the `pages` record it leaves in
      `directions.json`. This is not distrust of the pick; it is that the agent writing the directions and
@@ -147,8 +151,8 @@ direction*; the single real render confirms *fidelity*.
      Never force one of your rendered directions.
    - *(Optional, when a host browser tool or headless Chrome is available, you may screenshot
      the page to show inline too — but the link is the deliverable the user reviews.)*
-6. Apply knobs — or a describe-your-own free-text intention (the own-letter slot: **E** on the 4-up
-   no-image-tool gate, D on a 3-up) — by editing the **token-set** and re-running
+6. Apply knobs — or a describe-your-own free-text intention (the own-letter slot: **D** on the usual
+   three, E when a fourth was added) — by editing the **token-set** and re-running
    `option_pages.py` (seconds) until the user consents.
 7. On consent: **the pick fixes the REGISTER (palette · type · composition · the interior register
    signature), not the DARING — it is a launchpad, not a finished design.** The gate chose a

@@ -188,6 +188,41 @@ _rc, _out = _cli(_set, "--images", "none", "--json")
 check(_rc == 2 and _json.loads(_out).get("native_missing"),
       "--json reports native_missing and exits 2 (rc {}): {}".format(_rc, _out[-200:]))
 
+# 7. three options, and a ready-made look only when one FITS (the user, 2026-12-28: "do not force one of the thirty; when
+# none matches, two of your own"). Two looks drawn for the topic take its place, and the record names the nearest
+# one and why it does not fit this user, so the library was read and not skipped.
+_draw = [dict(plain[0], name="Gate", draw="gate.py"), dict(plain[1], name="Hive", draw="hive.py")]
+_own = _draw + [dict(plain[2], name="Structured")]
+_none = {"language": "none", "nearest": "wayfinding", "why": "a memorial evening: a metro map is wrong for the families"}
+for _img in ("none", "photos", "illustrations"):
+    check(dd.images_fault(_img, _own) is None and dd.native_offer_fault(_img, _own) is None,
+          "two looks drawn for the topic stand in for a ready-made one (images: {})".format(_img))
+    check(dd.native_fault(_img, _own, _none) is None, "with the nearest one and the reason recorded it passes (images: {})".format(_img))
+    for _bad in (None, {"language": "none", "why": _none["why"]}, dict(_none, nearest="nope"), dict(_none, why="no"), dict(_none, language="ink")):
+        check("nearest" in (dd.native_fault(_img, _own, _bad) or ""), "not without them (images: {}): {}".format(_img, _bad))
+check(dd.native_offer_fault("none", [_draw[0], _own[2]]) and dd.images_fault("photos", [_draw[0], _own[2]]),
+      "one drawn option is not enough to leave the ready-made one out")
+check(dd.native_fault("none", _own + [vl.direction("editorial")], _none), "a photo-led look on a deck with no pictures is still a fault")
+_on = dict(vl.direction("tally"), name="Ledger", draw="ledger.py")
+check(dd._own_looks([_draw[0], _on]) == 1, "pages drawn ON a ready-made look are no look of their own")
+check("two" in (dd.native_offer_fault("none", plain) or "") and "two" in (dd.images_fault("photos", plain) or ""),
+      "the fault names both ways out")
+for _dg, _ok in (({"candidates": _own, "picked": "Gate", "images": "none", "native_fit": _none}, True),
+                 ({"candidates": _own, "picked": "Gate", "images": "photos"}, False)):
+    check(("nearest" not in rd_msg(_dg)) == _ok, "render_deck holds it: {}".format(rd_msg(_dg)[-300:]))
+    check((not any("nearest" in x for x in cdg_errs(_dg))) == _ok, "the codex gate holds it: {}".format(cdg_errs(_dg)))
+_rc, _out = _cli(_own, "--images", "none")
+check("[pictures] v" in _out and "nearest" in _out, "the CLI passes the set and says what to record: {}".format(_out[-400:]))
+
+
+def _clean(n):
+    errs = []
+    cdg.check_design({"design": {"direction": {"branch": "clean", "directions": (_native_set[1:] + _native_set[:1])[:n]}}}, td, {1}, "0" * 64, errs)
+    return [x for x in errs if "named preview directions" in x]
+
+
+check(not _clean(3) and not _clean(4) and _clean(2), "codex: three options are a set, a fourth on request too, two are not: {}".format([_clean(n) for n in (2, 3, 4)]))
+
 print("\n".join("FAIL " + f for f in fails) if fails else "", end="")
 print("[test_direction_vl_rule] {}".format("FAILED: {} problem(s)".format(len(fails)) if fails else "ok"))
 sys.exit(1 if fails else 0)

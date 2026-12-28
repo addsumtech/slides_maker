@@ -537,7 +537,7 @@ waiver once carried a whole deck through `all hand-off gates pass` with no indep
   number and its unit; `line_words.fit(words, width, size, face, bold=True)` gives the lines) · `archetypes_html.py` (that
   **one HTML link**, with HTML sketches where nothing can be rendered — `preset_directions([names])` turns best-fit preset names into direction tokens
   carrying each preset's real DNA, so the options are STYLES not colour schemes (accepts a **dict** in
-  the list for the no-image-tool gate's 4th pure colour-scheme direction); `_dna_cover` renders each
+  the list for a pure colour-scheme direction); `_dna_cover` renders each
   preset's signature hero motif and `_dna_ambient` runs the quiet register signature on EVERY interior
   preview slide so the style carries all pages, not just the cover; `archetypes.py` is the older
   pptx-render variant + the post-pick one-slide fidelity confirm) · `assemble.py` (assemble a sectioned deck) · `export_notes.py` (notes →

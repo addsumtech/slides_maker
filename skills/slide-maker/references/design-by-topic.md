@@ -7,8 +7,9 @@ domain sets the *register's family*. Read this when you are choosing the look ("
 generated identity); it is the thing that makes a template **topic-adapted** rather than a reflex.
 
 *(Ported from `slides-to-video/references/visual-styles.md`'s topic-domain contest, adapted to
-slide-maker's 18 presets — `scripts/presets.py`. On the design-a-clean-one branch it feeds the direction
-gate's preset slots; on a generated-template branch it feeds the style shortlist.)*
+slide-maker's 18 presets — `scripts/presets.py`. On the design-a-clean-one branch it feeds the reading
+of the subject, the anti-pick and the vetoes; the options page itself shows a preset only on request (Gate A), so the preset
+column serves a deck built without that page; on a generated-template branch it feeds the style shortlist.)*
 
 🔴 **This file governs the IMAGE-GEN branch too, not only presets.** When Q1 = "generate a template with
 an image tool", run this same contest to shortlist the 3 generated styles (`generated-template.md`), and

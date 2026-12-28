@@ -9,6 +9,13 @@ section is a distilled summary — the full notes live on the
 
 ## [Unreleased]
 
+- **Three options to pick from, not four**: one drawn for your topic, the ready-made look that fits, and the classic structured deck. The
+  quiet presets are off the page unless you ask for one (minimal, dark business, terminal) or for more options.
+- **A ready-made look is offered only when it fits you**: it is judged by the audience and the occasion, by whether its world says something
+  true about the subject, and by whether its pages can carry your content. When none fits, a second option drawn for the topic takes its
+  place, and the record names the nearest look and why it was left out. Both hand-off gates used to refuse a set without a ready-made
+  look, and the Codex gate one with fewer than four options.
+
 ## [7.0.0] — 2026-12-25
 
 - **A finished deck on every template**: 30 decks, 424 slides, one for each visual language, to play online or download from

@@ -137,15 +137,15 @@ auto-waiver FYI) **+ on a roster slide, the `entity marks: <N of M sourced | non
 field cannot carry both)
 **+ one required GATE line naming the look-choice that was made — `direction gate:` on the
 design-clean branch (c), `style gate:` on the generated-template branch (d).** Branch (c):
-`picked A/B/C/D/E of 4 (html: <path>) · said: "<the user's verbatim paste-back line>" · diversity: <ok | flagged <pair> → rediverged | justified: <reason>>`
+`picked A/B/C/D of 3 (html: <path>) · said: "<the user's verbatim paste-back line>" · diversity: <ok | flagged <pair> → rediverged | justified: <reason>>`
 — the `said:` field quotes the line the directions page copied to the user's clipboard (`I pick
-direction B — Keynote`, or `I pick E (my own): <text>`) **verbatim, or the carve**. It exists because
+direction B — Keynote`, or `I pick D (my own): <text>`) **verbatim, or the carve**. It exists because
 the gate is now rendered CONCURRENTLY with the Step-1 planner rather than blocking it, and a gate
 that no longer blocks is a gate that can quietly become self-attested — "picked B" is a claim the
 coordinator can write without any user having chosen anything, whereas a quoted paste-back line is
 evidence a person acted. Under the AUTO WAIVER write `said: auto-pick (waiver)` — the waiver removes
 the stop, never the record.
-— **4 options as real slides (one or two drawn for the topic, a ready-made visual language, one structured, the rest quiet), E = describe-your-own**;
+— **3 options as real slides (one drawn for the topic, the ready-made visual language that fits or a second drawn one, one structured), D = describe-your-own**;
 the mechanical-check verdict rides on the same line, so a collapsed set cannot be posted as a
 choice without the collapse being spoken — or the named carve (e.g. `carve: user said just-go` /
 `carve: Mode-A mimic`). Branch (d): `picked <X> of 3 (gallery: <path>)`, **or**, when Auto / "you decide"

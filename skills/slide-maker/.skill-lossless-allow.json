@@ -216,6 +216,11 @@
   "6221d22ef147cb1b": "Translated, not lost (2026-12-25, SKILL.md is English only): re-wrapped; the punctuation marks in the sentence are named (full-width period or comma) instead of shown.",
   "31387c9ba3a1fe6f": "Translated, not lost (2026-12-25, SKILL.md is English only): the Chinese example label is replaced by \"in any language\"; scripts/preflight_check.py still catches the Chinese label.",
   "5c59ce99715cb8b4": "Translated, not lost (2026-12-25, SKILL.md is English only): \"draft\" loses its Chinese twin, covered by \"in any language\" on the line above; scripts/preflight_check.py still catches the Chinese word.",
-  "4379481d7cd6172e": "Translated, not lost (2026-12-25, SKILL.md is English only): the Chinese example label is replaced by \"in any language\"; scripts/preflight_check.py still catches the Chinese label."
+  "4379481d7cd6172e": "Translated, not lost (2026-12-25, SKILL.md is English only): the Chinese example label is replaced by \"in any language\"; scripts/preflight_check.py still catches the Chinese label.",
+  "c358e165d05b0236": "Reworded in place, nothing lost (2026-12-28, three options): the direction gate now shows 3 options instead of 4; the count changed, the rest of the sentence is unchanged.",
+  "62159eb4450a3e9f": "Reworded in place, nothing lost (2026-12-28, three options): the direction gate now shows 3 options instead of 4; the count changed, the rest of the sentence is unchanged.",
+  "b406d9beda150da7": "Second half of the same sentence, nothing lost (2026-12-28, three options): the direction gate now shows 3 options instead of 4; the count changed, the rest of the sentence is unchanged.",
+  "e5dc10de91085f03": "Reworded in place, nothing lost (2026-12-28, three options): the direction gate now shows 3 options instead of 4; the count changed, the rest of the sentence is unchanged.",
+  "b8f176e911208d2d": "Second half of the same sentence, nothing lost (2026-12-28, three options): the direction gate now shows 3 options instead of 4; the count changed, the rest of the sentence is unchanged."
  }
 }

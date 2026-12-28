@@ -2143,7 +2143,7 @@ def check_register_pixels(evidence: dict[str, Any], deck_path: Path | None,
 
 def _check_user_named_direction(direction: dict[str, Any], design: dict[str, Any], errors: list[str]) -> None:
     """design.direction branch "user-named": the USER named the look (a visual language by name), so there was no
-    competition to stage — record the look and their own words instead of four preview directions. direction_gate
+    competition to stage — record the look and their own words instead of three preview directions. direction_gate
     already had this carve ("n/a - user supplied the look"); design.direction had none, and a docs-only agent whose user
     said "editorial" stayed blocked on "four named preview directions" (2026-10-04). The two records must agree."""
     look = direction.get("look")
@@ -2200,8 +2200,8 @@ def check_design(
             errors.append("design.direction.directions missing")
         elif branch == "clean":
             names = [choice.get("name") for choice in choices if isinstance(choice, dict)]
-            if len(choices) < 4 or len(set(names)) < 4 or any(not isinstance(name, str) or not name.strip() for name in names):
-                errors.append("clean design direction needs four named preview directions")
+            if len(choices) < 3 or len(set(names)) < 3 or any(not isinstance(name, str) or not name.strip() for name in names):
+                errors.append("clean design direction needs three named preview directions")
             else:
                 try:
                     validator = load_direction_validator()
@@ -2213,8 +2213,8 @@ def check_design(
                         direction.get("diversity_waiver"), "design.direction.diversity_waiver", errors, minimum=12
                     ):
                         errors.append("direction preview has too-similar candidates without a named diversity waiver")
-                    # STRUCTURE: >1 motif-less colourway = the 'just different colours' set. The
-                    # branch is 3 real styles (preset DNA and/or bespoke) + 1 colour scheme.
+                    # STRUCTURE: >1 motif-less colourway = the 'just different colours' set. The branch is
+                    # one drawn look, one ready-made look (or a second drawn one) + 1 structured deck.
                     if result.get("colourway_excess") and not require_string(
                         direction.get("colourway_waiver"), "design.direction.colourway_waiver", errors, minimum=12
                     ):

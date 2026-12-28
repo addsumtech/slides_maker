@@ -321,7 +321,7 @@ def main():
                 "the two colourways beyond the allowed one must be named: " + str(r["colourway_excess"])
             rc, out = _run_div(under, d)
             assert rc == 2, "an under-designed set (3 colourways) must exit 2:\n" + out
-            assert "UNDER-DESIGNED SET" in out and "preset_directions" in out, "no actionable message: " + out
+            assert "UNDER-DESIGNED SET" in out and "option_pages.py" in out, "no actionable message: " + out
             assert "record why" in out, "the named-justification escape is missing"
             # a PROPER set: 3 styled (preset dna and/or bespoke) + exactly 1 colour-scheme option
             proper = [
