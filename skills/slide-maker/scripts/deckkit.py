@@ -8619,6 +8619,29 @@ def blank_deck(w_in=10.0, h_in=5.625):
     return prs
 
 
+def _as_title(slide, sh, layout):
+    """Give the text box `sh` the role of the slide's title, on the "Title Only" layout. Nothing moves."""
+    from pptx.opc.constants import RELATIONSHIP_TYPE as RT
+    nv = sh._element.find(qn("p:nvSpPr"))
+    c = nv.find(qn("p:cNvSpPr"))
+    c.attrib.pop("txBox", None)
+    if c.find(qn("a:spLocks")) is None:
+        c.insert(0, parse_xml('<a:spLocks %s noGrp="1"/>' % nsdecls("a")))
+    nv.find(qn("p:nvPr")).insert(0, parse_xml('<p:ph %s type="title"/>' % nsdecls("p")))
+    body = sh._element.find(qn("p:txBody") + "/" + qn("a:bodyPr"))
+    if body.get("anchor") is None:
+        body.set("anchor", "t")
+    for p in sh._element.iter(qn("a:p")):
+        if p.find(qn("a:pPr")) is None or p.find(qn("a:pPr")).get("algn") is None:
+            p.get_or_add_pPr().set("algn", "l")
+    if not any(body.find(qn(a)) is not None for a in ("a:noAutofit", "a:normAutofit", "a:spAutoFit")):
+        body.insert(1 if body.find(qn("a:prstTxWarp")) is not None else 0,
+                    parse_xml("<a:noAutofit %s/>" % nsdecls("a")))
+    for rel in slide.part.rels.values():
+        if rel.reltype == RT.SLIDE_LAYOUT:
+            rel._target = layout.part
+
+
 def _deck_titles(prs):
     """At save, make each slide's visible title a real title placeholder on the "Title Only" layout.
 
@@ -8631,7 +8654,6 @@ def _deck_titles(prs):
     lines below — in the top band, or standing alone.
     A page where that is not clear keeps its text box — a wrong title misleads the outline and every reader of it
     (review 2026-12-22: "24 GB", a ghost word and "Part II" had each been taken for one)."""
-    from pptx.opc.constants import RELATIONSHIP_TYPE as RT
     from pptx.util import Emu
     layout = next((l for l in prs.slide_layouts if l.name == "Title Only"), None)
     if layout is None:
@@ -8665,24 +8687,7 @@ def _deck_titles(prs):
         if not cover and any(in_band(c) and sz >= 2 * c[0] and len(c[1].text_frame.text) > len(sh.text_frame.text)
                              for c in others):
             continue                                        # a ghost word set behind the real headline
-        nv = sh._element.find(qn("p:nvSpPr"))
-        c = nv.find(qn("p:cNvSpPr"))
-        c.attrib.pop("txBox", None)
-        if c.find(qn("a:spLocks")) is None:
-            c.insert(0, parse_xml('<a:spLocks %s noGrp="1"/>' % nsdecls("a")))
-        nv.find(qn("p:nvPr")).insert(0, parse_xml('<p:ph %s type="title"/>' % nsdecls("p")))
-        body = sh._element.find(qn("p:txBody") + "/" + qn("a:bodyPr"))
-        if body.get("anchor") is None:
-            body.set("anchor", "t")
-        for p in sh._element.iter(qn("a:p")):
-            if p.find(qn("a:pPr")) is None or p.find(qn("a:pPr")).get("algn") is None:
-                p.get_or_add_pPr().set("algn", "l")
-        if not any(body.find(qn(a)) is not None for a in ("a:noAutofit", "a:normAutofit", "a:spAutoFit")):
-            body.insert(1 if body.find(qn("a:prstTxWarp")) is not None else 0,
-                        parse_xml("<a:noAutofit %s/>" % nsdecls("a")))
-        for rel in slide.part.rels.values():
-            if rel.reltype == RT.SLIDE_LAYOUT:
-                rel._target = layout.part
+        _as_title(slide, sh, layout)
 
 
 # connection-site index by side, per preset geometry

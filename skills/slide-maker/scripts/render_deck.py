@@ -1325,6 +1325,7 @@ def _rasterize_chunk(args):
     """
     pdf, idxs, out, thumbs = args
     import pymupdf as fitz
+    fitz.TOOLS.mupdf_display_errors(False)                       # LibreOffice's tagged PDF makes it chatter; a real failure still raises
     doc = fitz.open(pdf)
     try:
         for i in idxs:
@@ -4963,6 +4964,7 @@ def main(argv):
     # zero-exit run that writes a truncated/garbage PDF passed both checks, and the cleanup had
     # already deleted the previous render by the time fitz raised.
     try:
+        fitz.TOOLS.mupdf_display_errors(False)
         _probe = fitz.open(pdf)
         _npages = _probe.page_count
         _probe.close()

@@ -38,7 +38,8 @@ direction*; the single real render confirms *fidelity*.
 1. From the interview (purpose/audience/style) offer **differentiated directions** — distinct design
    *languages*, never three shades of one idea. **The user picks from REAL SLIDES**: every option is
    built as a .pptx in the user's own words and rendered, by one command that is the same for every
-   agent (`scripts/option_pages.py`, step 3). It shows three options:
+   agent (`scripts/option_pages.py`, step 3). It shows three options (one is enough only when the user has already NAMED the look;
+   the design plan then records `direction_gate`: `"n/a - user supplied the look"`):
    - **one DRAWN for this topic** (`"draw"`), at the level of the ready-made templates; give
      it the work. Two ways:
      *a look of its own*, when the topic has an object a stranger would recognise (a gate, a hive, an
@@ -50,9 +51,12 @@ direction*; the single real render confirms *fidelity*.
      meaning, the content (`references/interview-protocol.md` → "Does a ready-made look fit THIS user?"). **When none
      fits, a second DRAWN option takes this place**, on a look of its own, and `direction_gate.native_fit` records the
      nearest one and why it does not fit;
-   - **always one STRUCTURED**, unless the user has ruled that kind of deck out (`{"name": …, "rationale": …, "accent": "#…"}`, nothing else needed): the deck
+   - **always one STRUCTURED**, unless the user has ruled that kind of deck out (`{"name": …, "form": …, "rationale": …, "accent": "#…"}`, nothing else needed): the deck
      most people expect of PowerPoint. Soft blocks, one icon family, numbered steps, the chart with its message
-     beside it. Many occasions want exactly this, so it is a full option, not the leftover: recommend it for a
+     beside it. **It has thirteen forms, and you choose one**: `python3 scripts/option_pages.py --forms` lists each with the
+     deck it is for (a title bar and a conclusion strip for a report to the leadership, a contents rail for a course, one
+     claim per page for a board …). Go by how the deck is used, then by how its parts relate; `cards` is for when nothing
+     more particular is true. Many occasions want exactly this, so it is a full option, not the leftover: recommend it for a
      routine report, a review, a class with much to explain; a launch, a story or a culture topic leans to the first two;
    - *only on request, as a fourth:* **a quiet preset** (`"dna"`, read each `when` in `scripts/presets.py`), when the
      user asks for that register (minimal, dark business, terminal, …) or for more to choose from.
@@ -95,7 +99,7 @@ direction*; the single real render confirms *fidelity*.
    FOR THE PREVIEW while the real token passes through unchanged) — the last two are the composition
    axis, and an unknown value is a hard error rather than a silent fallback. A ready-made option needs
    only its name: `{"vl": "broadsheet"}` or `{"dna": "swiss"}`, and option_pages.py fills in the rest.
-   The option drawn for the topic adds `"draw": "<module>.py"` (step 3); the structured one has none of the three.
+   The option drawn for the topic adds `"draw": "<module>.py"` (step 3); the structured one has none of the three, only its `form`.
    (`cover_motif` / `ambient_motif`, raw HTML motifs, still mark a direction as invented where no real
    page can be rendered.) Keep the **fonts portable** (Georgia, Arial/Helvetica, 'Times New Roman',
    Consolas, Verdana — present on macOS+Windows) so the preview and the eventual pptx agree. This same token set seeds the chosen
@@ -104,7 +108,7 @@ direction*; the single real render confirms *fidelity*.
 3. 🔴 **Build the options as real pages, in the deck's `_directions/` folder:**
    - **`words.json`**: the words every option shares, taken from the user's request and material — a
      title and subtitle, 2-4 points with an icon each, 3-5 steps, and one small chart (`option_pages.py --help`
-     prints the shape). They are a draft to choose a look by, not the content plan. **Never invent a figure**: with
+     prints the shape; the forms `sidebar` and `tabs` also want a `nav`, the section each page belongs to). They are a draft to choose a look by, not the content plan. **Never invent a figure**: with
      no real numbers yet leave `chart` out, or set `"sample": true` and the page says so itself.
    - **`python3 scripts/option_pages.py _directions --new "<Name>"`** writes the start of a drawn option.
      Read `references/examples/option_drawn_example.py` first (the same four pages, finished, for another
@@ -180,9 +184,13 @@ direction*; the single real render confirms *fidelity*.
    survives the (c) cleanup, so nothing is lost by deferring; `references/user-taste.md`
    §"Consented-look mining"); then **(c) clear up**: a DRAWN pick is the start of the deck, not a
    sample — move its module next to `style.py`, keep its object as the deck's own world and redraw its
-   pages with the approved content. A STRUCTURED pick goes the usual way: the soft blocks keep its hues, one per kind
-   of thing; its icon family marks the categories; the layouts change with the content; pictures and one page in full
-   colour come where the content earns them. Keep `directions.json` (the hand-off gate reads it) and delete the
+   pages with the approved content. A STRUCTURED pick keeps its form on every page:
+   `k = structured_pages.use(direction, prs, words)`, then one call per slide: `k.cover`, `k.points` (2-4 things side by side),
+   `k.steps` (3-5 in order), `k.chart`, `k.compare` (options against the same criteria), as often as the content asks, and
+   `k.page(title)` for anything else (the frame drawn, the room left returned). Read the top of `scripts/structured_pages.py` first: it
+   is the whole recipe. Its options page was drawn by this same code, so (a)'s `style.py` and test render are not needed. The soft blocks keep its
+   hues, one per kind of thing; its icon family marks the categories; the layouts inside the frame change with the content; pictures
+   and one page in full colour come where the content earns them. The user likes the kind but not the form: name another `form` and build again. Move `directions.json` and `words.json` to the deck's folder (the hand-off gate and the build read them there) and delete the
    rest of `_directions/` (the page, `pages/`, the rejected modules): don't leave demo files littering
    the user's Downloads. Then continue to Gates B–D and build the **full** deck in the chosen style.
 

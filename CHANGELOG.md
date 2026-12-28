@@ -15,6 +15,15 @@ section is a distilled summary — the full notes live on the
   true about the subject, and by whether its pages can carry your content. When none fits, a second option drawn for the topic takes its
   place, and the record names the nearest look and why it was left out. Both hand-off gates used to refuse a set without a ready-made
   look, and the Codex gate one with fewer than four options.
+- **The classic structured deck comes in thirteen forms, not one**: soft cards, a ruled brief for a board, a report with a title bar and a
+  conclusion strip, a contents rail for a course, section tabs for a defence, tables, tiles of unequal size, four fields, large statements for a
+  stage, a coloured panel, a hub with its parts, stairs, and a house on pillars. They come from published guides and template libraries, take the
+  same words, colours and icons, and work in wide, 4:3 and portrait decks, on a white, tinted or dark page. `option_pages.py --forms` says what each is for, and
+  `structured_pages.use` keeps the chosen one on every page of the finished deck, with a page that holds options against the same criteria in
+  one editable table. Every page's visible heading is its real title in PowerPoint. The cards look as they did.
+- **A Chinese noun keeps its ending**: the system's word list splits "library", "volunteer" or "marketing department" before the last character, so a
+  title could break there. It no longer does.
+- **"Sample data" is said in the deck's language**: Japanese and Korean decks had it in English; any other language can give its own note.
 
 ## [7.0.0] — 2026-12-25
 

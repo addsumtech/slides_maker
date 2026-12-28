@@ -533,6 +533,8 @@ waiver once carried a whole deck through `all hand-off gates pass` with no indep
   `generate_images_openai.py` (**metered** API path — gated, see the BILLING GATE). `option_pages.py` (the direction gate's options as
   REAL slides: `--new "<Name>"` starts one drawn for the topic, `--on <look>` its pages on a ready-made look, then one command builds every option in the same words
   (`words.json`), renders it, checks it and writes the page; worked example: `references/examples/option_drawn_example.py`)
+  · `structured_pages.py` (the structured option's pages in thirteen classic forms — `option_pages.py --forms` lists them — and the same
+  form for the finished deck: `structured_pages.use(direction, prs, words)`)
   · `line_words.py` (where a Chinese or Japanese heading may break: between words, from the system's ICU, never between a
   number and its unit; `line_words.fit(words, width, size, face, bold=True)` gives the lines) · `archetypes_html.py` (that
   **one HTML link**, with HTML sketches where nothing can be rendered — `preset_directions([names])` turns best-fit preset names into direction tokens

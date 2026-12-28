@@ -14,7 +14,8 @@ from functools import lru_cache
 _PARTICLE = frozenset("的了着过们吗呢吧啊得地之者性化儿々はがをにでとものへやかよね")       # may not start a line
 _TIED = frozenset("，。、；：！？…—）》」』】”’％℃·•｜|,;:!?)")                                 # stays with what it follows
 _HOLDS = frozenset("一不第最很更太把被从向对在到与和或及是有让给为将用以每各这那如跟比")        # may not end one
-_AFTER = frozenset("内上下里后前中外间时")                                                       # belongs to the word before it
+_AFTER = frozenset("内上下里后前中外间时"                                                        # belongs to the word before it
+                   "馆院厅室站厂店园区局署部组会人员师车端器体库线链书率量额度价费型类版级期")               # a noun's ending: ICU knows 图书, not 图书馆
 _DIGIT = frozenset("0123456789０１２３４５６７８９〇零一二三四五六七八九十百千万亿两半几.")
 _CLAUSE = frozenset("，。、；：！？…—, ;:!?")
 

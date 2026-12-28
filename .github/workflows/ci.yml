@@ -1726,6 +1726,13 @@ jobs:
           grep -qE "\\] ok$" /tmp/option_pages.log || {
             echo "::error::test_option_pages did not run to completion"; exit 1; }
 
+      - name: Every form of the structured option holds any deck, and no two are the same pages
+        run: |
+          set -o pipefail
+          python tests/test_structured_pages.py | tee /tmp/structured_pages.log
+          grep -qE "\\] ok$" /tmp/structured_pages.log || {
+            echo "::error::test_structured_pages did not run to completion"; exit 1; }
+
       - name: A deck with pictures offers a visual language among its directions (both gates)
         run: |
           set -o pipefail

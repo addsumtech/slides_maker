@@ -736,7 +736,8 @@ def check_design_tells(prs):
         rows = defaultdict(list)
         for p in nums:
             rows[round(p[3] * 4) / 4].append(p)
-        if any(len({id(p[0]) for p in r}) >= 3 and max(p[2] for p in r) <= 1.15 * min(p[2] for p in r)
+        numbered = sorted(p[1].strip(" .").lstrip("0") for p in nums) == [str(k) for k in range(1, len(nums) + 1)]   # steps in two rows
+        if not numbered and any(len({id(p[0]) for p in r}) >= 3 and max(p[2] for p in r) <= 1.15 * min(p[2] for p in r)
                and sorted(p[1].strip(" .").lstrip("0") for p in r) != [str(k) for k in range(1, len(r) + 1)]     # 1 2 3 4: steps
                for r in rows.values()):
             tiles.append(i)
