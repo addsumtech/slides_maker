@@ -199,6 +199,15 @@ got = lw.choose("海水涨到三米的那一夜", 2, unit, 8)
 check(got and "".join(got) == "海水涨到三米的那一夜" and not lw.faulty(got), "two whole-word lines: {}".format(got))
 if lw.word_starts("鹿特丹市区"):
     check(lw.faulty(["北京的人", "工智能大会"]), "with ICU a cut word is seen")
+    japanese = {("提出書類がそろっているか、提出期限を守っているか", 12): ["提出書類が", "そろっているか、", "提出期限を守っているか"],
+                ("相談先が分からず、救急外来に来てしまう。", 9): ["相談先が分からず、", "救急外来に", "来てしまう。"],
+                ("お客様からのお問い合わせに答える窓口", 8): ["お客様からの", "お問い合わせに", "答える窓口"],
+                ("データベースの移行に必要な作業をまとめて確認してください", 7): ["データベースの", "移行に必要な", "作業をまとめて", "確認して", "ください"]}
+    import display_type
+    real, display_type.line_width = display_type.line_width, lambda s, *a, **k: len(s)
+    for (words, wide), want in japanese.items():
+        check(lw.fit(words, wide / .98, 20, "x") == want, "Japanese breaks before a phrase, not inside one: {}".format(lw.fit(words, wide / .98, 20, "x")))
+    display_type.line_width = real
 real_icu, lw._icu = lw._icu, lambda: None
 lw.word_starts.cache_clear()
 check(lw.faulty(["海水涨到三", "米的那一夜"]) and lw.choose("海水涨到三米的那一夜", 2, unit, 8), "without ICU the grammar rules still hold")

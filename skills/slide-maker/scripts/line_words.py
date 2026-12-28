@@ -4,6 +4,9 @@ A Chinese line may break between any two characters, so every title that wrapped
 the lines came out even: "海水涨到三 / 米的那一夜" cut a number from its unit on fourteen of the thirty visual languages
 (2026-12-24). Nothing knew where the words are. The system's own ICU library does (macOS, Windows 10+ and Linux all carry
 one); without it the grammar rules below still hold: a number keeps its unit, a line never starts with a particle.
+
+Japanese is broken before a PHRASE (a noun or verb with the kana that belong to it), not before every word of the list: ICU parts
+a verb from its ending (守|って, 伝|わら|ない), and a narrow card then read 期限を守 / っているか.
 """
 import ctypes
 import ctypes.util
@@ -18,6 +21,11 @@ _AFTER = frozenset("内上下里后前中外间时"                             
                    "馆院厅室站厂店园区局署部组会人员师车端器体库线链书率量额度价费型类版级期")               # a noun's ending: ICU knows 图书, not 图书馆
 _DIGIT = frozenset("0123456789０１２３４５６７８９〇零一二三四五六七八九十百千万亿两半几.")
 _CLAUSE = frozenset("，。、；：！？…—, ;:!?")
+_SMALL = frozenset("ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶーゝゞヽヾ々")                             # never starts a line
+_JOINS = frozenset("が を に で と の は も へ や から まで より など ので のに では には とは への での との からの までの".split())
+_ENDS = frozenset("がをにでとのはもへやかねよなさぞわだてたばずんれ")                              # one kana that ends a phrase or a word
+_LEANS = frozenset("ない なく なら から まで より など です ます でし まし だけ ほど くらい ばかり しか さえ いる いた いて おり ある あり あっ する "
+                   "する し した して され さ せ れる られ たい よう ため こと もの とき ところ わけ はず まま".split())       # lean on the word before them
 
 
 @lru_cache(1)
@@ -68,6 +76,45 @@ def word_starts(text):
     return frozenset(out)
 
 
+def _kana(text):
+    return re.search("[\u3041-\u309f\u30a1-\u30fa]", text) is not None
+
+
+def _hira(c):
+    return "\u3041" <= c <= "\u309f"
+
+
+def _japanese(text, i, starts):
+    """cut_cost in a text with kana, before text[i]. A phrase starts with a word that no kana before it needs: after a particle, or a
+    kanji or katakana after kana. A compound (募集|要項) may be parted, but better is found first; its last kanji (説明|会) stays."""
+    a, b = text[i - 1], text[i]
+    if b in _SMALL:
+        return 3.0
+    if starts is None:                                          # no word list: what the kinds of character say
+        if _hira(b):
+            return 0.5 if a == "を" else 1.9 if _hira(a) else 3.0
+        same = ("\u30a0" <= a <= "\u30ff") == ("\u30a0" <= b <= "\u30ff")
+        return (2.0 if a in "おご" else 0.5) if _hira(a) else 0.5 if not same else 2.0 if "\u30a0" <= a <= "\u30ff" else 1.3
+    if i not in starts:
+        return 3.0 if _hira(b) else 2.0
+    here = sorted(starts)
+    at = here.index(i)
+    before, word = text[here[at - 1]:i], text[i:here[at + 1] if at + 1 < len(here) else len(text)]
+    if _hira(b):                                                # 1.9: between two words of one phrase, for a line no phrase fits
+        if word in ("お", "ご"):
+            return 0.3 if _hira(a) else 0.9
+        if before in _JOINS and len(word) == 1 and (word not in _ENDS or text[i:i + 2] == "かか"):
+            return 0.5                                          # a verb the list has in single kana: が|そ|ろ|って
+        if word in _JOINS or len(word) == 1 or before not in _JOINS and (len(before) == 1 and a not in "てで" or not _hira(a)):
+            return 3.0
+        return 0.5 if before in _JOINS and word not in _LEANS else 1.6 if a in "てで" else 1.9
+    if _hira(a):
+        return 2.0 if before in ("お", "ご") else 0.3 if before in _JOINS or before.endswith(("て", "で")) else 0.5
+    last = len(word) == 1 and (i + 1 == len(text) or _hira(text[i + 1]) or text[i + 1] in _TIED or text[i + 1].isspace())
+    first = len(before) == 1 and (i < 2 or _hira(text[i - 2]) or text[i - 2] in _CLAUSE or text[i - 2].isspace())
+    return 1.6 if last or first else 0.9
+
+
 def cut_cost(text, i):
     """How bad is a line break before text[i]? 0 after a clause mark, under 1 between phrases, 2 and up is a fault:
     a word cut in two, a number without its unit, a particle at the start of a line."""
@@ -81,9 +128,15 @@ def cut_cost(text, i):
         return 3.0
     if a in _CLAUSE or a in "·•｜|":
         return 0.0
-    if b in _PARTICLE or (a in _DIGIT and b not in _CLAUSE and not b.isspace() and text[i - 1:i] != " "):
+    if _kana(text) and text[i - 1].isspace() and ord(a) > 0x2E7F and ord(b) > 0x2E7F:
+        return 0.1                                              # the writer's own space parts two phrases
+    if a in _DIGIT and b not in _CLAUSE and not b.isspace() and text[i - 1:i] != " ":
         return 3.0
     starts = word_starts(text)
+    if _kana(text) and ord(a) > 0x2E7F and ord(b) > 0x2E7F:
+        return _japanese(text, i, starts)
+    if b in _PARTICLE:
+        return 3.0
     if starts is not None and i not in starts and ord(a) > 0x2E7F and ord(b) > 0x2E7F:
         return 2.0
     if a in "的了着":
@@ -113,9 +166,9 @@ def stub(lines, last=False):
     return any(len(ln) < short for ln in (lines[:-1] if own else lines))
 
 
-def choose(text, n, width, limit, least=3):
+def choose(text, n, width, limit, least=3, worst=2.0):
     """`text` in exactly n lines, broken at its words and as even as they go, each at most `limit` wide by
-    `width(piece)`; None when no such lines exist or one would hold fewer than `least` characters."""
+    `width(piece)`; None when no such lines exist or one would hold fewer than `least` characters. No break costs `worst`."""
     size, best, seen = len(text), {}, {}
 
     def wide(i, j):
@@ -138,11 +191,11 @@ def choose(text, n, width, limit, least=3):
             else:
                 for j in range(i + least, size):
                     c = cut_cost(text, j)
-                    if c >= 2.0:
+                    if c >= worst:
                         continue
                     if wide(i, j) > limit:
                         break
-                    rest = solve(j, left - 1) if c < 2.0 else None
+                    rest = solve(j, left - 1)
                     if rest is not None:
                         c += uneven(i, j) + rest[0]
                         if out is None or c < out[0]:
@@ -170,8 +223,10 @@ def fit(text, w, size, face, ea=None, bold=False):
     whole = width(text)
     if whole <= w or not text.strip():
         return [text]
-    for n in range(max(2, int(-(-whole // w))), 7):
-        got = choose(text, n, width, 0.98 * w, 2)
-        if got:
-            return got
+    least = max(2, int(-(-whole // w)))
+    for worst in (0.9, 1.5, 2.0) if _kana(text) else (2.0,):    # Japanese: between phrases, on another line if need be; else words
+        for n in range(least, 7 if worst == 2.0 else min(7, least + (least + 1) // 2 + 1)):
+            got = choose(text, n, width, 0.98 * w, 2, worst)
+            if got:
+                return got
     return [text]
