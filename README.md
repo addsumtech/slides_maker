@@ -34,40 +34,51 @@ https://github.com/user-attachments/assets/8b194041-f5d5-4cfe-8bec-c6b79d216999
 
 ## Quick start
 
-Run this in a terminal, then choose your assistant and where to install:
+Run this command in a terminal, then choose your AI assistant and where to install the skill.
 
 ```bash
 npx skills add addsumtech/slides_maker
 ```
 
-Then ask your assistant for a presentation:
+Tell your assistant what you want to present. In Claude Code, you can also start with `/slide-maker`.
 
 ```text
-Use slide-maker to turn paper.pdf into an English lab-meeting presentation.
-Audience: my advisor and labmates. A 12-minute live talk, about 15 slides.
-Keep it visual and concise. Show me the outline and design directions first.
+Use slide-maker to turn paper.pdf into a lab talk.
+I'll present in English to my advisor and labmates.
+I have 12 minutes. Aim for about 15 slides.
+Use more figures than text.
+Show me the outline and a few sample slides first.
 ```
 
-It asks about anything that changes the plan, such as audience, slide count and style. Short answers are enough, and “you decide” hands the choice over. The first run checks your computer and guides you through anything missing.
+Your assistant may ask how long you’ll speak, how many slides you need or what style you prefer. A short answer is enough. You can also say “You decide.” On the first run, it checks your computer and helps you install any missing tools.
 
 <details>
-<summary>More ways to ask</summary>
+<summary>More examples and prompts</summary>
 
-From a repository:
+**Start with your own material**
 
-```text
-Use slide-maker to introduce this codebase to new teammates.
-Focus on the architecture and main workflows.
-```
+You can use papers, Word documents, Excel spreadsheets, CSV files, images, audio or video. Your assistant organises the material and tracks the sources. If you give it just a topic, it starts by researching it online.
 
-With a reference deck, saying which parts to use:
+**Introduce a codebase to new teammates**
 
 ```text
-Use the typography, colours and layouts in /path/ref.pptx as a reference.
-Build a new English presentation using the content of paper.pdf.
+Use slide-maker to introduce this codebase to new hires.
+Give them an overview of the architecture.
+Walk them through the main workflows.
 ```
 
-Claude Code also accepts `/slide-maker`.
+**Use an existing presentation as a reference**
+
+```text
+Use the fonts, colours and layouts in /path/ref.pptx.
+Build a new presentation in English from paper.pdf.
+```
+
+You can also share brand guidelines or a logo. Your assistant asks you to confirm the fonts and colours before saving them. You can override those choices for any presentation.
+
+**Choose a slide size**
+
+Tell your assistant where you’ll show the slides. It adapts the layout for 16:9 or 4:3 slides, square posts (1:1), RedNote posts (3:4), vertical slides (9:16), A4 handouts and academic posters.
 
 </details>
 
@@ -145,8 +156,9 @@ Click an image to preview the full deck. Choose “Use this design” and then �
 Add your audience, slide count and key points to the prompt you copied.
 
 ```text
-Turn the proposal into an 8-slide presentation for our engineering team.
-Explain the architecture, the order of implementation and which risks to test first.
+Turn this proposal into 8 slides for an engineering review.
+Explain the architecture and the implementation steps.
+Highlight the risks we should investigate first.
 ```
 
 To try editing a deck in PowerPoint, download [Inside the Transformer](https://slides.addsumtech.com/templates/decks/en/transformer-talk/template.pptx). Change the table on slide 4 or the chart data on slide 11.
@@ -157,66 +169,65 @@ To try editing a deck in PowerPoint, download [Inside the Transformer](https://s
 
 <p align="center"><img src="docs/readme/how-it-works-en.webp" alt="Six steps shown with one real deck. 1, your material: a paper, data, a repository or only a topic. 2, an outline, which you approve. 3, four designs shown as real slides, of which you pick one. 4, every page is built in that design. 5, checks measure the finished file and independent reviewers look at every page; what they find goes back to step 4. 6, you get the PowerPoint file, a PDF, a browser preview and speaker notes." width="880"></p>
 
-- **It checks the file it built, not its plan.** Scripts read the finished `.pptx` and its rendered pages for overflow, overlaps, fonts and contrast, and trace key figures back to your sources. Before a formal presentation, confirm yourself that the key data and conclusions say what you mean.
-- **Someone else reviews it.** Independent reviewers read the content and the design, and the deck is revised until they agree. You choose how thorough the review is.
-- **You revise by talking.** “Turn slide 7 into a chart”, “make it 10 slides”, “shorten the notes”: the deck is rebuilt from its own script.
-- **It remembers what you teach it.** Your requests are logged on your computer in your own words. One that keeps coming back is proposed as a standing preference and saved only if you say yes. `memory.py recall` shows what it knows, `memory.py forget` removes a line, and personal identifiers are refused.
+- **Check each slide.** slide-maker scans the finished `.pptx` and slide previews for overflowing text, overlapping elements, font issues and poor contrast. It also checks key figures against your sources. Before presenting, review the numbers and conclusions yourself.
+- **Choose a review level.** Once you’ve seen the slides, you decide how thorough the review should be. If your assistant supports multiple agents, independent AI reviewers check the content and design and send feedback to the agent that built the slides.
+- **Ask for changes in your own words.** Try “Turn slide 7 into a chart”, “Cut it to 10 slides” or “Shorten the speaker notes”. Your assistant updates the script and rebuilds the presentation.
+- **Save your preferences.** Your assistant records your requests and feedback on your computer. When it delivers the slides, it tells you which preferences it saved. You can delete them at any time. It asks before saving details about your background or applying a new rule to future presentations.
 
-The skill is free. Running it uses your AI subscription or API credits; slide count, source length, image generation and review level decide how much.
+The skill is free and open source. Making a presentation uses your AI subscription or API credits. Usage depends on the length of your material, the number of slides, image generation and the review level you choose.
 
 <details>
-<summary>Review levels</summary>
+<summary>How much review do I need?</summary>
 
-| `review:` | Scope |
+| Review level | What gets checked |
 | --- | --- |
-| `fast` (default) | One round covering content and design, checking about five key claims. |
-| `standard` | Separate content and design reviewers, up to two rounds, checking about ten key claims. |
-| `thorough` | A fuller panel with cross-checks where required, up to three rounds, checking all key claims. Suited to defenses, pitches and other high-stakes talks. |
-| `none` | Your explicit choice after viewing the render: skip independent review, including its source re-check. |
+| `fast` (default) | One reviewer checks content and design in a single round and verifies about five key claims against your sources. |
+| `standard` | Two reviewers split the work between content and design. They check about ten key claims in up to two rounds. |
+| `thorough` | A panel checks all key claims and cross-checks sources as needed, with up to three rounds of review. Useful for thesis defences, pitches and other high-stakes talks. |
+| `none` | After seeing the preview, you can explicitly skip independent review, including the source checks at this stage. |
 
-Long decks are reviewed by section as well as for overall coherence. Delegating the choice runs at least `fast`; it never skips review automatically.
+For longer presentations, reviewers check each section and then the presentation as a whole. If you let your assistant choose, it always runs at least one round of review.
 
 </details>
 
 <details>
 <summary>Under the hood</summary>
 
-| Technique | What it does |
-| --- | --- |
-| Multi-agent roles | A content planner reads your material and proposes 2–3 competing story arcs (`arc_divergence.py` checks they really differ before one is picked); an art director writes the design plan; build-time workers prepare assets. Each runs in its own context when the host can dispatch subagents, otherwise inline. |
-| Native, editable PPTX | DeckKit builds real text boxes, shapes and charts, not screenshots, in a look drawn for your topic, one of the 30 templates or your own. |
-| Real slides to choose from | `option_pages.py` builds each design direction as a real `.pptx` in your own words and renders it. The one you pick is the start of the deck. |
-| Gates on the built file | Deterministic checks read the `.pptx` and its rendered pages: overflow, overlaps, fonts, contrast, whether the planned hero page and light/dark rhythm actually landed, and whether each number traces back to your source. |
-| Actor–critic loop | Independent critics review content and design; the deck is revised until a critic consents, and a consent must cite the exact review it rests on. |
-| Blind read-back | A separate reader gets only the rendered images and a fixed question list; where its reading disagrees with the plan, that is a finding. |
-| Memory | `memory.py recall --step design` returns your profile, standing preferences, vetoes and the rules you taught, so any agent applies them. A rule you keep skipping is put back to you. It is stored under your home folder. Returning users are asked once whether the records past decks left may seed it; new users start fresh. |
-| Any agent runtime | Claude Code, Codex and other agents run the same scripts; Codex runs get an extra delivery gate. |
+- **Plan the presentation.** A content planner proposes two or three ways to tell the story. `arc_divergence.py` checks that they differ in substance. Your assistant picks the approach that best fits your goal. Once you approve the outline, a designer plans the layout and other agents prepare the visuals. A single assistant can handle all these steps if needed.
+- **Preview the designs.** `option_pages.py` lays out the same content in several styles and generates a `.pptx` file and preview images for each. The slides you choose form the starting point for the full presentation.
+- **Build editable slides.** Your assistant can design slides for your topic, use a built-in template or follow one you provide. DeckKit creates text boxes, shapes and charts you can edit in PowerPoint.
+- **Check the finished file.** Scripts inspect the `.pptx` and slide previews to see whether key slides stand out and light and dark backgrounds follow the design plan. They also trace key figures back to your sources.
+- **Review and revise.** Your assistant revises the slides based on feedback and records which review led to each approval. If important issues remain after the last review round, your assistant lists them.
+- **Check what comes across.** A reviewer who hasn’t seen the outline looks at the slides and answers questions such as “What’s the main point?” and “What’s hard to read?” The assistant compares the answers with the plan to spot possible misunderstandings.
+- **Verify the final version.** Claude Code, Codex and other assistants run the same scripts. Codex also checks that the review records match the file you receive.
+
+**Manage your preferences.** Use `memory.py recall --step design` to see your preferences, what to avoid and the rules you’ve set. To delete an entry, ask your assistant to forget it or run `memory.py forget` followed by the entry’s identifier. If a rule goes unused several times, your assistant asks whether you want to keep it.
+
+These records stay in your home folder. The skill rejects entries containing personal identifiers such as email addresses, phone numbers or ID numbers. If you’re a returning user, the first time you use memory you’ll be asked whether slide-maker can learn your preferences from previous project records. It won’t open your old presentations.
 
 </details>
 
-## What you get
+<a name="what-you-get"></a>
 
-| Item | Details |
-| --- | --- |
-| **Editable PPTX** | Text boxes, native shapes and native charts whose values you can change. Photos, illustrations and cropped paper figures stay images. |
-| **Equations** | Editable math text where possible; fractions, matrices and other two-dimensional layouts may be rendered as images. |
-| **Notes and animation** | Speaker notes for each slide of a talk. Click builds are optional. |
-| **Previews and script** | A PDF, a browser preview and the script that generated the deck, in a folder named after it in your Downloads folder. |
-| **Your brand** | Fonts and colours taken from brand guidelines, a logo or an existing deck, confirmed with you and saved for reuse. Your current request takes priority. |
-| **Version history** | Compare builds, and restore a whole deck or selected slides. |
-| **Any size** | 16:9, 4:3, 1:1, rednote 3:4 cards, 9:16 portrait, A4 one-pagers and academic posters, each with its own layout. |
-| **Any source** | Papers, repositories, Word, Excel, CSV, images, audio and video, with sources tracked. With only a topic, it researches online first. |
+## When your slides are ready
+
+By default, slide-maker creates a folder in `Downloads` with the same name as your presentation. It contains the `.pptx` file and the script that created it.
+
+- **Edit in PowerPoint.** Change the text, shapes and chart data directly. Photos, illustrations and figures clipped from papers stay as images. Equations remain editable where possible, though fractions, matrices and other complex expressions may appear as images.
+- **Present with speaker notes.** For a live talk, your assistant puts the script for each slide in the Notes pane. You can also ask it to reveal one point at a time as you click.
+- **Share the presentation.** Your assistant generates a PDF and a browser preview when you approve the slides, or sooner if you ask. Send the PDF for easy reading. To share the preview, zip `viewer.html` and the `render/` folder together. Recipients can unzip the archive and open `viewer.html`.
+- **Restore a previous version.** Ask your assistant to compare two versions, restore the whole deck or bring back individual slides. For example, “Restore slide 5 from the previous version and leave the rest alone.”
 
 ## Installation and setup
 
 The command in [Quick start](#quick-start) is all most people need. Choose a global installation to use the skill in every project. If `npx` is not found or your Node.js is too old, install [Node.js](https://nodejs.org/en/download) 22.20 or later, reopen the terminal and try again.
 
 <details>
-<summary>Options of the install command</summary>
+<summary>Common installation options</summary>
 
-- `-g`: install globally for use across projects.
-- `-a claude-code` or `-a codex`: select an assistant without the tool-selection prompt.
-- `-y`: skip installation confirmation.
+- Add `-g` to install the skill globally.
+- Use `-a claude-code` or `-a codex` to select your assistant in advance.
+- Add `-y` to skip the confirmation prompt.
 
 See the [npx skills documentation](https://github.com/vercel-labs/skills) for all options.
 
@@ -253,7 +264,7 @@ python3 skills/slide-maker/scripts/install_skill.py --target all
 </details>
 
 <details>
-<summary>What it needs on your computer</summary>
+<summary>What software do I need?</summary>
 
 The first presentation request checks this and attempts to install missing Python packages. For system tools it shows you the command.
 
