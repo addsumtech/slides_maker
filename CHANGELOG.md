@@ -24,6 +24,9 @@ section is a distilled summary — the full notes live on the
   Each page finds its own size: it is tried first and judged by the check the finished deck goes through, so wide 16:9, 4:3, square and
   portrait pages, a wide typeface or long German words all keep every word whole and in its place, and a page that holds too much is
   named with what to do about it.
+- **The colour you name is the colour you get**: the classic structured deck took only the hue of your colour, so a dark navy came out as a bright
+  blue title bar and a charcoal as a light grey. Your colour now fills the bars, panels and numbers as it is, wherever white words can stand
+  on it; a lighter one still gets a darker tone of itself.
 - **A Chinese noun keeps its ending**: the system's word list splits "library", "volunteer" or "marketing department" before the last character, so a
   title could break there. It no longer does.
 - **"Sample data" is said in the deck's language**: Japanese and Korean decks had it in English; any other language can give its own note.

@@ -184,6 +184,17 @@ def main():
             check(not k.tight, "{}: a long word keeps its line: {}".format(f, k.tight))
             k.steps(dict(EN["steps"], title="Donaudampfschifffahrtsgesellschaftskapitänswitwenversicherungsbeiträge" * 2))
         check(len(k.tight) == 1 and "cut in two" in out.getvalue(), "{}: a word too long for the page is named: {}".format(f, k.tight))
+    # the colour the user names is the colour of the title bar, the numbers and the strong fields, wherever white words can stand on it
+    for accent, exact in (("#1F3F66", True), ("#3E7D4F", True), ("#333333", True), ("#F5C400", False)):
+        d, _ = plain("report", accent=accent)
+        k = sp.use(d, prs := dk.blank_deck(13.333, 7.5), EN)
+        k.points(EN["points"])
+        fills = {str(x.fill.fore_color.rgb) for x in prs.slides[0].shapes if getattr(getattr(x, "fill", None), "type", None) == 1}
+        check((accent[1:] in fills) == exact, "an accent of {} fills the title bar {}: {}".format(accent, "as it is" if exact else "in a darker tone", fills))
+    d, _ = plain("sidebar", accent="#1F3F66", bg="#14202B", ink="#FFFFFF")
+    k = sp.use(d, dk.blank_deck(13.333, 7.5), EN)
+    check(dk.contrast_ratio(dk._as_rgb(k.solid), dk.GROUND) >= 3, "on a dark page a dark accent still parts from the page: {}".format(k.solid))
+
     import icons
     from PIL import Image
     icons.icon_png = lambda name, out, **kw: (Image.new("RGBA", (320, 320), "white").save(out), out)[1]

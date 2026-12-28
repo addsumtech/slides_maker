@@ -284,7 +284,10 @@ class Structured(Plain):
                     used.append(h)
         sch = pa.scheme([lead] + hues[:4])
         self.lead, self.kinds, self.on = sch["lead"], sch["kinds"], sch["ink"]
-        self.sch, self.deep = sch, sch["lead"]["text"]           # the lead's dark tone, for a band with white words on it
+        # a band with white words on it: the user's own colour as it is, where it is dark enough and parts from the page; else its dark tone
+        dk, own = self.dk, self.dk._as_rgb(lead)
+        fits = dk.contrast_ratio(own, dk._as_rgb("FFFFFF")) >= 4.5 and dk.contrast_ratio(own, dk.GROUND or dk._as_rgb(dk.WHITE)) >= 3
+        self.sch, self.deep = sch, lead if fits else sch["lead"]["text"]
         pages = [words[p] for p in ("points", "steps", "chart") if words.get(p)]
         self.titles = [p["title"] for p in pages]
         self.sections, self.fetched = [str(p.get("nav") or p["title"]) for p in pages], {}
