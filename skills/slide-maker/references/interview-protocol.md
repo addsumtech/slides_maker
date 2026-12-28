@@ -184,7 +184,7 @@ four template choices:
        can win.
        - 🔴 **On this no-image-tool branch, offer THREE options:** one **DRAWN for this topic**; the **ready-made
          visual language** that fits (`{"vl": "<name>"}`), or a second drawn one when none does; and always one
-         **STRUCTURED** (a name, an `accent` and one of thirteen classic `form`s, `option_pages.py --forms`: soft blocks, icons,
+         **STRUCTURED** (a name, an `accent` and one of thirteen classic `form`s, `option_pages.py --forms`, or a form you write when none of them says how this deck's parts relate: soft blocks, icons,
          numbered steps — the classic deck a user asked to keep on the menu; only a user who has ruled that kind of deck out gets another drawn one instead). The page labels them A–C and **D — describe your own** as the last slot (the own-letter is
          dynamic). A **quiet** preset (`{"dna": "<name>"}`) is not a slot: add one as a FOURTH option only when the
          user asks for that register (minimal, dark business, terminal, …) or to see more. *(With an image tool it's the

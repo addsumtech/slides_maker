@@ -3,7 +3,8 @@
 
     python3 option_pages.py _directions --new "Tide gauge"     # start a direction DRAWN for this topic
     python3 option_pages.py _directions --new "Front page" --on broadsheet     # ... or draw pages of it on a ready-made look
-    python3 option_pages.py --forms                            # the forms a structured option can take, and what each is for
+    python3 option_pages.py --forms                            # the ready forms of a structured option, and what each is for
+    python3 option_pages.py _directions --new "Yearly round" --like report    # ... or start a form of your own from the nearest one
     python3 option_pages.py _directions --images none          # build every option, check it, write directions.html
 
 WHY. The options page used to draw every direction with one fixed set of HTML boxes, so a look invented for the
@@ -18,9 +19,10 @@ Now each option is built as a .pptx, rendered, and shown as it really is:
              argument: def steps(s, w, k): x, y, width, height = k.frame(s, title=w["title"]). That also counts as an
              option drawn for the topic, and is the safer one when the topic has no object of its own to carry four pages.
   structured a palette and type with none of the above: the deck most people expect. Soft blocks, one icon family, numbered
-             steps, the chart with its message beside it. It needs an `accent` and a "form", one of the thirteen classic
+             steps, the chart with its message beside it. It needs an `accent` and a "form": one of the thirteen classic
              layouts that --forms lists (a title bar and a conclusion strip, a contents rail, ruled tables, tiles, a house on
-             pillars ...). Keep one in every set.
+             pillars ...), or, where none of them says how this deck's parts relate or the user described another structure,
+             "<module>.py", a form you write for it (--new "<Name>" --like <the nearest>). Keep one in every set.
   plain      a preset ("dna"): quiet pages in its register. Nothing to write. Only when the user asks for that register
              (minimal, dark business, terminal ...), as a fourth option.
 Three options in all: the drawn one, the language that fits (or the second drawn one), the structured one.
@@ -31,7 +33,8 @@ The folder holds two files. `directions.json`, the options in the order they are
       "accent": "#2E7C93", "font_display": "Arial", "font_body": "Arial", "cover": "low-left", "skeleton": "full-bleed"},
      {"vl": "broadsheet"},
      {"name": "Structured", "form": "report", "rationale": "...", "accent": "#2E7C93"}]     any of the fields above may be set too, and
-                                                  "accents": ["#...", ...]: the user's further colours, for the blocks and the chart
+                                                  "accents": ["#...", ...]: the user's further colours, for the blocks and the chart (one
+                                                  close in hue to the accent or to another is passed over: a hue names one kind of thing)
 
 and `words.json`, the words every option shares:
 
@@ -60,6 +63,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import traceback
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -130,9 +134,9 @@ def complete(ds):
             if not d.get("bg") and (d.get("vl") or d.get("dna")):
                 d = dict(vl.direction(d["vl"]) if d.get("vl") else ah.preset_directions([d["dna"]])[0], **d)
             elif kind(d) == "structured":
-                if d.get("form") and d["form"] not in structured_pages.FORMS:
-                    bad.append("{}: a structured option has no form called {!r}. There are: {} (--forms says what each is for)".format(
-                        who, d["form"], ", ".join(structured_pages.FORMS)))
+                if d.get("form") and d["form"] not in structured_pages.FORMS and not structured_pages.own(d):
+                    bad.append("{}: a structured option has no form called {!r}. There are: {} (--forms says what each is for), or a .py file "
+                               "you wrote: --new \"<Name>\" --like <form>".format(who, d["form"], ", ".join(structured_pages.FORMS)))
                     continue
                 d = structured_pages.defaults(d)
             d = {k: v for k, v in d.items() if k != "sample"}   # a language's sketch picture, 400 KB: the real pages replace it
@@ -173,16 +177,16 @@ def _icons(words, out):
     return got, bad
 
 
-def build_structured(prs, d, words, out):
+def build_structured(prs, d, words, out, folder):
     icons, bad = _icons(words, out)
     form = d.get("form") or "cards"
-    if getattr(structured_pages.FORMS[form][0], "needs_nav", False):
+    if getattr(structured_pages.form_class(d, folder), "needs_nav", False):
         lost = [p for p in pages_of(words)[1:] if not str(words[p].get("nav") or "").strip()]
         if lost:
             bad.append('words.json: the form "{}" lists the sections of the deck on every page. Give {} a "nav", its section in one to '
                        'three words'.format(form, ", ".join("`{}`".format(p) for p in lost)))
     words = dict(words, **{p: dict(words[p], pngs=icons[p]) for p in icons})
-    page = structured_pages.use(d, prs, words)
+    page = structured_pages.use(d, prs, words, folder)
     build_plain(prs, d, words, page=page)
     return bad + page.tight
 
@@ -382,6 +386,122 @@ def drawn_faults(pptx, plain_pptx, words):
     return out + word_losses(slides, words)
 
 
+# ── is a form the agent wrote ready to carry the whole deck? ──────────────────────────────────────────────────
+def other_words(words):
+    """The deck's own words as its later pages will bring them: [(what is different, words)], fewer things, more things, longer lines."""
+    def about(text, more, units):
+        """`text` brought to about `units` of width (a Chinese character is two): more words after it, or its first ones."""
+        while more and sum(1 + (ord(c) > 0x2E7F) for c in text) < .7 * units:
+            text, more = text + " " + more, ""
+        n = 0
+        for i, c in enumerate(text):
+            n += 1 + (ord(c) > 0x2E7F)
+            if n > units and (c == " " or ord(c) > 0x2E7F):
+                return text[:i]
+        return text
+
+    def page(name, n, units, title):
+        w = words[name]
+        items = [list(i) for i in (w["items"] * 3)[:n + 1]]
+        return dict({k: v for k, v in w.items() if k not in ("icons", "pngs")}, title=about(w["title"], words["subtitle"] if title > 60 else "", title),
+                    items=[[a, about(b, items[i + 1][1] if units > 60 else "", units)] for i, (a, b) in enumerate(items[:n])])
+    return [("2 points, 3 steps", dict(words, points=page("points", 2, 60, 60), steps=page("steps", 3, 60, 60))),
+            ("4 points, 5 steps", dict(words, points=page("points", 4, 60, 60), steps=page("steps", 5, 60, 60))),
+            ("longer lines", dict(words, points=page("points", 3, 80, 80), steps=page("steps", 4, 80, 80)))]
+
+
+def bare_band(slide, size):
+    """(share, "rows" or "columns") of the widest band of a page with nothing in it. The thirteen forms leave a quarter of the height
+    and a sixteenth of the width at most, on any page but the cover."""
+    boxes = [[v / 914400.0 for v in (x.left, x.top, x.left + x.width, x.top + x.height)] for x in slide.shapes]
+    boxes = [b for b in boxes if (b[2] - b[0]) * (b[3] - b[1]) < .9 * size[0] * size[1]]
+    bands = []
+    for side, name in ((1, "height"), (0, "width")):
+        at = 0.0
+        for a, b in sorted((b[side], b[side + 2]) for b in boxes) + [(size[side], 0)]:
+            bands.append(((a - at) / size[side], name))
+            at = max(at, b)
+    return max(bands, key=lambda b: b[0] / (.30 if b[1] == "height" else .15))
+
+
+def hollow_row(slide, size):
+    """How much of its height the fullest of a row of equal, tall blocks leaves bare in one piece. The thirteen forms: a third."""
+    def at(x):
+        return [v / 914400.0 for v in (x.left, x.top, x.left + x.width, x.top + x.height)]
+
+    def filled(x):
+        return getattr(getattr(x, "fill", None), "type", None) == 1
+    rows, near = {}, .05
+    for x in slide.shapes:
+        b = at(x)
+        if filled(x) and b[3] - b[1] > .3 * size[1]:
+            held = [c for c in (at(y) for y in slide.shapes if y.shape_id != x.shape_id)
+                    if c[0] > b[0] - near and c[1] > b[1] - near and c[2] < b[2] + near and c[3] < b[3] + near]
+            if held:
+                bare = max(min(c[1] for c in held) - b[1], b[3] - max(c[3] for c in held)) / (b[3] - b[1])
+                rows.setdefault((round(b[1], 1), round(b[3], 1)), []).append(bare)
+    return max([min(r) for r in rows.values() if len(r) > 2] or [0])
+
+
+def staying(one, two, size):
+    """The share of the page taken by shapes without words that stand at the same place on both pages: the part of a form that stays."""
+    def bare(slide):
+        return {tuple(round(v / 914400.0, 1) for v in (x.left, x.top, x.width, x.height)) for x in slide.shapes
+                if not (x.has_text_frame and x.text_frame.text.strip())}
+    return sum(w * h for _x, _y, w, h in bare(one) & bare(two)) / (size[0] * size[1])
+
+
+def form_faults(pptx, d, words, size, folder):
+    """What says a form the agent wrote cannot carry a deck yet. The thirteen ready ones were tried with other counts and other words
+    before anyone could pick them; so is this one, and it is held to what they all hold."""
+    import composition_probe as cp
+    import deckkit as dk
+    from pptx import Presentation
+    names, slides = pages_of(words), list(Presentation(str(pptx)).slides)
+    if len(slides) != len(names):
+        return ["it built {} slides for {} pages ({}): each function adds one".format(len(slides), len(names), ", ".join(names))]
+    prs = Presentation(str(pptx))
+    out = word_losses(slides, words) + ["{}: {}".format(names[f["slide"] - 1], f["text"][:200]) for f in structured_pages.findings(prs)]
+    out = list(dict.fromkeys(out))
+    for name, s in list(zip(names, slides))[1:]:
+        if (bare := hollow_row(s, size)) > .45:
+            out.append("{}: its blocks are {:.0%} empty. Make them as high as their words need (self.pair_h), or set the words larger or in "
+                       "the middle of them".format(name, bare))
+        share, side = bare_band(s, size)
+        if share > (.30 if side == "height" else .15):
+            out.append("{}: {:.0%} of the page's {} is one empty band. Let the items fill the room page() returns, or set them larger".format(name, share, side))
+    mine, near = [cp.signature(str(pptx), i) for i in range(len(names))], []
+    with tempfile.TemporaryDirectory() as tmp:
+        for form, (pages, _cover, _skeleton) in structured_pages.FORMS.items():
+            ref = dk.blank_deck(*size)
+            build_plain(ref, d, words, page=pages(ref, d, words))
+            ref.save(tmp + "/ref.pptx")
+            near.append(([cp.divergence(m, cp.signature(tmp + "/ref.pptx", i)) for i, m in enumerate(mine)], form))
+    same, form = min((sum(far) / len(far), form) for far, form in near)
+    inside = [min((far[names.index(p)], form) for far, form in near) for p in ("points", "steps")]
+    if same < cp.SAME_COMPOSITION:
+        out.append('its pages are laid out like the ready form "{0}". Name that one ("form": "{0}"), or let the shape that says how these '
+                   "parts relate decide where things stand".format(form))
+    elif max(inside)[0] < cp.SAME_COMPOSITION and staying(slides[1], slides[2], size) < .004:
+        out.append("only the cover says how the parts relate: points is laid out like `{}`, steps like `{}`, and nothing but the title stays "
+                   "from page to page. Let page() draw the shape, small, on every page, and steps() set the steps on it".format(inside[0][1], inside[1][1]))
+    for what, other in other_words(words):
+        prs = dk.blank_deck(*size)
+        try:
+            k = structured_pages.use(d, prs, other, folder)
+            k.points(other["points"])
+            k.steps(other["steps"])
+        except Exception as exc:                                # its own code: whatever it raises is what to mend
+            at = [f for f in traceback.extract_tb(exc.__traceback__) if Path(f.filename).name == d["form"]][-1:]
+            out.append("a later page with {} does not build: {}: {}{}".format(what, type(exc).__name__, exc, "".join(
+                " ({} line {}: {})".format(d["form"], f.lineno, f.line) for f in at)))
+            continue
+        said = ["{}: {}".format(("points", "steps")[f["slide"] - 1], f["text"][:160]) for f in structured_pages.findings(prs)] or k.tight
+        if said:
+            out.append("a later page with {} does not hold: {}".format(what, "; ".join(said[:2])))
+    return out
+
+
 # ── build one option (its own process) ────────────────────────────────────────────────────────────────────────
 def build_one(folder, index, out, size):
     import deckkit as dk
@@ -389,7 +509,7 @@ def build_one(folder, index, out, size):
     words = json.loads((folder / "words.json").read_text(encoding="utf-8"))
     prs, what, notes = dk.blank_deck(*size), kind(d), []
     if what == "structured":
-        notes += build_structured(prs, d, words, out)
+        notes += build_structured(prs, d, words, out, folder)
     else:
         own = {"drawn": build_drawn, "language": build_language, "plain": build_plain}[what](prs, d, words, folder)
     issues = dk.lint_layout(prs, verbose=False)
@@ -407,6 +527,8 @@ def build_one(folder, index, out, size):
         build_plain(ref, {k: v for k, v in d.items() if k != "dna"}, words)
         ref.save(str(out / "plain.pptx"))
         notes += drawn_faults(pptx, out / "plain.pptx", words)
+    if what == "structured" and structured_pages.own(d):
+        notes += form_faults(pptx, d, words, size, folder)
     (out / "notes.json").write_text(json.dumps(notes, ensure_ascii=False), encoding="utf-8")
 
 
@@ -443,7 +565,7 @@ def build_all(folder, size):
             pptx = Path(tmp) / "option.pptx"
             if r.returncode != 0 or not pptx.exists():
                 said = [ln.strip() for ln in (r.stderr or r.stdout).splitlines() if ln.strip()]
-                where = [ln for ln in said if ln.startswith("File ") and str(d.get("draw") or "\0") in ln][-1:]
+                where = [ln for ln in said if ln.startswith("File ") and str(d.get("draw") or structured_pages.own(d) and d["form"] or "\0") in ln][-1:]
                 return kind(d), [], ["it did not build: {}{}".format(
                     said[-1] if said else "no message", " — " + where[0].replace(str(folder.resolve()) + "/", "") if where else "")]
             try:
@@ -559,7 +681,86 @@ def steps(s, w, k):
 '''
 
 
-def start(folder, name, look=None):
+SCAFFOLD_FORM = '''"""{name}: a form of its own for the structured option of this deck, started from the ready form `{like}`.
+
+THE IDEA, before any code. Write the three answers here, in place of the questions:
+1. HOW DO THE PARTS OF THIS DECK RELATE? One sentence. They go round (a year, a routine), narrow down (a selection), face each other
+   (for and against, before and after), run side by side (who does what, handed over), lie in layers (a stack, a hierarchy), follow a
+   day or a road (a journey), fill a calendar, spread over a map. If the user described their pages, that description is the answer.
+2. WHICH ONE SHAPE SAYS THAT with the words covered? A ring, a funnel, two facing fields, lanes, layers, a line with stations.
+   On the cover it stands large. On EVERY page it stays small, in one place, drawn by page() itself, and does a job: it holds the
+   title, lists the sections, or lights the part this page is about. On the steps page the steps stand ON it, large: round the ring,
+   down the funnel, across the lanes. A shape that only the cover has is a decoration of the cover.
+3. WHERE DOES THE EYE GO on the points page and on the steps page: first, second, third?
+
+WHAT MAKES IT LOOK FINISHED (all thirteen ready forms keep to this):
+- few edges: everything on a page starts at one of two to five left edges, gaps between equals are equal (0.16 * u or more: less reads as
+  a slip), margins are the same all round, and nothing but the shape itself goes nearer the foot than 0.5 * u
+- one strong field (`self.deep`, the user's colour, or `self.solid`, or `self.lead["fill"]`) and the rest quiet; a point keeps its colour, `self.kinds[i]`,
+  from page to page; steps share the lead colour, `self.tone(i, n)`
+- the room is used: the items fill what page() returns, up to its foot; few items stand larger, not in a corner; a tall block with two
+  lines at its top is not filled: make it as high as its words (self.pair_h(w, item, z)), or put them in its middle, larger
+- the title is the largest thing on a page of words, at the same place on every page
+- nothing decorates: a line parts two things, a shape says a relation, a colour names a kind. If it does none of these, take it out
+
+WHAT THE USER SEES of it before choosing: the cover, points, steps (and the chart) with the words of words.json. The shape must be in
+these, not kept for a page you add later. Every count is tried, 2 to 4 points and 3 to 5 steps, with longer words, because the deck
+will bring them: a form of two halves takes four points as two rows, or hands them to `super().points(page)`. A page may carry
+words of this form's own beside `items` (a "takeaway", "lanes"): read them with page.get(...), and draw the page without them too.
+
+THE KIT. Lengths are inches: write them as shares of W and H or as n * u (u is 1 inch on a page 7.5 inches high), so any page size works.
+Type sizes are points on that same page; the kit scales them with u (and a page that is too full scales u down).
+  s, m, W, H, u = self.new(title)                    a new slide; m is the side margin
+  y2 = self.put(s, x, y, w, words, size, color=None, bold=False, face=None, align=None)      words at a measured height; returns the y under them
+  self.mid(s, x, y, w, h, words, size, color=None, bold=True, align=None)            one text, centred in its height
+  self.pair(s, x, y, w, h, (head, line), z, ink, soft=None, align=None, at=.5, row=())      a head and its line as one block; at: 0 top, 1 foot;
+                                                     row=page["items"] makes the heads of a row start at one height
+  z = self.size(w, h, page["items"], big=26)         the (head, line) sizes at which EVERY item fits w x h: always ask, never guess
+  size = self.heading(w, words, (32, 28, 24), rows=2, h=99)      the size of a title; self.fit(w, h, lines, big) of plain lines
+  self.tall_as(w, words, size, bold)                 how high words will stand
+  self.block(s, x, y, w, h, colour)  self.fill(...)  a rounded, a square field;  self.shape(s, [(x, y), ...], colour)  any straight-edged one
+  self.disc(s, cx, cy, r, colour, "why it lies under or over other things")   self.arc(s, cx, cy, r, thick, from_degrees, to_degrees, colour)
+                                                     a block, field, shape or mark that lies across another one on purpose takes why="..." too;
+                                                     the middle of part i of n on a ring: a = math.radians(360 * (i + .5) / n), then
+                                                     (cx + r * math.sin(a), cy - r * math.cos(a))
+  self.hair(s, x, y, w)  self.hair(s, x, y, 0, h=h)  a dividing line across, down;   self.link(s, x, y, pitch, d, n, colour, down=False)
+  self.mark(s, x, y, d, page, i, self.kinds[i]["disc"])      the item's icon on a disc, or its number;   self.number(s, x, y, d, i, colour)
+  self.graph(s, x, y, w, h, page, source)            the chart
+  colours   self.deep with "FFFFFF" on it: the user's own colour, or its dark tone where white words could not stand on that
+            self.kinds[i]["fill"] with self.on on it · self.lead["fill"], ["field"], ["wash"] with self.on · self.solid with "FFFFFF" and
+            self.glow · self.strong for coloured words on the page · self.sch["panel"], ["line"], ["muted"] · self.dk.MUTE, self.dk.DEEP
+  align     self.dk.PP_ALIGN.CENTER                  bold headings take face=self.head
+  self.wide is False on an upright page: compose it again there (or `return super().points(page)`), never squeeze columns
+Read `class {pages}` in scripts/structured_pages.py first: these same calls, finished, in about eighty lines.
+Do not set words in a size smaller than size() gives, or catch its faults: a page that is too full is printed, and wants fewer words.
+"""
+import structured_pages as sp
+
+
+class Form(sp.FORMS["{like}"][0]):              # what you do not write below stays as in `{like}`; sp.Form starts from the plain cards
+    fits = "which decks this form is for, in one line"
+
+    def page(self, title, at=0, gap=0.3):
+        """The frame every page stands in: the shape that stays, then the title. Returns (slide, x, y, w, h): the room left.
+        `at` is the page's section by name: self.lit(at) is its place in self.sections. Every page calls this first."""
+        raise NotImplementedError("page: the shape that stays, and the title")
+
+    def cover(self, words):                     # words["title"], words["subtitle"], words["points"]["items"]
+        raise NotImplementedError("cover: the shape at full size")
+
+    def points(self, page):                     # 2 to 4 of page["items"] = [[head, line], ...], of equal weight
+        s, x, y, w, h = self.page(page["title"], self.section(page, 4))
+        raise NotImplementedError("points: things side by side, as this form holds them, each with its icon (self.mark)")
+
+    def steps(self, page):                      # 3 to 5 of page["items"], in order
+        s, x, y, w, h = self.page(page["title"], self.section(page, 5))
+        raise NotImplementedError("steps: things in order, ON this form's shape")
+
+    # chart(page, source), compare(page) and the pages you add later stand in the frame page() draws; write chart() only if it needs more
+'''
+
+
+def start(folder, name, look=None, like=None):
     folder.mkdir(parents=True, exist_ok=True)
     stem = re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_") or "drawn"
     path = folder / (stem + ".py")
@@ -580,28 +781,56 @@ def start(folder, name, look=None):
             return 2
         path.write_text(SCAFFOLD_ON.format(name=name, look=look), encoding="utf-8")
         ds += filled
+    elif like:
+        if like not in structured_pages.FORMS:
+            print("[options] no form is called {!r}. There are: {}".format(like, ", ".join(structured_pages.FORMS)))
+            return 2
+        pages, cover, skeleton = structured_pages.FORMS[like]
+        path.write_text(SCAFFOLD_FORM.format(name=name, like=like, pages="Structured" if like == "cards" else pages.__name__), encoding="utf-8")
+        ds.append({"name": name, "form": path.name, "rationale": "", "accent": "#2E7C93", "cover": cover, "skeleton": skeleton})
     else:
         path.write_text(SCAFFOLD.format(name=name), encoding="utf-8")
         ds.append({"name": name, "draw": path.name, "rationale": "", "bg": "#F5F4EF", "ink": "#1E2A30", "accent": "#2E7C93",
                    "font_display": "Arial", "font_body": "Arial", "cover": "low-left", "skeleton": "full-bleed"})
     listed.write_text(json.dumps(ds, ensure_ascii=False, indent=1), encoding="utf-8")
-    said = ("[options] wrote {file} and listed it in {listed}\n  1. draw its pages\n  2. in {listed} say in `rationale` what it is, in "
+    said = ("[options] wrote {file} and listed it in {listed}\n  1. {do}\n  2. in {listed} say in `rationale` what it is, in "
             "the user's language{colours}; add the other options ({{\"vl\": \"<name>\"}} or {{\"dna\": \"<name>\"}} is enough for a "
             "ready-made one)\n  3. write {words}, if it is not there yet (its shape: --help)\nNEXT: python3 {me} {folder} --images "
             "<photos|illustrations|none>")
-    print(said.format(file=path, listed=listed.name, words=folder / "words.json", me=Path(__file__).resolve(), folder=folder,
-                      colours="" if look else ", and make the colours the drawing's own"))
+    print(said.format(do="answer its three questions, then write its page, cover, points and steps" if like else "draw its pages",
+                      file=path, listed=listed.name, words=folder / "words.json", me=Path(__file__).resolve(), folder=folder,
+                      colours="" if look else ', set the user\'s `accent`, and `cover` (centred | low-left | split-vertical | full-bleed-type) and '
+                              "`skeleton` (statement | split | island | band | rail | dashboard | full-bleed | gallery) to where YOUR pages put their ink"
+                      if like else ", and make the colours the drawing's own"))
     return 0
 
 
 def forms():
     """What --forms prints."""
-    print('The forms of a structured option: "form" in directions.json. Same colours, type and icons; each puts things in other places.\n')
+    print('The ready forms of a structured option: "form" in directions.json. Same colours, type and icons; each puts things in other places.\n')
     for name, (pages, _cover, _skeleton) in structured_pages.FORMS.items():
         print("  {:<10} {}".format(name, pages.fits))
-    print('\nChoose by how the deck is used (read alone or presented, five pages or fifty, who has to decide), then by how its parts '
-          'relate (equal, in order, round one idea, resting on one goal). Say the reason in `rationale`. `sidebar` and `tabs` also '
-          'need "nav" in words.json. After the user picks it, the same form builds every page of the deck: structured_pages.py, top.')
+    print("""
+CHOOSE IN THIS ORDER
+1. Did the user say how their pages are built (a column at the right, a strip at the foot, two halves)? That is the form: write it (below).
+2. Say in one sentence how the parts of the WHOLE deck relate, in the user's own words for it, and find that relation here:
+     they are equal, or simply different sections   any line above: go by how the deck is used (read alone or presented, five pages or
+                                                    fifty, who has to decide)
+     each rests on the one before, and it ends      stairs
+     they hang on one idea                          hub
+     a few of them carry one goal                   house
+     four sides of one thing                        quad
+     they come round again (a day, a season, a routine) | they narrow down, stage by stage | two sides face each other |
+     several do their part at the same time and hand over | layers, one inside or on top of another | a road, a journey, a place |
+     a calendar                                     no line above says this: write a form for it. The nearest one would leave out the
+                                                    very thing the deck is about (stairs never come back to their foot)
+   A relation that only ONE page has is a drawing on that page (k.page gives it the frame), not a form.
+3. Otherwise take a ready one: a form is not written only to be different.
+Put the sentence in `rationale`. `sidebar` and `tabs` also need "nav" in words.json. After the user picks it, the same form builds every
+page of the deck: structured_pages.py, top.
+
+A FORM OF YOUR OWN keeps the colours, the icons and the sizing of these; you say where things stand:
+  python3 {} _directions --new "<Name>" --like <the nearest form above>""".format(Path(__file__).resolve()))
 
 
 def main(argv=None):
@@ -611,6 +840,7 @@ def main(argv=None):
     ap.add_argument("--forms", action="store_true", help="list the forms of a structured option, each with the deck it is for")
     ap.add_argument("--new", metavar="NAME", help="start a direction drawn for this topic")
     ap.add_argument("--on", metavar="LOOK", help="with --new: draw its pages on this ready-made visual language (e.g. broadsheet)")
+    ap.add_argument("--like", metavar="FORM", help="with --new: a form of your own for the structured option, started from this ready one")
     ap.add_argument("--images", choices=("photos", "illustrations", "none"), help="the pictures the deck will carry")
     ap.add_argument("--size", default="13.333x7.5", help="the deck's canvas in inches, WxH (default 13.333x7.5)")
     ap.add_argument("--build", type=int, help=argparse.SUPPRESS)
@@ -627,9 +857,11 @@ def main(argv=None):
         ap.error("--size is WxH in inches, e.g. 13.333x7.5")
     size = (float(m.group(1)), float(m.group(2)))
     if a.new:
-        return start(folder, a.new, a.on)
-    if a.on:
-        ap.error("--on goes with --new")
+        if a.on and a.like:
+            ap.error("--on starts pages on a visual language, --like a form of the structured option: name one")
+        return start(folder, a.new, a.on, a.like)
+    if a.on or a.like:
+        ap.error("--on and --like go with --new")
     if a.build is not None:
         build_one(folder, a.build, Path(a.out), size)
         return 0
@@ -670,7 +902,7 @@ def main(argv=None):
             faults += 1
             print("      ✗ " + n)
         if what == "structured" and not d.get("form"):
-            print('      [form] none named, so these are the cards. --forms lists thirteen; if another one suits this deck, set "form"')
+            print('      [form] none named, so these are the cards. --forms lists thirteen, and how to write another; if one suits this deck better, set "form"')
     (folder / "directions.json").write_text(json.dumps(ds, ensure_ascii=False, indent=1), encoding="utf-8")
     r = dd.check(ds)
     for text in dd.set_faults(r, ds, a.images):

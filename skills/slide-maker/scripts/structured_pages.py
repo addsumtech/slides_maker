@@ -8,14 +8,18 @@ WHY. The structured option had one skeleton: whatever the deck was for, its thre
 chevrons and a chart. Classic business decks do not differ in colour, they differ in where things stand: a contents rail for a
 long course, a title bar and a conclusion strip for a report to the leadership, a ruled page for a board. Each form below is one
 of those skeletons, found again and again in published guides and template libraries (2026-12-28), and lays out the same words in
-its own way. Colours, faces and icons are shared, so a form never changes what a hue means.
+its own way. Colours, faces and icons are shared, so a form never changes what a hue means. They are a start, not the limit: a deck
+whose parts relate in another way gets a form of its own, a `class Form` built on one of these in a file beside directions.json, which has all of
+this and says only where things stand (option_pages.py _directions --new "<Name>" --like <form> writes the start of one).
 
 IN THE DECK ITSELF, after the user picked one, the same code keeps the look on every page. `use` returns the form; each call on it
 adds one slide:
 
     import structured_pages as sp
-    k = sp.use(direction, prs, words)                    # an entry of directions.json, dk.blank_deck(w, h), words.json
-    k.sections = ["Rules", "The round", "Who to ask"]    # `sidebar`, `tabs`: every section, set before the cover; each page's "nav" is one
+    k = sp.use(direction, prs, words)                    # an entry of directions.json, dk.blank_deck(w, h), words.json. A form of your
+                                                         # own is looked for beside this build script (or in folder=...)
+    k.sections = ["Rules", "The round", "Who to ask"]    # `sidebar`, `tabs` and a form of your own that shows where we are: every section,
+                                                         # set before the cover; each page's "nav" is one of them, or nothing is lit
     k.titles = ["Three rules", "The morning round"]      # `table`: the pages its cover lists
     k.cover(words)                                       # some covers also show the heads of words["points"]
     k.points(page)                                       # 2-4 things side by side: rules, reasons, findings, limits, risks, requests
@@ -31,18 +35,23 @@ finished deck will be, and drawn at the largest size at which every word has its
 the call prints which page and why, and keeps it in `k.tight`: shorten that page's lines or make it two pages, and leave the sizes alone.
 
 compare takes {"title": ..., "nav": ..., "columns": ["Repair", "Heat pump"], "rows": [["Cost now", "Lower", "Higher"], ...],
-"pick": "Heat pump", "takeaway": ...}. Anything else (a conclusion, a quotation, a picture) takes the frame and fills the room it returns:
+"pick": "Heat pump", "takeaway": ...}. Anything else (a conclusion, a quotation, a picture, a diagram this deck needs) takes the frame and fills the room it returns:
 
-    s, x, y, w, h = k.page("Conclusion", at="Results")
-    b = k.put(s, x, y + 0.3, w, "Even light first, then more light", 48, bold=True, face=k.head)      # returns the y under the words
-    k.put(s, x, b + 0.3, w, "What it rests on, in one sentence.", 24)
+    def conclusion(p):
+        s, x, y, w, h = k.page(p["title"], at="Results")
+        b = k.put(s, x, y + 0.3 * k.u, w, p["say"], 48, bold=True, face=k.head)                       # returns the y under the words
+        k.put(s, x, b + 0.3 * k.u, w, p["because"], 24)
+    k.fitted(conclusion, {"title": "Conclusion", "say": "Even light first, then more light", "because": "What it rests on, in one sentence."})
+                                                         # fitted: tried and sized like the pages above; write lengths as n * k.u
     # k.block(s, x, y, w, h, k.kinds[0]["fill"]) is a soft block, k.pair(s, x, y, w, h, (head, line), (28, 20), k.on) words on it,
     # k.fill(s, x, y, w, h, k.solid) a dark field for white words; k.lead["fill"] and k.lead["field"] are the lead colour, strong and pale
 """
 import contextlib
 import functools
+import importlib.util
 import io
 import json
+import math
 import re
 import sys
 import tempfile
@@ -283,7 +292,7 @@ class Structured(Plain):
                     hues.append(c)
                     used.append(h)
         sch = pa.scheme([lead] + hues[:4])
-        self.lead, self.kinds, self.on = sch["lead"], sch["kinds"], sch["ink"]
+        self.lead, self.kinds, self.on, self.known = sch["lead"], sch["kinds"], sch["ink"], {}
         # a band with white words on it: the user's own colour as it is, where it is dark enough and parts from the page; else its dark tone
         dk, own = self.dk, self.dk._as_rgb(lead)
         fits = dk.contrast_ratio(own, dk._as_rgb("FFFFFF")) >= 4.5 and dk.contrast_ratio(own, dk.GROUND or dk._as_rgb(dk.WHITE)) >= 3
@@ -321,24 +330,36 @@ class Structured(Plain):
     def to_the_foot(self, s):
         self.dk.design_intent(s, envelope="bleed", reason="the fields of colour that say what the talk holds run off the foot of the page")
 
-    def block(self, s, x, y, w, h, fill, round=True):
-        self.dk.box(s, x, y, w, h, fill=fill, round=round, r=0.14 * self.u if round else None)
+    def block(self, s, x, y, w, h, fill, round=True, why=None):
+        c = self.dk.box(s, x, y, w, h, fill=fill, round=round, r=0.14 * self.u if round else None)
+        if why:
+            self.dk.overlap_intent(c, why)
 
-    def mark(self, s, x, y, size, page, i, colour):
-        """The item's icon on a disc of its own colour; its number where the words come without icons."""
-        png = (self.pngs(page) or [None] * (i + 1))[i]
+    def mark(self, s, x, y, size, page, i, colour, why=None):
+        """The item's icon on a disc of its own colour; its number where the words come without icons. `why`, where it stands across
+        the edge of something: what it says there."""
+        png, before = (self.pngs(page) or [None] * (i + 1))[i], len(s.shapes)
         if png:
             self.dk.icon_tile(s, x, y, size, str(png), fill=colour, glyph="FFFFFF", alt="")
         else:
             self.dk.disc(s, x, y, size, fill=colour)
             pt = max(32 * size, 14.5) / self.u                    # white on a mid tone reads from 14 points bold up
             self.put(s, x, y + size / 2 - pt * 0.0115 * self.u, size, str(i + 1), pt, "FFFFFF", True, self.head, self.dk.PP_ALIGN.CENTER)
+        for c in list(s.shapes)[before:] if why else ():
+            self.dk.overlap_intent(c, why)
+
+    def set_as(self, w, words, size, bold=False):
+        """(the lines words break into, how high they stand). Sizes are found by trying, so the same words are asked for many times."""
+        dk, face = self.dk, self.head if bold else self.dk.FONT
+        key = w, words, size * self.u, bold, face, dk.EADISPLAY
+        if key not in self.known:
+            import line_words
+            lines = line_words.fit(words, w - dk.TEXT_INSET_LR, size * self.u, face, dk.EADISPLAY if bold else None, bold)
+            self.known[key] = lines, sum(dk.measure_text([(ln, bold)], w, size * self.u, font=face) for ln in lines) + 0.06
+        return self.known[key]
 
     def tall_as(self, w, words, size, bold=False):
-        import line_words
-        dk, face = self.dk, self.head if bold else self.dk.FONT
-        lines = line_words.fit(words, w - dk.TEXT_INSET_LR, size * self.u, face, dk.EADISPLAY if bold else None, bold)
-        return sum(dk.measure_text([(ln, bold)], w, size * self.u, font=face) for ln in lines) + 0.06
+        return self.set_as(w, words, size, bold)[1]
 
     def cuts(self, w, words, size, bold=False):
         """The words that do not stand on one line of this width: the line would break inside them."""
@@ -514,14 +535,18 @@ class Structured(Plain):
 ROOM = ("CHIP/LABEL TOO SMALL", "FOOTER", "OCCLUSION", "OVERFLOW", "OVERLAP", "RULE THROUGH TEXT", "TEXT COLLISION", "TEXT PADDING")
 
 
-def faults(prs):
-    """How many faults of room (the kind a smaller scale can heal) the deck's own check finds on the pages of `prs`."""
+def findings(prs):
+    """What the finished deck's own check finds on the pages of `prs`: [{"slide": n, "text": ...}, ...]."""
     import lint_deck
     with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stdout(io.StringIO()):
         prs.save(tmp + "/page.pptx")
         lint_deck.lint(tmp + "/page.pptx", json_out=tmp + "/said.json", notes_ok=True)
-        said = json.loads(Path(tmp, "said.json").read_text(encoding="utf-8"))["findings"]
-    return sum(f["text"].startswith(ROOM) for f in said)
+        return json.loads(Path(tmp, "said.json").read_text(encoding="utf-8"))["findings"]
+
+
+def faults(prs):
+    """Those of them that are faults of room, the kind a smaller scale can heal."""
+    return [f["text"] for f in findings(prs) if f["text"].startswith(ROOM)]
 
 
 # ── the forms ─────────────────────────────────────────────────────────────────────────────────────────────────
@@ -555,15 +580,20 @@ class _Form(Structured):
                 self.prs = self.dk.blank_deck(self.W, self.H)
                 self.cut = []
                 self.at_scale(scale, draw, words, *a)
-                n = faults(self.prs) + len(self.cut)
+                said = faults(self.prs)
+                n = len(said) + len(self.cut)
                 if best is None or n < best[0]:
-                    best = n, scale, self.cut
+                    best = n, scale, self.cut, said
                 if not n:
                     break
         finally:
             self.prs = prs
         self.at_scale(best[1], draw, words, *a)
-        if best[0] or best[1][1] < .8:
+        if best[3] and not best[2] and all(re.match(r"OVERLAP .*'' x .*'' —", t) for t in best[3]):
+            self.tight.append("{!r}: two shapes without words lie across each other at every size ({}). Move one, or say what it does there: "
+                              "why=\"...\" in the call that draws it".format(words["title"], best[3][0].split("  ")[0].lower()))
+            print("structured_pages: " + self.tight[-1])
+        elif best[0] or best[1][1] < .8:
             self.tight.append("{!r} holds more words than this page has room for: they {}. Shorten its lines, or make it two pages".format(
                 words["title"], "do not fit at any readable size" if best[0] else "fit only at {:.0%} of the usual size".format(best[1][1]))
                 if not best[2] else "{!r}: {} too long for its place in this form and would be cut in two. Use a shorter word, or another form".format(
@@ -625,8 +655,7 @@ class _Form(Structured):
     def whole(self, w, words, size, even=False):
         """Does a heading break only between its words? `even`: and leave no short line before a long one."""
         import line_words
-        at, dk = 0, self.dk
-        lines = line_words.fit(words, w - dk.TEXT_INSET_LR, size * self.u, self.head, dk.EADISPLAY, True)
+        at, lines = 0, self.set_as(w, words, size, True)[0]
         for ln in lines[:-1]:
             at = words.index(ln, at) + len(ln)
             at += len(words[at:]) - len(words[at:].lstrip())
@@ -699,8 +728,8 @@ class _Form(Structured):
         if say:
             self.put(s, x, y + sum(tall) + 0.3 * u, w, say, 22, self.strong, True, self.head)
 
-    def fill(self, s, x, y, w, h, colour):
-        self.block(s, x, y, w, h, colour, round=False)
+    def fill(self, s, x, y, w, h, colour, why=None):
+        self.block(s, x, y, w, h, colour, round=False, why=why)
 
     def hair(self, s, x, y, w, colour=None, h=None):
         """A dividing line, across, or down where it has a height."""
@@ -712,6 +741,20 @@ class _Form(Structured):
         d = self.dk.overlap_intent(self.dk.disc(s, cx - r, cy - r, 2 * r, fill=colour, **kw), why)
         if cx - r < 0 or cy - r < 0 or cx + r > self.W or cy + r > self.H:
             self.dk.bleed_intent(d, why)
+
+    def shape(self, s, pts, colour, why=None):
+        """A straight-edged shape through `pts`, [(x, y), ...] in inches: a roof, an arrow, a layer of a pyramid. `why` tells the checks
+        what stands on it or reaches into it, where something does."""
+        import native_art as na
+        c = na.poly(s, pts, fill=colour)
+        return self.dk.overlap_intent(c, why) if why else c
+
+    def arc(self, s, cx, cy, r, thick, start, end, colour):
+        """A piece of a ring, from `start` to `end` in degrees clockwise from the top: a part of a cycle, a gauge, a share."""
+        n = max(2, int(abs(end - start) / 4))
+        at = [math.radians(start + (end - start) * i / n) for i in range(n + 1)]
+        return self.shape(s, [(cx + r * math.sin(a), cy - r * math.cos(a)) for a in at]
+                          + [(cx + (r - thick) * math.sin(a), cy - (r - thick) * math.cos(a)) for a in reversed(at)], colour, "a piece of a ring: words stand inside the ring")
 
     def link(self, s, x, y, pitch, d, n, colour, thick=0.05, down=False):
         """The line that joins n discs of diameter d, `pitch` apart, drawn between them."""
@@ -1470,7 +1513,6 @@ class _Hub(_Form):
     fits = "one idea and what hangs on it: a platform and its services, a role and its duties, a cause and its effects; parts without an order"
 
     def cover(self, words):
-        import math
         s, m, W, H, u = self.new(words["title"])
         page, right = words["points"], self.dk.PP_ALIGN.RIGHT
         if not self.wide:                                        # the disc hangs from the top edge, its parts stand under it
@@ -1529,7 +1571,6 @@ class _Hub(_Form):
         return (s,) + room
 
     def points(self, page):
-        import math
         if not self.wide:
             return super().points(page)
         u, n = self.u, len(page["items"])
@@ -1644,9 +1685,8 @@ class _House(_Form):
 
     def roof(self, s, x, y, w, h, colour, flat=0.0):
         """A gable; `flat` is the share of its width the ridge keeps, so that words find room in it."""
-        import native_art as na
         ridge = [(x + w * (1 - flat) / 2, y), (x + w * (1 + flat) / 2, y)] if flat else [(x + w / 2, y)]
-        na.poly(s, [(x, y + h)] + ridge + [(x + w, y + h)], fill=colour)
+        self.shape(s, [(x, y + h)] + ridge + [(x + w, y + h)], colour)
 
     def cover(self, words):
         s, m, W, H, u = self.new(words["title"])
@@ -1706,9 +1746,8 @@ class _House(_Form):
         s, x, y, w, h = self.page(page["title"], self.section(page, 5))
         cw, arrow = w / n, 1.0 * u
         z = self.size(cw - 0.4 * u, h - arrow - 0.5 * u, page["items"], 24)
-        import native_art as na
         ay, tip = y + h - arrow - 0.1 * u, 0.45 * u
-        na.poly(s, [(x, ay), (x + w - tip, ay), (x + w, ay + arrow / 2), (x + w - tip, ay + arrow), (x, ay + arrow)], fill=self.lead["fill"])
+        self.shape(s, [(x, ay), (x + w - tip, ay), (x + w, ay + arrow / 2), (x + w - tip, ay + arrow), (x, ay + arrow)], self.lead["fill"])
         for i, item in enumerate(page["items"]):
             cx = x + i * cw
             self.mid(s, cx, ay, cw, arrow, str(i + 1), 34, self.on, align=c)
@@ -1738,15 +1777,45 @@ FORMS = {"cards": (_Cards, "split-vertical", "rail"), "brief": (_Brief, "low-lef
          "house": (_House, "centred", "island")}
 
 
+Form = _Form                                                      # what a form written for one deck starts from (option_pages.py --new --like)
+
+
+def own(d):
+    """Whether a direction's form is a file the agent wrote for this deck, not one of FORMS."""
+    return str(d.get("form") or "").endswith(".py")
+
+
+def form_class(d, folder=None):
+    """The class that draws a direction's pages: one of FORMS, or `Form` in the file its `form` names. That file stands beside
+    directions.json: in `folder`, else where the build script is or runs."""
+    form = str(d.get("form") or "cards")
+    if form in FORMS:
+        return FORMS[form][0]
+    here = [Path(folder)] if folder else list(dict.fromkeys(p / q for p in (Path.cwd(), Path(sys.argv[0]).resolve().parent) for q in ("", "_directions")))
+    path = next((p / form for p in here if own(d) and Path(form).name == form and (p / form).is_file()), None)
+    if path is None:
+        raise ValueError("there is no form {!r}. Ready ones: {}. One you wrote is a .py file beside directions.json (looked in: {})".format(
+            form, ", ".join(FORMS), ", ".join(map(str, here))))
+    spec = importlib.util.spec_from_file_location("form_" + re.sub(r"\W", "_", path.stem), path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    made = getattr(mod, "Form", None)
+    if not (isinstance(made, type) and issubclass(made, _Form)):
+        raise ValueError("{} holds no `class Form(sp.Form)`, with `import structured_pages as sp` above it".format(form))
+    return made
+
+
 def defaults(d):
-    """The tokens a structured direction leaves out."""
+    """The tokens a structured direction leaves out. A form of one's own says itself where its ink sits: `cover` and `skeleton`."""
+    if own(d):
+        return {**{k: v for k, v in STRUCTURED.items() if k not in ("cover", "skeleton")}, **d}
     _pages, cover, skeleton = FORMS[d.get("form") or "cards"]
     return {**STRUCTURED, "cover": cover, "skeleton": skeleton, **d}
 
 
-def use(d, prs, words):
+def use(d, prs, words, folder=None):
     """The form of a structured direction, ready to add slides to `prs`: .cover, .points, .steps, .chart, .page (see the top)."""
-    k = FORMS[d.get("form") or "cards"][0](prs, d, words)
+    k = form_class(d, folder)(prs, d, words)
     for name in ("cover", "points", "steps", "chart", "compare"):
         setattr(k, name, functools.partial(k.fitted, getattr(k, name)))
     return k

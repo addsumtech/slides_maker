@@ -4,7 +4,8 @@ arrangement, holds any count of points and steps, any script, size and ground wi
 or missing value is named with the right ones; and the finished deck is built with the same form."""
 from __future__ import annotations
 import _hermetic  # noqa: F401,E402 — never read the user's own taste.md / taste ledger
-import contextlib, io, json, sys, tempfile
+import contextlib, inspect, io, json, re, subprocess, sys, tempfile
+from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
@@ -46,6 +47,49 @@ WIDE = {"font_body": "DejaVu Sans", "font_display": "DejaVu Sans"}       # a wid
 CASES = [(EN, (13.333, 7.5), {}), (ZH, (7.5, 13.333), {}), (LONG, (10, 7.5), {"bg": "#14202B", "ink": "#F3F5F7", "mute": "#AEB9C2"}),
          (dict(LONG, chart=dict(EN["chart"], title="Requests to correct a record fell once patients could read it", takeaway="Most came in the first three months")), (7.5, 7.5), WIDE),
          (EN, (10, 5.625), WIDE), (ZH, (7.5, 10), {})]
+
+
+OWN = '''import structured_pages as sp
+
+
+class Form(sp.FORMS["brief"][0]):
+    """Two sides face each other: a field of colour on each half, the title in the band between them and the top."""
+    fits = "for and against"
+
+    def cover(self, words):
+        s, m, W, H, u = self.new(words["title"])
+        w, h = (W / 2, H) if self.wide else (W, H / 2)
+        self.fill(s, 0, 0, w, h, self.lead["fill"])
+        self.fill(s, W - w, H - h, w, h, self.solid)
+        tw = W - 4 * m
+        z = self.heading(tw - u, words["title"], (44, 38, 34, 30), 3)
+        t, b = self.tall_as(tw - u, words["title"], z, True), self.tall_as(tw - u, words["subtitle"], 20)
+        self.fill(s, 2 * m, (H - t - b - 1.2 * u) / 2, tw, t + b + 1.2 * u, "FFFFFF", why="the title stands between the two sides")
+        y = self.put(s, 2 * m + u / 2, (H - t - b - 0.2 * u) / 2, tw - u, words["title"], z, self.on, True, self.head, self.dk.PP_ALIGN.CENTER)
+        self.put(s, 2 * m + u / 2, y + 0.2 * u, tw - u, words["subtitle"], 20, self.sch["muted"], align=self.dk.PP_ALIGN.CENTER)
+
+    def page(self, title, at=0, gap=0.3):
+        s, m, W, H, u = self.new(title)
+        z = self.heading(W - 2 * m, title)
+        t = self.tall_as(W - 2 * m, title, z, True)
+        self.fill(s, 0, 0, W / 2, t + 0.9 * u, self.lead["field"])
+        self.fill(s, W / 2, 0, W / 2, t + 0.9 * u, self.lead["fill"])
+        self.put(s, m, 0.45 * u, W - 2 * m, title, z, self.on, True, self.head)
+        return s, m, t + 1.2 * u, W - 2 * m, H - t - 1.75 * u
+
+    def points(self, page):
+        s, x, y, w, h = self.page(page["title"], self.section(page, 4))
+        u, n, g = self.u, len(page["items"]), 0.25 * self.u
+        rows = (n + 1) // 2
+        bw, bh = (w - g) / 2, (h - g * (rows - 1)) / rows
+        z = self.size(bw - 1.9 * u, bh - 0.3 * u, page["items"])
+        for i, item in enumerate(page["items"]):
+            wide = w if i == n - 1 and n % 2 else bw
+            bx, by = x + (i % 2) * (bw + g), y + i // 2 * (bh + g)
+            self.block(s, bx, by, wide, bh, self.kinds[i]["fill"])
+            self.mark(s, bx + 0.3 * u, by + (bh - u) / 2, u, page, i, self.kinds[i]["disc"])
+            self.pair(s, bx + 1.6 * u, by, wide - 1.9 * u, bh, item, z, self.on)
+'''
 
 
 def plain(form=None, **more):
@@ -195,6 +239,72 @@ def main():
     k = sp.use(d, dk.blank_deck(13.333, 7.5), EN)
     check(dk.contrast_ratio(dk._as_rgb(k.solid), dk.GROUND) >= 3, "on a dark page a dark accent still parts from the page: {}".format(k.solid))
 
+    # a form the agent wrote for one deck: tried like the thirteen before anyone sees it, and found again by the finished deck
+    here = Path(tempfile.mkdtemp())
+    direction, bad = op.complete([{"name": "Sides", "form": "sides.py", "accent": "#7A4E9E", "cover": "split-vertical", "skeleton": "split"}])
+    check(not bad, "a form in a file of its own is accepted: {}".format(bad))
+    check("cover, skeleton" in "".join(op.complete([{"name": "Sides", "form": "sides.py", "accent": "#7A4E9E"}])[1]), "and says where its own ink sits")
+
+    def tried(case):
+        code, words, size = case
+        folder = Path(tempfile.mkdtemp())
+        (folder / "sides.py").write_text(code, encoding="utf-8")
+        (folder / "words.json").write_text(json.dumps(words), encoding="utf-8")
+        (folder / "directions.json").write_text(json.dumps(direction), encoding="utf-8")
+        run = subprocess.run([sys.executable, op.__file__, str(folder), "--build", "0", "--out", str(folder), "--size", "{}x{}".format(*size)],
+                             capture_output=True, text=True)
+        return json.loads((folder / "notes.json").read_text(encoding="utf-8")) if run.returncode == 0 else [run.stderr[-600:]]
+    wide, two = (13.333, 7.5), dict(EN, points=dict(EN["points"], items=EN["points"]["items"][:2]))
+    renamed = 'import structured_pages as sp\nclass Form(sp.FORMS["report"][0]):\n    pass\n'
+    corner = OWN.replace("bh = (w - g) / 2, (h - g * (rows - 1)) / rows", "bh = (w - g) / 2, (h - g * 2) / 3")
+    fixed = OWN.replace("rows = (n + 1) // 2", 'rows = (n + 1) // 2 if page["items"][2] else 0')
+    lost = OWN.replace("bh, item, z, self.on)", 'bh, ("Point", item[1]), z, self.on)')
+    across = OWN.replace(', why="the title stands between the two sides"', "")
+    hollow = OWN + """
+    def steps(self, page):
+        s, x, y, w, h = self.page(page["title"], self.section(page, 5))
+        n, u = len(page["items"]), self.u
+        bw = (w - 0.2 * u * (n - 1)) / n
+        z = self.size(bw - 0.4 * u, 0.4 * h, page["items"], 16)
+        for i, item in enumerate(page["items"]):
+            self.fill(s, x + i * (bw + 0.2 * u), y, bw, h, self.kinds[0]["fill"])
+            self.pair(s, x + i * (bw + 0.2 * u) + 0.2 * u, y + 0.1 * u, bw - 0.4 * u, 0.4 * h, item, z, self.on, at=0)
+"""
+    assert len({OWN, corner, fixed, lost, across, hollow}) == 6
+    with ThreadPoolExecutor(4) as pool:                           # each is a build of its own, so they run side by side
+        fine, chinese, upright, renamed, corner, fixed, lost, across, hollow = pool.map(tried, [
+            (OWN, EN, wide), (OWN, ZH, (10, 5.625)), (OWN, LONG, (7.5, 13.333)), (renamed, EN, wide), (corner, two, wide), (fixed, EN, wide),
+            (lost, EN, wide), (across, EN, wide), (hollow, EN, wide)])
+    check(not fine + chinese + upright, "a form that holds what the ready ones hold passes, in any language and size: {}".format(fine + chinese + upright))
+    check(len(renamed) == 1 and '"report"' in renamed[0], "a ready form under another name is called by its own: {}".format(renamed))
+    check(any("empty band" in n and n.startswith("points") for n in corner), "a page left half empty is named: {}".format(corner))
+    check(len(fixed) == 1 and "2 points" in fixed[0] and "IndexError" in fixed[0] and "sides.py line" in fixed[0],
+          "a form that only holds three points is named, with its line: {}".format(fixed))
+    check(any("not on the page" in n and "Ships pass" in n for n in lost), "words left off are named: {}".format(lost))
+    check(any("across each other" in n and "why=" in n for n in across) and not any("more words" in n for n in across),
+          "shapes that cross are not called too many words: {}".format(across))
+    check(any("blocks are" in n and n.startswith("steps") for n in hollow), "tall blocks with their words at the top are named: {}".format(hollow))
+    (here / "sides.py").write_text(OWN, encoding="utf-8")
+    keep = sys.argv[0]
+    sys.argv[0] = str(here / "build.py")                          # the finished deck: the file stands beside its build script
+    k = sp.use(direction[0], prs := dk.blank_deck(13.333, 7.5), EN)
+    sys.argv[0] = keep
+
+    def verdict(p):
+        s, x, y, w, _h = k.page(p["title"])
+        k.put(s, x, y, w, p["say"], 48, bold=True, face=k.head)
+    k.fitted(verdict, {"title": "What we heard", "say": "Both sides want fewer lorries"})
+    check(len(prs.slides) == 1 and not k.tight and "fewer lorries" in prs.slides[0].shapes[-1].text_frame.text, "a page drawn for this deck is sized like the others")
+    check(refused(lambda: sp.use(dict(direction[0], form="gone.py"), prs, EN), "gone.py", "beside directions.json"), "a missing file is named, with where it was looked for")
+    with contextlib.redirect_stdout(io.StringIO()) as out:
+        check(op.main([str(here / "new"), "--new", "Two sides", "--like", "split"]) == 0 and op.main([str(here / "new"), "--new", "X", "--like", "nope"]) == 2, "--like starts one")
+    made = (here / "new" / "two_sides.py").read_text(encoding="utf-8")
+    compile(made, "two_sides.py", "exec")
+    check("class _Split" in made and 'sp.FORMS["split"]' in made, "from the ready form it names")
+    for call, args in re.findall(r"self\.(\w+)\(([^()]*(?:\([^()]*\)[^()]*)*)", made):      # the kit its author is told about is the kit there is
+        known = {p for c in sp.Form.__mro__ if call in vars(c) for p in inspect.signature(vars(c)[call]).parameters}
+        check(known, "the starter names self.{}(), which does not exist".format(call))
+        check(set(re.findall(r"(\w+)=", args)) <= known, "self.{}() does not take what the starter gives it: {}".format(call, args))
     import icons
     from PIL import Image
     icons.icon_png = lambda name, out, **kw: (Image.new("RGBA", (320, 320), "white").save(out), out)[1]

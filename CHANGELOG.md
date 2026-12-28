@@ -21,6 +21,9 @@ section is a distilled summary — the full notes live on the
   same words, colours and icons, and work in wide, 4:3 and portrait decks, on a white, tinted or dark page. `option_pages.py --forms` says what each is for, and
   `structured_pages.use` keeps the chosen one on every page of the finished deck, with a page that holds options against the same criteria in
   one editable table. Every page's visible heading is its real title in PowerPoint. The cards look as they did.
+  The thirteen are a start, not the limit: when the user describes another structure, or the parts of a deck go round, narrow down, face each
+  other or follow a road, the agent writes a form of its own (`--new "<Name>" --like <form>`). It keeps the colours, icons and sizing, and
+  is tried with other counts and longer words, and held against the ready ones, before anyone sees it.
   Each page finds its own size: it is tried first and judged by the check the finished deck goes through, so wide 16:9, 4:3, square and
   portrait pages, a wide typeface or long German words all keep every word whole and in its place, and a page that holds too much is
   named with what to do about it.
