@@ -23,7 +23,8 @@ section is a distilled summary — the full notes live on the
   one editable table. Every page's visible heading is its real title in PowerPoint. The cards look as they did.
   The thirteen are a start, not the limit: when the user describes another structure, or the parts of a deck go round, narrow down, face each
   other or follow a road, the agent writes a form of its own (`--new "<Name>" --like <form>`). It keeps the colours, icons and sizing, and
-  is tried with other counts and longer words, and held against the ready ones, before anyone sees it.
+  is tried with other counts and longer words, and held against the ready ones, before anyone sees it. Blocks left half empty, a pale outline
+  that says nothing on the cover, and a shape that only the cover has are named with what to do about them.
   Each page finds its own size: it is tried first and judged by the check the finished deck goes through, so wide 16:9, 4:3, square and
   portrait pages, a wide typeface or long German words all keep every word whole and in its place, and a page that holds too much is
   named with what to do about it.
@@ -32,6 +33,8 @@ section is a distilled summary — the full notes live on the
   is, wherever white words can stand on it, and a dark one whole panels and covers too; a lighter one still gets a darker tone of itself.
 - **A Chinese noun keeps its ending**: the system's word list splits "library", "volunteer" or "marketing department" before the last character, so a
   title could break there. It no longer does.
+- **Japanese lines break between phrases**: a narrow card, a heading or a title could break inside a verb, or before the particle that belongs to
+  a word. A noun or verb now keeps the kana that belong to it, on one more line where that is needed.
 - **"Sample data" is said in the deck's language**: Japanese and Korean decks had it in English; any other language can give its own note.
 
 ## [7.0.0] — 2026-12-25

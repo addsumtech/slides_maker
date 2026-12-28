@@ -275,12 +275,19 @@ def main():
 """
     borrowed = OWN[:OWN.index("    def cover(")] + OWN[OWN.index("    def page("):]
     inner = OWN[:OWN.index("    def page(")]                      # all of the idea on the cover, the pages as in `cards`
-    assert len({OWN, corner, fixed, lost, across, hollow}) == 6
+    pale = borrowed.replace("    def page(", """    def cover(self, words):
+        s, m, W, H, u = self.new(words["title"])
+        self.put(s, m, 0.4 * H, 0.4 * W, words["title"], 32, bold=True, face=self.head)
+        self.ring(s, 0.75 * W, H / 2, 2 * u, 0.4 * u, [self.lead["field"]] * 4)
+
+    def page(""", 1)
+    assert len({OWN, corner, fixed, lost, across, hollow, borrowed, pale}) == 8
     with ThreadPoolExecutor(4) as pool:                           # each is a build of its own, so they run side by side
-        fine, chinese, upright, renamed, corner, fixed, lost, across, hollow, borrowed, inner = pool.map(tried, [
+        fine, chinese, upright, renamed, corner, fixed, lost, across, hollow, borrowed, inner, pale, marked = pool.map(tried, [
             (OWN, EN, wide), (OWN, ZH, (10, 5.625)), (OWN, LONG, (7.5, 13.333)), (renamed, EN, wide), (corner, two, wide), (fixed, EN, wide),
             (lost, EN, wide), (across, EN, wide), (hollow, EN, wide), (borrowed, EN, wide),
-            (inner, EN, wide)])
+            (inner, EN, wide), (pale, EN, wide),
+            (pale.replace('[self.lead["field"]] * 4)', '[self.deep] * 4)'), EN, wide)])
     check(not fine + chinese + upright, "a form that holds what the ready ones hold passes, in any language and size: {}".format(fine + chinese + upright))
     check(len(renamed) == 1 and '"report"' in renamed[0], "a ready form under another name is called by its own: {}".format(renamed))
     check(any("empty band" in n and n.startswith("points") for n in corner), "a page left half empty is named: {}".format(corner))
@@ -291,6 +298,8 @@ def main():
           "shapes that cross are not called too many words: {}".format(across))
     check(len(borrowed) == 1 and "the cover of `brief`" in borrowed[0], "a ready form's cover is not taken for its own: {}".format(borrowed))
     check(len(inner) == 1 and "only the cover says" in inner[0], "a shape that only the cover has is named: {}".format(inner))
+    check(any("pale shape" in n for n in pale) and not any("pale shape" in n for n in marked),
+          "a cover whose shape is pale and says nothing is named, a strong one is not: {} {}".format(pale, marked))
     check(any("blocks are" in n and n.startswith("steps") for n in hollow), "tall blocks with their words at the top are named: {}".format(hollow))
     (here / "sides.py").write_text(OWN, encoding="utf-8")
     keep = sys.argv[0]

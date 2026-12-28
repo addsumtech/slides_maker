@@ -658,6 +658,8 @@ class _Form(Structured):
         """Does a heading break only between its words? `even`: and leave no short line before a long one."""
         import line_words
         at, lines = 0, self.set_as(w, words, size, True)[0]
+        if len(lines) == 1 and self.dk.script_of(words) == "kana" and self.wide_as(words, size) > w:
+            return False                                         # no line of whole words is this narrow
         for ln in lines[:-1]:
             at = words.index(ln, at) + len(ln)
             at += len(words[at:]) - len(words[at:].lstrip())
@@ -1825,7 +1827,8 @@ def defaults(d):
 
 
 def use(d, prs, words, folder=None):
-    """The form of a structured direction, ready to add slides to `prs`: .cover, .points, .steps, .chart, .page (see the top)."""
+    """The form of a structured direction, ready to add slides to `prs`: .cover, .points, .steps, .chart, .page (see the top).
+    `folder`: where the file of a form of your own stands, when it is not beside the build script."""
     k = form_class(d, folder)(prs, d, words)
     for name in ("cover", "points", "steps", "chart", "compare"):
         setattr(k, name, functools.partial(k.fitted, getattr(k, name)))

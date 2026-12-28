@@ -443,6 +443,26 @@ def hollow_row(slide, size):
     return max([min(r) for r in rows.values() if len(r) > 2] or [0])
 
 
+def mute_shape(slide, ground, size):
+    """The share of a cover its shapes take when none of them is strong and nothing stands on any, else 0. On the covers of the thirteen
+    forms a shape is a strong field or carries words, numbers or icons."""
+    import deckkit as dk
+
+    def at(x):
+        return [v / 914400.0 for v in (x.left, x.top, x.left + x.width, x.top + x.height)]
+    fields = [(at(x), x) for x in slide.shapes if getattr(getattr(x, "fill", None), "type", None) == 1]
+    said = [(at(x), x) for x in slide.shapes if not hasattr(x, "fill") or x.has_text_frame and x.text_frame.text.strip()]
+    total = 0
+    for b, x in fields:
+        area = (b[2] - b[0]) * (b[3] - b[1]) / (size[0] * size[1])
+        if area > .015 and dk.contrast_ratio(x.fill.fore_color.rgb, ground) >= 3:
+            return 0
+        if any(y is not x and c[0] > b[0] - .1 and c[1] > b[1] - .1 and c[2] < b[2] + .1 and c[3] < b[3] + .1 for c, y in said):
+            return 0
+        total += area
+    return total
+
+
 def staying(one, two, size):
     """The share of the page taken by shapes without words that stand at the same place on both pages: the part of a form that stays."""
     def bare(slide):
@@ -483,13 +503,17 @@ def form_faults(pptx, d, words, size, folder):
     if cover < .02 <= same:
         out.append("its cover is the cover of `{}`. The first page the user sees shows the shape that says how the parts relate, large: "
                    "write cover()".format(whose))
+    if (pale := mute_shape(slides[0], dk.GROUND, size)) > .05:
+        out.append("its cover shows a pale shape with nothing on it, {:.0%} of the page: an empty outline. Set on each part what it stands for "
+                   '(self.mark(s, x, y, d, words["steps"], i, colour) puts its icon or number there; or its head), or draw the shape in '
+                   "self.deep".format(pale))
     if same < cp.SAME_COMPOSITION:
         out.append('its pages are laid out like the ready form "{0}". Name that one ("form": "{0}"), or let the shape that says how these '
                    "parts relate decide where things stand".format(form))
     elif max(inside)[0] < cp.SAME_COMPOSITION and staying(slides[1], slides[2], size) < .004:
         out.append("only the cover says how the parts relate: points is laid out like `{}`, steps like `{}`, and nothing but the title stays "
-                   "from page to page. Let page() draw the shape small, beside the title, with the part this page is about lit, and steps() set the "
-                   "steps on it, large".format(inside[0][1], inside[1][1]))
+                   "from page to page. Let page() draw the shape small, beside the title (0.7 * u across, or more), with the part this page is about "
+                   "lit, and steps() set the steps on it, large".format(inside[0][1], inside[1][1]))
     for what, other in other_words(words):
         prs = dk.blank_deck(*size)
         try:
@@ -693,10 +717,12 @@ THE IDEA, before any code. Write the three answers here, in place of the questio
    (for and against, before and after), run side by side (who does what, handed over), lie in layers (a stack, a hierarchy), follow a
    day or a road (a journey), fill a calendar, spread over a map. If the user described their pages, that description is the answer.
 2. WHICH ONE SHAPE SAYS THAT with the words covered? A ring, a funnel, two facing fields, lanes, layers, a line with stations.
-   On the cover it stands large. On EVERY page it stays small, in one place (beside the title, along an edge), drawn by page()
+   On the cover it stands large and says something: each part carries its icon, its number or its name, or the shape is in the strong
+   colour. Pale and empty it is only an outline. On EVERY page it stays small, in one place (beside the title, along an edge), drawn by page()
    itself, and does a job: it holds the title, lists the sections, or lights the part this page is about; unlit in a corner it is
    an ornament. On the steps page the steps stand ON it, large: round the ring, down the funnel, across the lanes. A shape that only
-   the cover has is a decoration of the cover.
+   the cover has is a decoration of the cover. Points that do not relate that way (three reasons, two limits) stand side by side as
+   usual: on the shape they would claim an order they do not have.
 3. WHERE DOES THE EYE GO on the points page and on the steps page: first, second, third?
 
 WHAT MAKES IT LOOK FINISHED (all thirteen ready forms keep to this):
@@ -826,10 +852,13 @@ CHOOSE IN THIS ORDER
      they hang on one idea                          hub
      a few of them carry one goal                   house
      four sides of one thing                        quad
-     they come round again (a day, a season, a routine) | they narrow down, stage by stage | two sides face each other |
-     several do their part at the same time and hand over | layers, one inside or on top of another | a road, a journey, a place |
-     a calendar                                     no line above says this: write a form for it. The nearest one would leave out the
-                                                    very thing the deck is about (stairs never come back to their foot)
+     they come round again (a day, a routine)       write a form for it
+     they narrow down, stage by stage               write a form for it
+     two sides face each other                      write a form for it
+     several do their part at once and hand over    write a form for it
+     layers, one inside or on top of another        write a form for it
+     a road, a journey, a place, a calendar         write a form for it
+   Where it says write one, the nearest ready form would leave out the very thing the deck is about (stairs never come back to their foot).
    A relation that only ONE page has is a drawing on that page (k.page gives it the frame), not a form.
 3. Otherwise take a ready one: a form is not written only to be different.
 Put the sentence in `rationale`. `sidebar` and `tabs` also need "nav" in words.json. After the user picks it, the same form builds every
