@@ -342,12 +342,15 @@ class Structured(Plain):
 
     def mark(self, s, x, y, size, page, i, colour, why=None):
         """The item's icon on a disc of its own colour; its number where the words come without icons. `why`, where it stands across
-        the edge of something: what it says there."""
+        the edge of something: what it says there. No disc where `colour` is None: it stands on a strong field."""
         png, before = (self.pngs(page) or [None] * (i + 1))[i], len(s.shapes)
-        if png:
+        if png and colour is None:
+            self.dk.icon(s, str(png), x + 0.24 * size, y + 0.24 * size, 0.52 * size, alt="")
+        elif png:
             self.dk.icon_tile(s, x, y, size, str(png), fill=colour, glyph="FFFFFF", alt="")
         else:
-            self.dk.disc(s, x, y, size, fill=colour)
+            if colour is not None:
+                self.dk.disc(s, x, y, size, fill=colour)
             pt = max(32 * size, 14.5) / self.u                    # white on a mid tone reads from 14 points bold up
             self.put(s, x, y + size / 2 - pt * 0.0115 * self.u, size, str(i + 1), pt, "FFFFFF", True, self.head, self.dk.PP_ALIGN.CENTER)
         for c in list(s.shapes)[before:] if why else ():
@@ -439,12 +442,18 @@ class Structured(Plain):
             self.mark(s, bx + inset, by + (bh - d) / 2, d, words["points"], i, k["disc"])
             self.put(s, bx + inset + d + 0.2 * u, by + (bh - self.tall_as(room, name, z, True)) / 2, room, name, z, self.on, True, self.head)
 
+    def across(self, each):
+        """Side by side, or one under the other? By the page; in a form the agent wrote also by the width its page() leaves for each: beside a
+        column of its own, four across would be slivers with small words."""
+        return self.wide and not (own(self.d) and each < 2.2 * min(self.W, self.H) / 7.5)
+
     def points(self, page):
         u = self.u
         s, x, top, w, h = self.page(page["title"], self.section(page, 4), 0.4)
         n = len(page["items"])
-        gap, pad, d = 0.28 * u, 0.36 * u, (1.3 if self.wide else 1.05) * u
-        if self.wide:
+        across = self.across(w / n)
+        gap, pad, d = 0.28 * u, 0.36 * u, (1.3 if across else 1.05) * u
+        if across:
             bw = (w - gap * (n - 1)) / n
             room = bw - 2 * pad
             size = self.head_size(room, page)
@@ -482,7 +491,7 @@ class Structured(Plain):
 
         def tone(i):                                            # the lead gathers strength towards the last step
             return dk._blend(dk._as_rgb(self.lead["field"]), dk._as_rgb(self.lead["fill"]), i / (n - 1.0))
-        if self.wide:
+        if self.across(w / n):
             tall, bw = 1.5 * u, w / n
             room = bw - 0.4 * u
             size = self.head_size(room, page)
@@ -866,17 +875,22 @@ class _Form(Structured):
 
     # ── the six relations no ready form says ─────────────────────────────────────────────────────────────────
     RELATIONS = ("ring", "funnel", "sides", "lanes", "layers", "road")
+    PART = "a part of the {}: what stands on it belongs to it"
+    large = False                                                # while relation() draws its page: the shape stands there large
 
     def figure(self, s, kind, x, y, w, h, n, page=None, lit=None):
         """The shape of a relation, without words, filling x, y, w, h: large on a cover or a page, small beside a title. `n` parts. `page`: its
         items' icons, or their numbers, stand on the parts. `lit`: the one part that is strong, where the shape says which part a page is
-        about. Returns where the middle of each part is, [(x, y), ...]."""
+        about; the parts then carry numbers. Returns where the middle of each part is, [(x, y), ...]."""
         dk, u = self.dk, self.u
         pale, deep = dk._as_rgb(self.lead["field"]), dk._as_rgb(self.deep)
 
-        def ink(i, grow=1.0):                                    # strong, or gathering strength from part to part
-            return self.deep if lit == i else self.lead["fill"] if lit is not None else dk._blend(pale, deep, grow)
-        why, spots, d = "it belongs to the part of the shape it stands on", [], 0
+        tones = {}
+
+        def ink(i, grow=1.0, dim=1.0):                           # strong, or gathering strength from part to part; pale beside the one that is lit
+            tones[i] = dk._blend(pale, deep, grow) if lit is None else deep if lit == i else dk._blend(pale, dk._as_rgb(self.lead["fill"]), dim)
+            return tones[i]
+        why, spots, d = self.PART.format(kind), [], 0
         if kind == "ring":
             r = min(w, h) / 2
             thick, cx, cy = 0.36 * r, x + w / 2, y + h / 2
@@ -922,10 +936,11 @@ class _Form(Structured):
             d = 0.62 * full / n
             for i in reversed(range(n)):                         # the first item is the innermost; all touch at the top, so each layer shows
                 r = full * (i + 1) / n / 2
-                self.disc(s, cx, top + r, r, ink(i, 1 - 0.85 * i / max(1, n - 1)), "layers lie one inside another")
+                self.disc(s, cx, top + r, r, ink(i, 1 if i == 0 else 0.1 + 0.35 * (n - 1 - i) / max(1, n - 2), 1 - 0.9 * i / max(1, n - 1)),
+                          why)
                 spots.insert(0, (cx, top + full * (i + 0.5) / n))
         elif kind == "road":
-            swing, k = 0.5 * h - min(0.17 * h, 0.4 * u), 8 * n
+            swing, k = min(0.5 * h - min(0.17 * h, 0.4 * u), 0.45 * w / n), 8 * n        # a road bends; it does not zigzag
             thick = min(0.16 * h, 0.2 * u)
             line = [(x + w * j / k, y + h / 2 - swing * 0.62 * math.sin(math.pi * n * j / k)) for j in range(k + 1)]
             edge = []
@@ -934,16 +949,37 @@ class _Form(Structured):
                 long = math.hypot(v - p, z - q)
                 edge.append(((z - q) / long * thick / 2, (v - p) / long * thick / 2))
             self.shape(s, [(a + e, b - f) for (a, b), (e, f) in zip(line, edge)] + [(a - e, b + f) for (a, b), (e, f) in reversed(list(zip(line, edge)))],
-                       self.lead["fill"] if lit is None else self.lead["field"], "the road its stations stand on")
+                       self.lead["fill"] if lit is None else self.lead["field"], why)
             d = min(0.34 * h, 0.8 * u)
             spots = [line[8 * i + 4] for i in range(n)]
             for i, (a, b) in enumerate(spots):
-                self.disc(s, a, b, d / 2, ink(i), "a station stands on the road")
+                self.disc(s, a, b, d / 2, ink(i), why)
         else:
             raise ValueError("no relation is called {!r}: {}".format(kind, ", ".join(self.RELATIONS)))
         for i, (a, b) in enumerate(spots if page and kind != "sides" else []):
-            self.mark(s, a - d / 2, b - d / 2, d, page, i, self.deep, why)
+            dark = dk.contrast_ratio(tones[i], dk.WHITE) >= 3    # white stands on the part itself; on a pale one it needs a disc
+            if lit is None:
+                self.mark(s, a - d / 2, b - d / 2, d, page, i, None if dark else self.deep, why)
+            else:
+                self.mid(s, a - d / 2, b - d / 2, d, d, str(i + 1), max(32 * d, 14.5) / u, "FFFFFF" if dark else self.on, align=dk.PP_ALIGN.CENTER)
         return spots
+
+    def crest(self, title, kind, at=0, gap=0.3):
+        """A whole page() in one line: the title, and at the right end of its line the shape, small, with the part this page is about lit. It has
+        one part for each of self.sections, so name those as the parts of the shape are named. No small shape on a page without a section,
+        nor on a page of relation(), which carries it large. Returns what page() returns."""
+        s, m, W, H, u = self.new(title)
+        d = 0.95 * u
+        dw = d * (1.6 if kind in ("lanes", "sides", "road") else 1)
+        tw = W - 2 * m - dw - 0.4 * u
+        z = self.heading(tw, title, (32, 28, 24))
+        th = self.tall_as(tw, title, z, True)
+        band, top = max(d, th), 0.5 * u
+        self.put(s, m, top + (band - th) / 2, tw, title, z, bold=True, face=self.head)
+        if at and not self.large:
+            self.figure(s, kind, W - m - dw, top + (band - d) / 2, dw, d, len(self.sections), lit=self.lit(at))
+        y = top + band + gap * u
+        return s, m, y, W - 2 * m, H - y - 0.6 * u
 
     def taper(self, w, h):                                       # how much of its width a funnel loses on the way down: less where words stand in a narrow one
         return 0.56 if w > h else 0.4
@@ -954,10 +990,10 @@ class _Form(Structured):
         "lanes" one lane each, several at work at once: "stages": [name, ...] and "cells": [[what lane 1 does in stage 1, ...], ...] fill the
         grid; without them each item acts in its turn · "sides" two sides face each other: "sides": [name, name], and an item is
         [what the one side says, what the other says]."""
+        self.large = True
         s, x, y, w, h = self.page(page["title"], self.section(page, 5), 0.35)
+        self.large = False
         dk, u, items, n, c = self.dk, self.u, page["items"], len(page["items"]), self.dk.PP_ALIGN.CENTER
-        if n < 2:
-            raise ValueError("{!r}: a relation is between things: give it two to five items".format(page["title"]))
         across, air = w > 1.25 * h, max(0.36 * u, 0.26)          # by the room, not the page: beside a column of titles a wide page has a tall one
 
         def rows(x, y, w, h, which, d=0, z=None, align=None):    # some of the items, one above the other
@@ -986,11 +1022,12 @@ class _Form(Structured):
             rows(left + side + 0.3 * u, y, ww, h, range(half), z=z)
             return rows(x, y, ww, h, range(n - 1, half - 1, -1), z=z, align=dk.PP_ALIGN.RIGHT)
         if kind == "layers":
-            side = min(h, 0.42 * w)
-            top, at = y + (h - side) / 2, x + side + 0.7 * u
-            for a, b in self.figure(s, kind, x, top, side, side, n, page):         # each layer shows as a crescent; its words stand level with it
-                self.hair(s, a + 0.36 * side / n, b, at - a - 0.36 * side / n - 0.15 * u, self.deep)
-            return rows(at, top, x + w - at, side, range(n))
+            side, thin = min(h, 0.42 * w), 0.009 * u
+            at = x + side + 0.7 * u
+            for i, (a, b) in enumerate(self.figure(s, kind, x, y + (h - side) / 2, side, side, n, page)):       # a line leads from each crescent to its words
+                a, to = a + 0.36 * side / n, y + (i + 0.5) * h / n
+                self.shape(s, [(a, b - thin), (at - 0.15 * u, to - thin), (at - 0.15 * u, to + thin), (a, b + thin)], self.deep, "it leads from the layer to its words")
+            return rows(at, y, x + w - at, h, range(n))
         if kind == "funnel":
             g = min(0.09 * h, 0.12 * u)
             bh, said = (h - g * (n - 1)) / n, any(b for _a, b in items)
@@ -1058,8 +1095,9 @@ class _Form(Structured):
         zs = self.fit(cw - 0.2 * u, 0.9 * u, stages, 18) if stages else 0
         top = max(self.tall_as(cw - 0.2 * u, a, zs, True) for a in stages) + 0.12 * u if stages else 0
         bh = (h - top - g * (n - 1)) / n
-        z = self.size((name or w) - 0.4 * u, bh - air if name else 0.5 * u, [(a, "") for a, _b in items], 24)[0]
-        over = 0 if name or not cells else max(self.tall_as(w - 0.4 * u, a, z, True) for a, _b in items) + 0.16 * u
+        label = items if cells else [(a, "") for a, _b in items]
+        z = self.size((name or w) - 0.4 * u, bh - air if name else 0.4 * bh, label, 24)
+        over = 0 if name or not cells else max(self.pair_h(w - 0.4 * u, i, z) for i in label) + 0.16 * u
         bar = min(cw, (1.3 if across else 0.9) * u)              # a turn; its words stand in the longer free part of its lane
         free = [max(((w - name - (i + 1) * bar, (i + 1) * bar), (i * bar, 0))) for i in range(n)]
         if cells:
@@ -1069,11 +1107,11 @@ class _Form(Structured):
             both = min(self.size(wide - 0.5 * u, bh - air, [i], 24) for (wide, _at), i in zip(free, items))
         for j, a in enumerate(stages):
             self.mid(s, x + name + j * cw + 0.1 * u, y, cw - 0.2 * u, top - 0.12 * u, a, zs, self.strong, align=c)
-        for i, (head, _line) in enumerate(items):
+        for i in range(n):
             lane, k = y + top + i * (bh + g), self.kinds[i % len(self.kinds)]
             self.fill(s, x, lane, w, bh, k["fill"], "a lane runs through every stage")
             if name or cells:
-                self.mid(s, x + 0.25 * u, lane, (name or w) - 0.4 * u, over or bh, head, z, self.on)
+                self.pair(s, x + 0.25 * u, lane, (name or w) - 0.4 * u, over or bh, label[i], z, self.on)
             for j, a in enumerate(cells[i] if cells else []):
                 left = x + name + j * cw
                 if j or name:
@@ -1083,7 +1121,7 @@ class _Form(Structured):
             if not cells:
                 left, d = x + name + i * bar, 0.72 * min(bar, bh)
                 self.fill(s, left, lane, bar, bh, self.deep, "the turn of this lane")
-                self.mark(s, left + (bar - d) / 2, lane + (bh - d) / 2, d, page, i, self.deep, "it belongs to this turn")
+                self.mark(s, left + (bar - d) / 2, lane + (bh - d) / 2, d, page, i, None, "it belongs to this turn")
                 (wide, at), side = free[i], None if free[i][1] else self.dk.PP_ALIGN.RIGHT
                 if name:
                     self.mid(s, x + name + at + 0.25 * u, lane, wide - 0.5 * u, bh, items[i][1], low, self.on, False, side)

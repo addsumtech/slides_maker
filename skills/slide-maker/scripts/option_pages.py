@@ -464,6 +464,12 @@ def staying(one, two, size):
     return sum(min(a[k], b[k]) for k in a if k in b) / (size[0] * size[1])
 
 
+def standing_on(slide):
+    """The ready relations drawn on a page, large or small."""
+    form = structured_pages.FORMS["cards"][0]
+    return {kind for kind in form.RELATIONS for x in slide.shapes if form.PART.format(kind) in x.name}
+
+
 def form_faults(pptx, d, words, size, folder):
     """What says a form the agent wrote cannot carry a deck yet. The thirteen ready ones were tried with other counts and other words
     before anyone could pick them; so is this one, and it is held to what they all hold."""
@@ -500,10 +506,11 @@ def form_faults(pptx, d, words, size, folder):
     if same < cp.SAME_COMPOSITION:
         out.append('its pages are laid out like the ready form "{0}". Name that one ("form": "{0}"), or let the shape that says how these '
                    "parts relate decide where things stand".format(form))
-    elif max(inside)[0] < cp.SAME_COMPOSITION and staying(slides[1], slides[2], size) < .004 and not any("this page has room" in n for n in out):
+    elif (max(inside)[0] < cp.SAME_COMPOSITION and staying(slides[1], slides[2], size) < .004 and not any("this page has room" in n for n in out)
+          and not standing_on(slides[1]) & standing_on(slides[2])):
         out.append("only the cover says how the parts relate: points is laid out like `{}`, steps like `{}`, and nothing but the title stays "
-                   "from page to page. Let page() draw the shape small, beside the title (0.7 * u across, or more), with the part this page is about "
-                   "lit, and steps() set the steps on it, large".format(inside[0][1], inside[1][1]))
+                   "from page to page. Let page() draw the shape small, beside the title, with the part this page is about lit "
+                   '(self.crest(title, "ring", at, gap) does it, where the page has its "nav"), and steps() set the steps on it, large'.format(inside[0][1], inside[1][1]))
     for what, other in other_words(words):
         prs = dk.blank_deck(*size)
         try:
@@ -734,7 +741,10 @@ SIX SHAPES ARE READY, for any count, page size and language; use them, or draw o
   self.relation(page, "ring")                        a whole page of this form with the items on the shape, sized and filled: the body of
                                                      steps() is `return self.relation(page, "ring")`. Also "funnel", "layers", "road", "lanes", "sides"
   spots = self.figure(s, "ring", x, y, w, h, n, page)    the shape alone, n parts, each with the item's icon or number: for the cover, large
-  self.figure(s, "ring", x, y, w, h, len(self.sections), lit=self.lit(at))       the same shape small in page(), the part this page is about lit
+  self.crest(title, "ring", at, gap)                 the whole of page(): `return self.crest(title, "ring", at, gap)` sets the title, and the same
+                                                     shape small at the end of its line with the part this page is about lit. It has one part
+                                                     for each section, so the parts of the shape are the sections: give each page its "nav"
+                                                     in words.json, and set k.sections in the deck. Another place for it: self.figure(..., lit=self.lit(at))
 What is left to you is what makes this deck its own: the cover, where the title and the shape stand on every page, the points.
 
 THE KIT. Lengths are inches: write them as shares of W and H or as n * u (u is 1 inch on a page 7.5 inches high), so any page size works.
@@ -773,7 +783,7 @@ class Form(sp.FORMS["{like}"][0]):              # what you do not write below st
     def page(self, title, at=0, gap=0.3):
         """The frame every page stands in: the shape that stays, then the title. Returns (slide, x, y, w, h): the room left.
         `at` is the page's section by name: self.lit(at) is its place in self.sections. Every page calls this first."""
-        raise NotImplementedError("page: the shape that stays, and the title")
+        raise NotImplementedError("page: the shape that stays, and the title")      # or: return self.crest(title, "ring", at, gap)
 
     def cover(self, words):                     # words["title"], words["subtitle"], words["points"]["items"]
         raise NotImplementedError("cover: the shape at full size")
@@ -784,7 +794,8 @@ class Form(sp.FORMS["{like}"][0]):              # what you do not write below st
 
     def steps(self, page):                      # 3 to 5 of page["items"], in order
         s, x, y, w, h = self.page(page["title"], self.section(page, 5))
-        raise NotImplementedError("steps: things in order, ON this form's shape")      # or: return self.relation(page, "ring") and no more
+        raise NotImplementedError("steps: things in order, ON this form's shape")      # or: return self.relation(page, "ring") and no more.
+                                                # In the deck k.steps then says that they relate that way; a list of things to do is k.points
 
     # chart(page, source), compare(page) and the pages you add later stand in the frame page() draws; write chart() only if it needs more
 '''

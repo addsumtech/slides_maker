@@ -299,15 +299,29 @@ def main():
     dead = OWN.replace("        return s, m, t + 1.2 * u,", """        self.ring(s, W - m - 0.4 * u, H - 0.45 * u, 0.4 * u, 0.15 * u,
                   [self.deep if i == 9 else self.lead["field"] for i in range(3)])
         return s, m, t + 1.2 * u,""").replace("H - t - 1.75 * u", "H - t - 2.2 * u")
+    stood = """import structured_pages as sp
+class Form(sp.FORMS["cards"][0]):
+    fits = "a routine"
+    def page(self, title, at=0, gap=0.3):
+        return self.crest(title, "ring", at, gap)
+    def cover(self, words):
+        s, m, W, H, u = self.new(words["title"])
+        b = self.put(s, m, 0.3 * H, 0.45 * W, words["title"], 36, bold=True, face=self.head)
+        self.put(s, m, b, 0.45 * W, words["subtitle"], 20)
+        self.figure(s, "ring", 0.57 * W, 0.14 * H, 0.36 * W, 0.72 * H, len(words["steps"]["items"]), words["steps"])
+    def steps(self, page):
+        return self.relation(page, "ring")
+"""
     assert len({OWN, corner, fixed, lost, across, hollow, borrowed, pale, dead, idle, foot}) == 11
     with ThreadPoolExecutor(4) as pool:                           # each is a build of its own, so they run side by side
-        fine, chinese, upright, renamed, corner, fixed, lost, across, hollow, borrowed, inner, pale, marked, dead, lit, idle, foot, told = pool.map(tried, [
+        fine, chinese, upright, renamed, corner, fixed, lost, across, hollow, borrowed, inner, pale, marked, dead, lit, idle, foot, told, stood = pool.map(tried, [
             (OWN, EN, wide), (OWN, ZH, (10, 5.625)), (OWN, LONG, (7.5, 13.333)), (renamed, EN, wide), (corner, two, wide), (fixed, EN, wide),
             (lost, EN, wide), (across, EN, wide), (hollow, EN, wide), (borrowed, EN, wide),
             (inner, EN, wide), (pale, EN, wide),
             (pale.replace('[self.lead["field"]] * 4)', '[self.deep] * 4)'), EN, wide), (dead, EN, wide),
             (dead.replace("== 9", '== self.lit(at)'), EN, wide), (idle, EN, wide), (foot, EN, wide),
-            (foot.replace("s, m, W, H, u = self.new(title)", "s, m, W, H, u = self.new(title); self.to_the_foot(s)"), EN, wide)])
+            (foot.replace("s, m, W, H, u = self.new(title)", "s, m, W, H, u = self.new(title); self.to_the_foot(s)"), EN, wide), (stood, ZH, wide)])
+    check(not stood, "a form in a dozen lines on a ready relation passes: {}".format(stood))
     check(not fine + chinese + upright, "a form that holds what the ready ones hold passes, in any language and size: {}".format(fine + chinese + upright))
     check(len(renamed) == 1 and '"report"' in renamed[0], "a ready form under another name is called by its own: {}".format(renamed))
     check(any("empty band" in n and "Most days" in n for n in corner), "a page left half empty is named: {}".format(corner))
@@ -361,12 +375,12 @@ def main():
                 s = list(r.prs.slides)[-1]
                 runs = [(q.text, q.font.size.pt / r.u) for x in s.shapes if x.has_text_frame for p in x.text_frame.paragraphs for q in p.runs]
                 said, where = re.sub(r"\s", "", "".join(a for a, _z in runs)), "{} on {} {}: {} of {}".format(kind, form, size, n, "a grid" if more else "items")
-                check(all(re.sub(r"\s", "", a) in said for i in page["items"] for a in i[:1 if more else 2]), where + " loses words")
+                check(all(re.sub(r"\s", "", a) in said for i in page["items"] for a in i), where + " loses words")
                 check(not r.tight + r.thin + sp.empty(s, size), "{}: {}".format(where, r.tight + r.thin + sp.empty(s, size)))
                 check(min(z for a, z in runs if len(a) > 2) >= 11, "{}: type too small to read".format(where))
     check(refused(lambda: r.relation(five, "wheel"), "wheel", "ring"), "an unknown relation is refused with the ones there are")
     check(refused(lambda: r.relation(five, "sides"), "name the two sides"), "two sides need their names")
-    check(refused(lambda: r.relation(dict(five, items=five["items"][:1]), "ring"), "two to five"), "one item is no relation")
+    check(refused(lambda: r.relation(dict(five, items=five["items"][:1]), "ring"), "takes 2 to 5"), "one item is no relation")
     check(refused(lambda: r.relation(dict(five, stages=["Spring"]), "lanes"), "go together"), "stages without cells are refused")
 
     with tempfile.TemporaryDirectory() as where:                  # a form of its own stands on a relation in one line
@@ -378,7 +392,21 @@ class Form(sp.FORMS["cards"][0]):
 """, encoding="utf-8")
         y = sp.use(dict(plain("cards", **WIDE)[0], form="year.py"), dk.blank_deck(13.333, 7.5), EN, folder=where)
         y.steps(five)
+        Path(where, "aside.py").write_text("""import structured_pages as sp
+class Form(sp.FORMS["cards"][0]):
+    fits = "a column at the right"
+    def page(self, title, at=0, gap=0.3):
+        s, x, y, w, h = super().page(title, at, gap)
+        return s, x, y, 0.7 * w, h
+""", encoding="utf-8")
+        a = sp.use(dict(plain("cards", **WIDE)[0], form="aside.py"), dk.blank_deck(13.333, 7.5), EN, folder=where)
+        a.steps(dict(five, items=five["items"][:4]))
+        tops = {q.top for q in a.prs.slides[0].shapes if q.has_text_frame and q.text_frame.text in [i[0] for i in five["items"]]}
+        check(len(tops) == 4, "beside a column of its own the steps stand one under the other, not in slivers: {}".format(tops))
     check(len(y.prs.slides) == 1 and not y.tight, "steps() that returns a relation draws one page: {} slides, {}".format(len(y.prs.slides), y.tight))
+    y.sections = ["One", "Two", "Three"]
+    small = [len([q for q in y.crest("A title", "ring", at)[0].shapes if "part of the ring" in q.name]) for at in (0, "Two")]
+    check(small == [0, 3], "the small shape stands by the title of a page that has a section: {}".format(small))
     s = y.new("lit")[0]
     y.figure(s, "ring", 1, 1, 2, 2, 4, lit=2)
     fills = [str(x.fill.fore_color.rgb) for x in s.shapes if not x.has_text_frame or not x.text_frame.text]

@@ -26,6 +26,9 @@ section is a distilled summary — the full notes live on the
   is tried with other counts and longer words, and held against the ready ones, before anyone sees it. Blocks left half empty, a pale outline
   that says nothing on the cover, a shape beside the words with nothing on it, a small mark that never changes, and a shape that only the cover
   has are named with what to do about them.
+  Six relations are ready to stand on: a ring, a funnel, layers, a road, lanes and two sides, drawn and sized for any count, page shape and
+  language. They carry a form of its own, or one page of a ready form, and leave the cover and the composition to the agent. The checks also
+  run on every page the agent composes in the finished deck, not only on the pages shown to choose from.
   Each page finds its own size: it is tried first and judged by the check the finished deck goes through, so wide 16:9, 4:3, square and
   portrait pages, a wide typeface or long German words all keep every word whole and in its place, and a page that holds too much is
   named with what to do about it.
