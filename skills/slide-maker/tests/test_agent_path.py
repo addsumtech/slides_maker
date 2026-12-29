@@ -94,7 +94,14 @@ def _():
     (TMP / "early" / "render").mkdir()
     for i in range(1, 7):                                              # what the render leaves: six pages on one white ground
         Image.new("RGB", (640, 360), "white").save(TMP / "early" / "render" / "slide{:02d}.png".format(i))
+    render_deck._SECTIONS_RUN[:], before = ["kept"], {"kept": "as it was"}
+    render_deck._NOT_CHECKED.clear()
+    render_deck._NOT_CHECKED.update(before)
     got = " | ".join(m for _s, m in render_deck.early_page_faults(path))
+    check(render_deck._SECTIONS_RUN == ["kept"] and render_deck._NOT_CHECKED == before, "the early look leaves the hand-off's own ledger as it was",
+          (render_deck._SECTIONS_RUN, render_deck._NOT_CHECKED))
+    render_deck._SECTIONS_RUN.clear()
+    render_deck._NOT_CHECKED.clear()
     check("hero page (slide 4)" in got and "planned flip on slide 3" in got and "planned flip on slide 5" in got,
           "a small hero and both unpainted grounds are named together, in one go", got)
 

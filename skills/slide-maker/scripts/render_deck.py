@@ -4092,7 +4092,7 @@ def early_page_faults(pptx, mode="presented"):
     design = gates.get("design_plan") if isinstance(gates.get("design_plan"), dict) else {}
     delivery = str(gates.get("delivery") or "").strip() or mode
     outer, _COLLECTED = _COLLECTED, []
-    was = list(_SECTIONS_RUN), list(_NOT_CHECKED)
+    sections, unchecked = list(_SECTIONS_RUN), dict(_NOT_CHECKED)
     import io
     try:
         with contextlib.redirect_stdout(io.StringIO()):
@@ -4104,7 +4104,9 @@ def early_page_faults(pptx, mode="presented"):
         return [(s, m) for s, m, _c in _COLLECTED]
     finally:
         _COLLECTED = outer
-        _SECTIONS_RUN[:], _NOT_CHECKED[:] = was
+        _SECTIONS_RUN[:] = sections
+        _NOT_CHECKED.clear()
+        _NOT_CHECKED.update(unchecked)
 
 
 def _page_gates(pptx, delivery, gates):
