@@ -132,9 +132,9 @@ Two time sinks compress well: ingesting material/assets, and the critic loop.
 **Two modes.** *Standard* (default): interview → 🔴 checkpoints → build → critic loop, run
 to a high bar yourself (self-directed; every 🔴 stop is honored). *Collaborative* (opt-in — when the user wants to see options or approve as
 you go, or for a brand-defining deck): build behind cheap **gates** — pick a *direction*
-(2–3 styles shown as archetype slides in **one HTML preview link**) → approve the *outline*
+(three options as real rendered slides behind **one HTML link**) → approve the *outline*
 → build the rest. The critic captures *quality*; the gates capture *preference*. Offer it in
-one line; never force it. See `references/collaborative-mode.md` (+ `scripts/archetypes_html.py`).
+one line; never force it. See `references/collaborative-mode.md` (+ `scripts/option_pages.py`).
 
 **🔴 CHECKPOINT convention.** A line beginning **🔴 CHECKPOINT** is a *hard stop* — do not
 proceed until the user confirms. Honor every one; they guard the moments where guessing
@@ -339,7 +339,7 @@ front of the user. Asking it blind at Step 0 forced a cost decision about a deck
 
 Only a website to go on? OFFER to read it and run it only on a yes, never on your own (auto mode included): it downloads a third-party npm package and opens a live site. With Node 22+ and a Chrome-family browser, `npx easybrandkit@0.5.0 <url> --no-stores --out <deck-dir>/brand-src` opens the site in a headless Chrome on the user's machine and saves its logo files, with the colours by where the site uses them and the fonts listed in `brand-src/BRAND.md`. Open each saved logo and show the user the one you mean to use before it goes in: it can save a social-media icon as a logo, and if none is the brand's own, ask for the file. Pass a logo file from there (the `.svg` when there is one) to `extract`, the button and heading colours as `--hex` and the fonts as `--font`. The version is pinned on purpose: never swap in `@latest` — a new release reaches users only through a reviewed change here. A no, no Node, no browser or a failed run: ask for the logo file, hex codes and font names instead.
 
-🔴 **On a host with NO choice UI — the norm, not the exception — one command carries the axes for you.** `python3 scripts/deck_gates.py interview <deck-dir> --lang en|zh|ja|ko|es|pt|fr|ru|ar` prints the four questions in the USER's language (this file's fallback block is English because this file is; the command carries Chinese too, so "ask in their language" stops being an instruction whose only example contradicts it), and `… interview <deck-dir> --set language=… --set density=… --set length=… --set goal=…` records them. With no `--set` it lists what is still unanswered and exits 1, so it is also the pre-flight. A plain-chat runtime has nothing carrying these axes — a widget carries them for a host that has one — which is why this is a command and not a paragraph.
+🔴 **On a host with NO choice UI — the norm, not the exception — one command carries four of the five lines for you (Q1, the look, you ask yourself).** `python3 scripts/deck_gates.py interview <deck-dir> --lang <code>` prints the four questions in the USER's language (this file's fallback block is English because this file is; the command carries Chinese too, so "ask in their language" stops being an instruction whose only example contradicts it), and `… interview <deck-dir> --set language=… --set density=… --set length=… --set goal=…` records them. With no `--set` it lists what is still unanswered and exits 1, so it is also the pre-flight. A plain-chat runtime has nothing carrying these axes — a widget carries them for a host that has one — which is why this is a command and not a paragraph.
 
 🔴 **A choice UI takes FOUR questions per call and this interview has FIVE lines — so "one batched
 call" silently truncates the last one, which is the line LANGUAGE lives on.** Measured in this
@@ -925,7 +925,8 @@ don't silently dump into `/tmp`. You'll remind them to open it in step 6.
 > ONE image manifest — signature slide first — and author the build script while it runs. Details:
 > `references/asset-production.md` → "Dispatch the image manifest".
 
-**Canvas format.** The default deck is 16:9 via `deckkit.blank_deck()`, and everything below assumes it.
+**Canvas format.** The default deck is 16:9 via `deckkit.blank_deck()`, and everything below assumes it (a picked
+option: at the size `option_pages.py` drew it, `blank_deck(13.333, 7.5)`).
 🔴 **Any other surface the interview confirmed (4:3 · 3:4 · 1:1 · 9:16 · A4 · A0/A1 poster) → read
 `references/deck-setup.md` → "Canvas format" before building.**
 
@@ -1740,15 +1741,14 @@ those here; read its report instead).
     the geometry bugs — a baseline short of the last bar, a value label off the bar's centreline —
     that the components were written to fix. SKILL.md had said "when a COMPONENT exists, BUILD that
     component" as prose for a long time; it was violated dozens of times and detected zero times.)*
-    🔴 **And the hand-off gate now asks for the answer rather than printing the question.** When
-    `--gate-check` measures a low reach against a build that is otherwise raw `box`/`text`, it
-    **blocks until `design_plan.form_reach.waived` records a written reason**. It never blocks on
-    the NUMBER — bespoke composition is legitimate and is often the signature move itself, and a
-    catalogue cannot produce a Mondrian page. It blocks on the absence of a DECISION, because that
-    is the failure that actually happens: nobody looked, and `sigs.py --list` is one call.
-    *(Measured: a delivered deck shipped at 1 of 23 named components, and three of its review
-    findings — a label grazing its bar, a value floating off a track's centreline, a reference line
-    drawn three different ways — are defects the unused components prevent by construction.)*
+    🔴 **And the hand-off gate asks about the one hand-roll that costs the reader something: a CHART
+    drawn from rectangles.** When bars' lengths follow the numbers beside them, `--gate-check`
+    **blocks until they are a `native_chart` (`value_labels=True` puts the numbers on the bars) or
+    `design_plan.form_reach.waived` says what the drawing shows that a chart cannot**: nobody can open
+    a drawn chart and correct a figure. It never blocks on the NUMBER of components — bespoke
+    composition is legitimate and is often the signature move itself.
+    *(Measured: three audited runs waived the old count 3 of 3 times and shipped 0 native charts
+    beside five drawn ones.)*
     Then write the deck's form-family tally as one literal line (`cards/panels: N · diagram: N · chart/proportional: N · big-type/editorial: N · timeline/roadmap: N · hero-image: N …`) and check six things against it: (a) **no family >~40–50% of content slides** (the same band the Step-2 form-ledger diversity gate, the critic and `form-selection.md` use — a family landing inside the band needs the one-clause content reason the plan-time gate asks for, not a silent ✗) — a first draft's greedy default is the card/panel, and per-slide checks can't see deck-level sameness, so this tally is the one place the crutch becomes visible; (b) every slide whose content is a RATIO / FLIP / DIVISION / PROCESS uses the form that *shows* it (a proportional bar, a topology diagram, a split, a roadmap), not a box that states it; (c) each interior slide **fills its frame** — a slide whose content ends in the top half either gets enriched, merged with its neighbour, or names its deliberate quiet register in one clause; (d) **one canvas system** — no background value/colour flip landing on exactly one interior slide (a flip must recur as a divider family or bookend; on the generated-template branch the plate stays on every content page and rhythm comes from imagery strength — `ONE-OFF CANVAS FLIP` lint is the render-time backstop); (e) **icons where content is categorical (the DEFAULT — icons aid the 1-second read and reinforce the system)** — list the slides whose content names tools/entities/roles/pillars/categories/steps; each such slide carries the planned icon family (one family, palette-recolored), and skipping the family deck-wide requires a CLASSIFIED high-bar reason (`icon_none_category`: motif-dominant / editorial-register / tiny-deck / template-locked) + `icon_none_checked: [slides]`, never a bare "not category-rich" — "opt-in" never waives this silently (self-verify (g)). Icons must ENCODE not decorate: no topic-stamp beside a lone number/statement; (f) **architecture rotation** — emit a second one-line tally of each content slide's TAKEAWAY SLOT (bottom-strip / side-rail / inline / headline / none) and CONTAINMENT (panelled / direct-on-canvas): no single takeaway slot on more than ~half the content slides (a bottom strip on every page is a template tell — `BOTTOM-STRIP MONOCULTURE` lint backstops it), and on a calm canvas at least ~1/3 of content slides put their protagonist directly on the canvas, un-panelled. Emitting the tallies + the (b)/(c)/(d)/(e)/(f) slide numbers, not just a ✓, is what forces the deck-level look a slide-by-slide build never takes.
 
 **Codex only:** after PRE-FLIGHT 12, follow `references/codex-runtime.md`. Its separate gate does
@@ -1834,7 +1834,7 @@ A slide whose visible title is not first in reading order (a kicker above it) or
 "<title>")` declares it — a TITLE placeholder above the canvas, nothing drawn; the visual-language pages call it themselves.
 
 **🔴 RECORD the delivery mode once, in the build script, instead of retyping a flag:**
-`dk.declare_delivery(OUT, "selfread")` beside `prs.save(OUT)` — one of `presented` · `textheavy` ·
+`dk.declare_delivery(OUT, "selfread")` beside `prs.save(OUT)` — one of `presented` · `textheavy` · `selfread` · `surface`.
 🔴 **And `notes="none"` when the user declined the spoken script** —
 `dk.declare_delivery(OUT, "presented", builds="static", notes="none")`, so `NO NOTES` does not fire on their
 decision (why: `references/troubleshooting-faq.md`).
@@ -2001,8 +2001,8 @@ critic round — full rationale in `references/design-principles.md`):
   container to cover a gap.
 - **Font hierarchy (content < title)** — body/content/callout/label text is **visibly smaller** than
   the slide title (clear step between levels, ~1.4–1.8×); no body, formula, or chip label set as large
-  as (or larger than) the title. The only thing that may exceed body size is a deliberate **hero**
-  element (the one big numeral or the slide-defining equation) — and even it stays below the title.
+  as (or larger than) the title. Two things may exceed body size: the page's one big number or
+  phrase (on the planned `hero:` page it passes the title too), and a slide-defining equation, below the title.
 - **Hero numerals read clean** — an **integral number stays on ONE line** (no "2026" broken into
   "202"/"6" — use `wrap=False` or a wide-enough box); digits are **uniform-height & baseline-aligned**
   (a lining-figure face — Helvetica Neue / Arial / Cambria — NOT an old-style-figure face like Georgia,
@@ -2457,8 +2457,8 @@ A checkable red-flag list; if a draft does any of these, stop and fix it before 
   register for the BOOKENDS and the statement/pivot page, not the default for a content slide; the
   cover/divider band is already ~25–35% ink for exactly that reason.)*
 - **Never set content text as large as (or larger than) the slide title** — body/callout/formula/label
-  must be visibly smaller than the title; only a deliberate hero numeral/equation may exceed body size,
-  and it still stays below the title.
+  must be visibly smaller than the title; only the page's one big number or phrase may pass it (the
+  `hero:` page's must), and a hero equation may pass body size but not the title.
 - **Never oversize a formula or leave a variable in plain text** — size every equation to ≈ body text
   (consistent across slides, not blown up to fill the slide width), and set even a lone inline variable
   in math format (italic + real sub/superscript), keeping the LaTeX in the build script so it stays

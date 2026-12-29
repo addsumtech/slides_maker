@@ -103,7 +103,7 @@ standing in for a place — then `world: none — <category>: <why>`), the `hero
 be painted apart from the ground, and a MACHINE LOOK the render lint names is fixed on the slides or kept
 with a written reason in `design.machine_look.kept`. The same gate holds the shared text budget (a third of
 the slides over it blocks; only a user who chose text-heavy waives it, `{"kind": "density"}` in `waivers`)
-and form reach (a build of raw box/text records why in `design.form_reach.waived`).
+and drawn charts (bars put together from rectangles become `native_chart`, or `design.form_reach.waived` says why not).
 
 0. 🔴 **ASK and RECORD the four unartifacted answers with one command each — you have no choice UI, so nothing else is carrying these axes for you.**
 

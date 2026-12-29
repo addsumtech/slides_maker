@@ -170,7 +170,8 @@ four template choices:
      "offer" gets skipped under momentum (a whole deck shipped without the user ever seeing
      a choice of looks), so the gate is the default and skipping is the exception. Named
      carves (skip ONLY when one applies, and say so in one clause at the design checkpoint):
-     the user explicitly says "just design one and go", in any language; a Q4 Mode-A mimic example
+     the user explicitly says "just design one and go", in any language (one look, no options; "decide everything
+     yourself" is the AUTO WAIVER below, which still makes the three); a Q4 Mode-A mimic example
      decides the look; the deck reuses a registered template; or a tiny-ask (1–2 slide)
      edit. Under a full per-deck AUTO WAIVER, still GENERATE the three options, auto-pick
      the best fit, and post the rendered images + pick as the FYI (mirror of the Q1(d)
@@ -623,8 +624,8 @@ four template choices:
      offer **3** options as described in Q1's design-one branch above (one drawn for the topic + the ready-made look that
      fits, or a second drawn one + one structured deck); (b) any other case where the user is **unsure on style** or it's a
      **brand-defining / high-stakes** deck → offer **2–3 directions** as a lighter opt-in. Either way it's the same machinery
-     (collaborative mode Gate A, `references/collaborative-mode.md` + `scripts/archetypes_html.py`):
-     **one HTML link** showing the archetype slides per direction, which the user opens and picks
+     (collaborative mode Gate A, `references/collaborative-mode.md` + `scripts/option_pages.py`):
+     **one HTML link** showing real slides of each direction, which the user opens and picks
      from before the full build. **Scope differs by case, and the difference matters:** on case (a)
      — the no-template branch — the gate **RUNS BY DEFAULT** and is skippable only via one of Q1(c)'s
      NAMED carves, recorded on the checkpoint's `direction gate:` line (a design checkpoint on that

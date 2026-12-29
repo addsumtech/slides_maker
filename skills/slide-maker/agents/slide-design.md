@@ -1212,7 +1212,7 @@ approval before the build begins.
 - **Don't touch the content.** Don't edit, add, or "improve" any message, number, date, name, claim,
   citation, figure choice, takeaway, or the narrative arc — those were approved in Step 1. If a content
   problem surfaces, raise it as an open question for the content-planner; do not silently fix it.
-- **Don't build / render / generate.** No python-pptx script, no rendering, no image or GIF generation,
+- **Don't build / render / generate beyond §8's one probe page.** No other slide, no image or GIF generation,
   no icon fetching. You plan the design; the main loop and asset-prep executor execute it.
 - **No motion or image quota — either direction.** No "animate everything," no "keep it all static," no
   "a plate on every slide," no "one icon per card." Decide by taste, register, and purpose — smart about

@@ -579,9 +579,9 @@ Do not just skim for the first few obvious issues. Run these passes:
      chip-label text set as large as (or larger than) the slide title flattens the hierarchy and reads
      as amateur — there must be a clear size step (title > sub-heading > body > caption, ~1.4–1.8×).
      Flag any slide where the content text looks the same size as or bigger than its title. The *only*
-     thing that may exceed body size is a deliberate **hero** element (the one big numeral or a
-     slide-defining equation) — and even it stays below the title. Easy to verify in the render: if a
-     body/formula/label glyph is as tall as the title's letters, it's a finding.
+     things that may exceed body size are the page's one big number or phrase, which may pass the title (the
+     planned `hero:` page's must: 2.5x the usual top size), and a slide-defining equation, below the title. If any
+     other body/formula/label glyph is as tall as the title's letters in the render, it's a finding.
    - **Title accent crowded:** a subtitle/definition line jammed against the title's accent
      rule with no breathing gap.
    - **Kicker echoes the title:** the small eyebrow/kicker above the title repeats a word the

@@ -38,7 +38,7 @@ agents.
 - **The genre's playbook FIRST** — `python3 scripts/purposes.py --brief "<recorded purpose>"`. Its ARC is
   the order your plan follows (adapt the count to the time budget, keep the order), its CONTENT RULES
   bind every slide, and its REQUIRED SECTIONS are checked on the built deck. A teaching plan carries the
-  checks for understanding the brief asks for; an investor plan carries "why now". No genre bound → ask.
+  checks for understanding the brief asks for; an investor plan carries "why now". No genre bound → ask (under auto: pick the nearest and record it).
 - The **content-relevant references**: `references/review-rubrics.md` (how the critic will judge
   you — the content lens), `references/multilingual.md` (non-Latin / bilingual, and "write like a
   human"). *(The design references — `design-principles.md`, `design-by-purpose.md`,

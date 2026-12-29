@@ -23,9 +23,9 @@ cost line is not bookkeeping: a dial the user sets but never sees the bill for b
 intuition, so the next deck's choice is as blind as the last one's. Report both even when the
 tier was derived rather than chosen. Then, as before: **`render_deck.py <deck>.pptx --gate-check` run and reported** (every hand-off gate, no render, under a second — run it whether or not the user wants the PDF, because the gates used to ride on `--deliverables` and that is a decline-able offer), the
 **`.deck-gates.json` written at the deck root** (the record `--deliverables` checks: critic verdict,
-the design plan's **boldness · signature_move · carried_by · form_ledger · icon_family · palette ·
-type_scale · signature_proof · style_pick** — all nine (on `boldness: conservative` with a recorded
-`deliberately restrained:` move, `signature_proof` drops and the other eight still bind; `style_pick`
+the design plan's fields — `deck_gates.py check <deck-dir>` lists every one still missing, so run it rather than
+recalling them (on `boldness: conservative` with a recorded
+`deliberately restrained:` move, `signature_proof` drops and the others still bind; `style_pick`
 is the TOPIC-adapted look choice — `<preset|bespoke> for <domain> · beat <rival> · anti-pick avoided:
 <cliché>`, or `n/a — <locked look>`, `references/design-by-topic.md`);
 `icon_family` was added because a deck shipped with ZERO icons through every automated gate,
@@ -38,8 +38,9 @@ per-claim `claims` list, never a summary tally — or, for any gate deliberately
 which also requires a non-empty `open: [...]` plus `surfaced_to_user: true|false`, and is the one
 to use whenever the loop RAN and did not converge, since the other four all claim it was skipped);
 an unclassified CRITIC waiver is
-rejected, because it is indistinguishable from never having run the loop. The `design_plan`,
-`provenance` and `density` waivers take a written reason only. The
+rejected, because it is indistinguishable from never having run the loop. The `design_plan`
+and `provenance` waivers take a written reason only; a `density` waiver counts only when the USER asked for a
+text-heavy deck (a delegated pick does not). The
 `critic` block on the CONSENT path is written by `validate_review.py … --record <deck-dir>` from the
 review itself, never typed here; a waiver is always hand-written, which is why it must be
 classified), the

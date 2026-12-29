@@ -466,6 +466,9 @@ is ~0.1s and it prints nothing; opt out with `SLIDE_MAKER_NO_ENV_CHECK=1`.
   app needing a package manager / GUI download), so the script prints the one install command per OS
   and does not run it. **Surface that command to the user now** — LibreOffice is what Step 5's render
   needs, so a deck built without noticing will die at the render, after all the authoring is spent.
+  **If the user cannot install it**, build anyway: `lint_layout(strict=True)` and `lint_deck.py` still read the file.
+  Then hand over the .pptx as UNSEEN: say that nobody has looked at a page, that the picture checks, the critic and
+  `--gate-check` did not run, and ask them to open it and send back a screenshot of anything wrong. Never call it done.
 - **`1`** — a required pip dep could not be installed (a hard externally-managed block). The script
   prints the manual command; surface it, and do not add `--break-system-packages` on the user's behalf
   — overriding the OS package manager is their call.

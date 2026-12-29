@@ -208,7 +208,9 @@ Three ways to put a chart on a slide; choose by what the deck needs:
   line on a secondary axis), `native_bubble` (x·y·size). Themed (`palette`, `dark`, `font`,
   `highlight`). **Data from a spreadsheet?** `deckkit.series_from_csv(path, x_col, y_cols)` → `(categories,
   series)` feeds `native_chart`/`native_dual_axis` directly (stdlib csv — no pandas; auto-sniffs the
-  delimiter; strips thousands-commas / `%` / a currency symbol; non-numeric → 0). *(RTL scripts —
+  delimiter and the encoding, reads `3,5`, `1.234,5`, `(300)` and `12 €`; an empty cell is a gap, a word an error).
+  **`value_labels=True`** writes each value on its mark, and a deck with `dk.LANG = "de-DE"` (or any language that
+  writes `3,5`) gets its decimal comma — neither is a reason to draw a chart from boxes. *(RTL scripts —
   Arabic/Hebrew — remain a known layout limitation, see `multilingual.md`.)*
 - **`designed_charts` (matplotlib raster).** Use only when (a) you specifically want the matplotlib
   styling, or (b) for the **dumbbell** (before→after gap), which has no native chart type — otherwise

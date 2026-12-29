@@ -153,8 +153,8 @@ Score each dimension; cite specific slides.
    alignment), whitespace (not crammed, not awkwardly empty), no overflow/clipping.
    **Font hierarchy:** is the **content/body text visibly smaller than the slide title**
    (a clear step, ~1.4–1.8×)? Body, callout, formula, or chip-label text set as large as or
-   larger than the title is a real finding (only a deliberate *hero* numeral/equation may exceed
-   body size, and it still stays below the title). **Awkwardly-empty slide:** is a large region
+   larger than the title is a real finding (except the page's one big number or phrase, which may
+   pass the title; a hero equation may pass body size, not the title). **Awkwardly-empty slide:** is a large region
    left blank (content in one corner/the top third, a wide dead band)? The fix the critic should
    call for is **enrich the content** (add the detail/example/sub-point/figure the point deserves)
    or enlarge the hero — *not* shipping it sparse, and **not** inflating an oversized block around a

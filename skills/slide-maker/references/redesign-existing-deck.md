@@ -98,7 +98,7 @@ rebuild. Every rule below exists because its violation shipped compounding error
 1. **One consolidated script, run from the ORIGINAL, every time.** Never iterate mutations on an
    already-mutated copy — each round's mis-fix becomes the next round's ground truth, and by round
    four you're repairing your own repairs. Fold each round's learnings back into ONE script that
-   regenerates `-fixed` from the untouched source; the script is idempotent and the original is
+   regenerates `-fixed`, in a folder of its own, from the untouched source; the script is idempotent and the original is
    never written to.
 2. **Target shapes by the lint report's COORDINATES, never by container heuristics.** "The card
    behind this text" matchers silently grow the wrong shape (a scrim, a divider, an outer panel)

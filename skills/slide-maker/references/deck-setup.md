@@ -116,8 +116,8 @@ note the next run might read and a rule the next run cannot miss.
     you built last time). Range widely across decks — warm vs cool, **light vs dark**,
     serif vs sans, minimal vs bold, restrained vs vivid; `design-by-purpose.md` gives a
     starting mood per purpose, but pick a *distinct, concrete* look within it. Unsure or
-    brand-defining? Show 2–3 direction archetypes in **one HTML preview link** and let the user
-    pick (collaborative mode, `scripts/archetypes_html.py`). Sameness across decks is the failure to
+    brand-defining? Show three options as real slides in **one HTML link** and let the user
+    pick (collaborative mode, `scripts/option_pages.py`). Sameness across decks is the failure to
     avoid; the only constant is the craft (contrast, hierarchy, one idea per slide).
 
 ## Fonts — non-Latin (CJK), math, and portability

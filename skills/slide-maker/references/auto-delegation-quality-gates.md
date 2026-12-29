@@ -52,8 +52,9 @@ is asked at Step 5 with the deck visible; under auto it is posted as an FYI, not
 (`review: fast (post-build default — auto)`). Declining review entirely is a decision only the
 user can make, with the deck in front of them. Auto may ESCALATE above `fast` for a high-stakes
 purpose (defense / exec readout / pitch) and must record the reason:
-`review: thorough (escalated — defense deck, auto)`. The surviving-blocker rule still applies at
-`fast`: a blocker the single round cannot absorb goes back to the USER named, never shipped.
+`review: thorough (escalated — defense deck, auto)`. A blocker or major the first
+round leaves open gets ONE more round without asking (`review: fast+1`); one still open after it is recorded as
+`cap-reached-majors-open` and NAMED in the hand-off, never passed over in silence.
 
 ### Design targets (must meet)
 

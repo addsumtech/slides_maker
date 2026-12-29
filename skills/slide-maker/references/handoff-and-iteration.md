@@ -31,9 +31,9 @@ and both are avoidable:
 - Why this matters
 
 ## Two cheap disciplines worth keeping
-- **Versioned critic rounds:** keep each critic-round build as `deck_v<N>.pptx` (+ its renders)
-  instead of overwriting in place; when applying round-N fixes, diff the new renders against
-  round N-1 for the slides you did NOT touch — a "fix" that regresses a previously-approved slide
+- **Versioned critic rounds:** keep each critic round with `deck_versions.py snapshot <deck-dir> --note "round <N>"`
+  (it stores the .pptx, its script and its renders; a second .pptx beside the deck would make its `render/` refuse);
+  when applying round-N fixes, `deck_versions.py diff` it against round N-1 for the slides you did NOT touch — a "fix" that regresses a previously-approved slide
   is the loop's classic own-goal, and the diff catches it deterministically.
 - **Prewire note (decide-goal decks):** the hand-off note may include one line — "this deck asks
   for a decision: consider walking the key approver(s) through the storyline 1:1 before the

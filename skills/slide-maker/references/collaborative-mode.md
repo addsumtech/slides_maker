@@ -12,14 +12,11 @@ can't read **preference**. Fixing direction at a cheap gate costs ~100× less th
 after a finished deck. So collaborative mode front-loads the *subjective* calls behind
 cheap approvals, then hands the bulk to the same engine as standard mode.
 
-Direction previews are an **HTML comparison page** — *one self-contained link* holding all
-2–4 directions, which the user opens in a browser to review side-by-side and pick from. It's
-fast (no LibreOffice round-trip) and shareable. The one risk of HTML is a *fidelity gap* to the
-real pptx; close it two ways so "approve == ship" still holds: **(1)** drive the HTML and the
-chosen `style.py` from the **same design tokens** (palette hexes, portable font families, motif)
-so they can't drift, and **(2)** after the user picks, render **one real slide in the chosen
-style** with deckkit / `render_deck` and confirm before the full build. The gate decides *taste/
-direction*; the single real render confirms *fidelity*.
+Direction previews are **real slides on one HTML comparison page**: `scripts/option_pages.py` builds every
+option as a .pptx in the user's own words, renders it, and puts the pages side by side behind *one link* the
+user opens in a browser to pick from. What they approve is what the deck's own code drew. Only when a pick has to be
+rebuilt from its tokens (a quiet preset, an own description, HTML sketches on a machine without LibreOffice)
+render **one real slide in the chosen style** and confirm it before the full build.
 
 ## Table of contents
 - The four gates (each cheap to change; expensive work deferred)
@@ -186,7 +183,7 @@ direction*; the single real render confirms *fidelity*.
    becomes the rhythm map's PLURALITY skeleton (the most-used home base; the ≥4-distinct-skeletons
    rotation still holds — a direction's skeleton is its default, never a uniform). Then **render
    ONE real slide in it** (deckkit + `render_deck`) and
-   confirm it matches what they picked — this closes the HTML→pptx fidelity gap before the
+   confirm it matches what they picked — this closes the gap between the tokens and the pptx before the
    costly build; **(b)** optionally persist it to the active template registry (profile.md +
    the style module) so it's a reusable registered template next time — collaborative mode
    *grows the registry* — **best done at hand-off (Step 6), after the critic loop, so the
