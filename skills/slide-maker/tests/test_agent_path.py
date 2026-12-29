@@ -393,6 +393,27 @@ def _():
     check(got == [12.0, 18.0], "reaches the numbers on its bars", got)
 
 
+@case("a line, or a column for each")
+def _():
+    import structured_pages as sp
+    from pptx.enum.chart import XL_CHART_TYPE as X
+    scale = (["Jan", "Feb", "Mar"], ["Nov", "Dec", "Jan", "Feb"], ["Mar", "Jun", "Sep", "Dec"], ["Januar", "Februar", "März"], ["янв", "фев", "мар"],
+             ["Q1", "Q2", "Q3"], ["2015", "2018", "2024"], ["2021/22", "2022/23", "2023/24"], ["5月1日", "5月2日", "5月3日"], ["0 mg", "5 mg", "20 mg"],
+             ["0,5 m", "1 m", "2 m"], ["5 天", "10 天", "30 天"], ["08:00", "08:30", "09:00"])
+    names = (["城东", "城西", "河口", "新安"], ["Group 1", "Group 2", "Group 3"], ["iPhone 12", "iPhone 13", "iPhone 14"], ["18–24", "25–34", "35–44"],
+             ["1号楼", "2号楼", "3号楼"], ["Marketing", "Development", "Support"], ["Maya", "Julia", "Sepp"], ["Mars", "Jupiter", "Saturn"], [])
+    wrong = [c for c in scale if not dk.on_one_scale(c)] + [c for c in names if dk.on_one_scale(c)]
+    check(not wrong, "points of one scale are told from names", wrong)
+    prs = dk.blank_deck(13.333, 7.5)
+    got = [dk.native_chart(dk.add_slide(prs), 1, 1.6, 10, 3.6, c, [("x", [3, 4, 5, 6][:len(c)])]).chart_type for c in (names[0], scale[0])]
+    check(got == [X.COLUMN_CLUSTERED, X.LINE_MARKERS], "and an agent that names no kind gets the right one", got)
+    states = ["State {}".format(q) for q in "ABCDEFGHIJKL"]
+    form = lambda cats: sp.chart_form({"categories": cats, "series": [["x", list(range(len(cats)))]]})
+    cats, series, kind = form(states)
+    check(kind == "bar" and cats[-1] == "State A" and series[0][1][-1] == 0 and form(["Jan", "Feb", "Mar"])[2] == "column"
+          and form([str(y) for y in range(2010, 2024)])[2] == "line", "twelve names are twelve bars read from the top, fourteen years a line", (kind, cats, series))
+
+
 @case("the hand-off says what to write")
 def _():
     d = TMP / "words"

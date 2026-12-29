@@ -359,7 +359,10 @@ def draw_chart(k, slide, rect, f, *, label_size=15.0, cat_size=14.0, gap_width=5
     from pptx.util import Pt
     W, H, s, o = ctx(k)
     cats, series, lead = f["categories"], f["series"], f.get("lead")
-    kind = f.get("kind") or ("column" if len(cats) <= 8 else "line")
+    kind = f.get("kind") or ("column" if len(cats) <= 8 else "line" if dk.on_one_scale(cats) else "bar")
+    if kind == "bar" and not f.get("kind"):                   # the first category is drawn at the bottom: given backwards, it reads down
+        cats, series = list(cats)[::-1], [(n_, list(v)[::-1]) for n_, v in series]
+        lead = len(cats) - 1 - lead if lead is not None and len(series) == 1 else lead
     many = len(series) > 1
     bars = kind.startswith(("column", "bar"))
     fmt = f.get("value_fmt")

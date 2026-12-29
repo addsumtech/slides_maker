@@ -127,6 +127,18 @@ def ea(stack, words):
         "win" if sys.platform.startswith("win") else "mac"]
 
 
+def chart_form(page):
+    """(categories, series, kind): columns up to eight; more than that a line where they are points of one scale (dates, amounts), else
+    bars, which leave each name a row of its own. A bar chart draws its first category at the bottom, so it is given them backwards."""
+    import deckkit as dk
+    cats, series = list(page["categories"]), [(n, list(v)) for n, v in page["series"]]
+    if len(cats) <= 8:
+        return cats, series, "column"
+    if dk.on_one_scale(cats):
+        return cats, series, "line"
+    return cats[::-1], [(n, v[::-1]) for n, v in series], "bar"
+
+
 class Plain:
     """Four quiet pages from tokens alone: big type, hairlines and white space. No boxes round the words."""
 
@@ -254,9 +266,8 @@ class Plain:
         say = str(page.get("takeaway") or "")
         side = 0.26 * w if say and self.wide else 0
         low = max(1.2 * u, self.aside_h(w, say) + 0.3 * u) if say and not self.wide else 0
-        many = len(page["categories"]) > 8
-        dk.native_chart(s, x - 0.08 * u, top, w - side - (0.3 * u if side else 0), h - foot - low,
-                        page["categories"], [(n, v) for n, v in page["series"]], kind="line" if many else "column",
+        cats, series, kind = chart_form(page)
+        dk.native_chart(s, x - 0.08 * u, top, w - side - (0.3 * u if side else 0), h - foot - low, cats, series, kind=kind,
                         legend=len(page["series"]) > 1, smooth=False, value_fmt=value_fmt(page), palette=self.series(),
                         dark=self.night)
         if side:
@@ -817,8 +828,8 @@ class _Form(Structured):
     def graph(self, s, x, y, w, h, page, source):
         """The chart in a rectangle, its source line under it."""
         dk, u = self.dk, self.u
-        dk.native_chart(s, x - 0.08 * u, y, w + 0.08 * u, h - 0.42 * u, page["categories"], [(n, v) for n, v in page["series"]],
-                        kind="line" if len(page["categories"]) > 8 else "column", legend=len(page["series"]) > 1, smooth=False,
+        cats, series, kind = chart_form(page)
+        dk.native_chart(s, x - 0.08 * u, y, w + 0.08 * u, h - 0.42 * u, cats, series, kind=kind, legend=len(series) > 1, smooth=False,
                         value_fmt=value_fmt(page), palette=self.series(), dark=self.night)
         self.put(s, x, y + h - 0.28 * u, w, source, 12, dk.MUTE)
 

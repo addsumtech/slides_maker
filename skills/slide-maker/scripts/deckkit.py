@@ -7442,7 +7442,7 @@ def series_from_csv(path, x_col, y_cols, *, delimiter=None, encoding=None):
     return cats, series
 
 
-def native_chart(slide, x, y, w, h, categories, series, *, kind="line_markers",
+def native_chart(slide, x, y, w, h, categories, series, *, kind=None,
                  palette=None, dark=None, font=None, highlight=None, legend=True,
                  value_fmt=None, smooth=False, zero_base=True, emphasize=None, value_labels=False):
     """An **EDITABLE native PowerPoint chart** (a real chart object: click to edit data/labels in
@@ -7452,7 +7452,8 @@ def native_chart(slide, x, y, w, h, categories, series, *, kind="line_markers",
     for CJK; a Cyrillic/Greek deck's FONT already covers those).
 
     `series` = [(name, [v, v, ...]), ...]; `categories` = the x labels. Themed to the deck (palette,
-    dark). `kind`: 'line' | 'line_markers' | 'column' | 'bar' — plus the **composition** kinds for a
+    dark). Without a `kind`, points of one scale (dates, months, amounts) are joined by a line and names (districts,
+    products) stand as columns. `kind`: 'line' | 'line_markers' | 'column' | 'bar' — plus the **composition** kinds for a
     total AND its component mix (e.g. revenue mix across quarters): 'column_stacked' |
     'column_stacked_100' (share of 100%) | 'bar_stacked' | 'bar_stacked_100' | 'area' | 'area_stacked' |
     'area_stacked_100'. On a stacked kind each series gets its OWN palette colour — omit `highlight`
@@ -7485,6 +7486,7 @@ def native_chart(slide, x, y, w, h, categories, series, *, kind="line_markers",
     Inside a visual language `highlight=` keeps the others in soft hues of their own instead of one grey (stacked
     kinds too), and `emphasize=` washes the other bars in the lead's hue: one strong colour, the rest quiet."""
     dark = THEME.get("dark", False) if dark is None else dark   # the active language decides
+    kind = kind or ("line_markers" if on_one_scale(categories) else "column")
     from pptx.chart.data import CategoryChartData
     from pptx.enum.chart import XL_CHART_TYPE, XL_LEGEND_POSITION
     KIND = {"line": XL_CHART_TYPE.LINE, "line_markers": XL_CHART_TYPE.LINE_MARKERS,
@@ -7678,6 +7680,35 @@ def is_sequence(categories):
         return False
     years = not any(bare) and all(1500 <= n[-1] <= 2200 for n in nums)      # survey years are not evenly apart and still a scale
     return (len(step) == 1 and step != {0}) or years and (min(step) > 0 or max(step) < 0)
+
+
+# the months as decks abbreviate them, by the letters they start with
+_MONTHS = ("jan ene gen янв", "feb fév fev фев", "mar mär mrt мар", "apr avr abr апр", "may mai mag mei maj май", "jun juin giu июн",
+           "jul juil lug июл", "aug aoû ago авг", "sep set сен", "oct okt ott out окт", "nov ноя", "dec dez déc dic дек")
+
+
+def on_one_scale(categories):
+    """True when the categories are points of one scale, so that a line between them says something: times, dates, years, months,
+    amounts of one unit. Four districts, or Group 1 to Group 4, are names: a line from one to the next shows a change nobody
+    measured (a city briefing joined its districts, 2026-12-29). In doubt it says False, and columns are right either way."""
+    cats = [unicodedata.normalize("NFKC", str(c)).strip().lower() for c in categories or []]
+    if len(cats) < 3:
+        return False
+    at = [next((i for i, starts in enumerate(_MONTHS) if c.startswith(tuple(starts.split())) and len(c) <= 10), None) for c in cats]
+    if None not in at and {(b - a) % 12 for a, b in zip(at, at[1:])} in ({1}, {3}):                 # month by month, or by quarters
+        return True
+    bands = [re.fullmatch(r"(\d+)\s*[-–—~]\s*(\d+)\D*", c) for c in cats]
+    if None not in bands and all(int(b.group(1)) - int(a.group(2)) in (0, 1) for a, b in zip(bands, bands[1:])):
+        return False                                                                             # 18-24, 25-34: groups, a bar each
+    words = {re.sub(r"[\d\s:./'’,\-–—]+", " ", c).strip() for c in cats}
+    if is_sequence(cats) and all(re.fullmatch(r"(?:(?:" + _TIME_WORDS + r")\.?\s*)*", b) for b in words):
+        return True
+    parts = [re.fullmatch(r"(-?\d+(?:[.,]\d+)?)\s*(\D{0,6})", c) for c in cats]
+    unit = {p and p.group(2).strip() for p in parts}
+    if None in parts or len(unit) != 1 or re.search(r"[\u2e80-\u9fff\uac00-\ud7af]", *unit) and not unit & set("天 岁 歲 秒 米 克 升 度 元 小时 分钟 小時 分鐘".split()):
+        return False                                                                             # block 1, block 2, counted in Chinese
+    nums = [float(p.group(1).replace(",", ".")) for p in parts]
+    return all(a < b for a, b in zip(nums, nums[1:])) or all(a > b for a, b in zip(nums, nums[1:]))
 
 
 def fit_sequence_labels(ch, categories, w, size):
