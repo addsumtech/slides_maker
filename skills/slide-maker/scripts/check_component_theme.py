@@ -20,6 +20,7 @@ ALLOW = {
     ("_heat_color", "C63A33"): "heat_matrix's diverging map, hot end and risk high — semantic (its helper)",
     ("_heat_color", "2E8B57"): "heat_matrix's risk ramp, low — semantic (its helper)",
     ("_heat_color", "E0A32E"): "heat_matrix's risk ramp, mid — semantic (its helper)",
+    ("_more_colours", "000000"): "the pole a further share's colour is mixed toward: a step of the palette's own hue, never drawn as it is",
     ("glass_card", "FFFFFF"): "scorecard's opt-in glass sheen: a white highlight gradient ON the glass, not a page colour",
 }
 
