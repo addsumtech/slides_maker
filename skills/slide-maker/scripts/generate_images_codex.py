@@ -29,6 +29,7 @@ import subprocess
 import shlex
 import sys
 import tempfile
+import threading
 from pathlib import Path
 
 SESSIONS = Path.home() / ".codex" / "sessions"
@@ -59,6 +60,8 @@ def _default_concurrency():
 #   * the only file name the sub-agent ever sees is `_WORK_NAME` — the manifest's file name never
 #     reaches it, so it cannot carry instructions or a path either.
 _WORK_NAME = "plate.png"
+_REFUSED = []                                   # models Codex refused in this batch (None: its own setting)
+_MODEL_LOCK = threading.Lock()
 INSTR = (
     "Generate ONE image using your hosted image_generation tool (the 'image_generation' feature is "
     "enabled — it is NOT a local model and NOT PIL). The image prompt is the text between the two "
@@ -162,7 +165,41 @@ def _why_no_image(rollout):
         return ("codex exposed no image tool in this session (the agent's image calls failed with \"is not "
                 "a function\"). Check `codex features list` shows image_generation enabled and the account's "
                 "plan includes image generation.")
-    return None
+    # what the service itself answered: a refused model ended three sessions on 2026-12-29 with "no image produced" as the only word
+    said = re.findall(r'"task_complete".*?"error":\{"message":"((?:[^"\\]|\\.)*)"', txt)
+    if not said:
+        return None
+    msg = json.loads('"%s"' % said[-1])
+    try:  # the service's own answer, a JSON text inside the message
+        msg = json.loads(msg)["error"]["message"]
+    except (ValueError, KeyError, TypeError):
+        pass
+    if "model" in msg and ("not supported" in msg or "model_not_found" in said[-1]):
+        usable = usable_models()
+        return (f"Codex refused its model: {msg} Run again with --model NAME"
+                + (f" (this account's: {', '.join(usable)})" if usable else "") + ", or change `model` in ~/.codex/config.toml.")
+    return f"Codex ended the session with an error: {msg}"
+
+
+def _next_model(refused):
+    """After a refusal: the model to go on with, or None. The last of the account's list first (the lightest: it only calls the image
+    tool), then the ones above it. Codex's own setting is not touched; the batch says what it used."""
+    with _MODEL_LOCK:
+        if refused not in _REFUSED:
+            _REFUSED.append(refused)
+            new = next((m for m in reversed(usable_models()) if m not in _REFUSED), None)
+            if new:
+                print(f"  going on with --model {new} (this account has it; ~/.codex/config.toml is unchanged)", file=sys.stderr)
+        return next((m for m in reversed(usable_models()) if m not in _REFUSED), None)
+
+
+def usable_models(cache=None):
+    """The models Codex lists for this account, from its own cache file; [] when there is none."""
+    try:
+        d = json.loads(Path(cache or Path.home() / ".codex" / "models_cache.json").read_text(encoding="utf-8"))
+        return [m["slug"] for m in d["models"] if m.get("visibility") == "list"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return []
 
 
 def _rollout_for_thread(thread_id):
@@ -381,8 +418,9 @@ def _orient_clause(orientation):
     return ""
 
 
-def _generate_one(prompt, out_path, *, orientation, timeout, refs=(), ref_intent=None, style_ref=None):
-    """Generate one plate into `out_path`. True on success.
+def _generate_one(prompt, out_path, *, orientation, timeout, refs=(), ref_intent=None, style_ref=None,
+                  model=None):
+    """Generate one plate into `out_path`. True on success, None when Codex refused the model.
 
     The sub-agent runs in a fresh EMPTY directory — its whole writable world, since it runs with no
     approvals — holding only copies of the references under neutral names. The result is moved to
@@ -407,7 +445,7 @@ def _generate_one(prompt, out_path, *, orientation, timeout, refs=(), ref_intent
         instr = build_instruction(prompt, nonce=secrets.token_hex(8),
                                   orient=_orient_clause(orientation) + _render_clause(ref_intent),
                                   refs_clause=_ref_clause(staged, ref_intent) + style_txt)
-        cmd = ["codex", "exec", "--json", "--skip-git-repo-check", "--sandbox", "workspace-write",
+        cmd = ["codex", "exec", *(["-m", model] if model else []), "--json", "--skip-git-repo-check", "--sandbox", "workspace-write",
                "-c", 'approval_policy="never"', instr]
         stdout = ""
         try:
@@ -436,6 +474,8 @@ def _generate_one(prompt, out_path, *, orientation, timeout, refs=(), ref_intent
             why = _why_no_image(_rollout_for_thread(_thread_id(stdout)))
             if why:
                 print("  WHY: " + why, file=sys.stderr)
+                if "refused its model" in why:
+                    return None
             return False
         out_path.parent.mkdir(parents=True, exist_ok=True)
         shutil.move(str(produced), str(out_path))
@@ -617,6 +657,8 @@ def main(argv=None):
                          "image first, so it can be looked at before the rest are made in its style")
     ap.add_argument("--overwrite", action="store_true", help="Regenerate existing files (default: skip).")
     ap.add_argument("--timeout", type=int, default=360, help="Per-image timeout (seconds).")
+    ap.add_argument("--model", help="The Codex model that calls the image tool. Default: Codex's own "
+                    "setting; if the account no longer has that one, another it lists.")
     ap.add_argument("--ref-dir", help="Folder of REAL reference photographs (fetch_images.py fetch "
                     "--out <dir> --slide N names them slide-NN-*). Each manifest item is matched by "
                     "its `slide-NN` stem and the matching files are staged beside the generation "
@@ -746,10 +788,17 @@ def main(argv=None):
         worklist.append((item, out_path))
 
     def _work(item, out_path):                              # independent per item (own file, own subprocess)
-        return _generate_one(item["prompt"], out_path, orientation=_orientation_for(item, args.orientation),
-                             timeout=args.timeout,
-                             refs=item.get("_refs") or refs_for(item, args.ref_dir),
-                             ref_intent=args.ref_intent, style_ref=style_ref)
+        model = args.model or (_next_model(None) if _REFUSED else None)
+        while True:
+            done = _generate_one(item["prompt"], out_path, orientation=_orientation_for(item, args.orientation),
+                                 timeout=args.timeout, model=model,
+                                 refs=item.get("_refs") or refs_for(item, args.ref_dir),
+                                 ref_intent=args.ref_intent, style_ref=style_ref)
+            if done is None and not args.model:             # refused: go on with another of the account's models
+                model = _next_model(model)
+                if model:
+                    continue
+            return bool(done)
 
     conc = max(1, min(args.concurrency, len(worklist)))
     if conc <= 1 or len(worklist) <= 1:

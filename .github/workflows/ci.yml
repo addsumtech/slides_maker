@@ -1571,6 +1571,13 @@ jobs:
           grep -qE "\\] ok$" /tmp/imagegenflags.log || {
             echo "::error::test_imagegen_series_flags did not run to completion"; exit 1; }
 
+      - name: generate_images_codex goes on when the account no longer has the configured model
+        run: |
+          set -o pipefail
+          python tests/test_imagegen_refused_model.py | tee /tmp/imagegenrefused.log
+          grep -qE "\\] ok$" /tmp/imagegenrefused.log || {
+            echo "::error::test_imagegen_refused_model did not run to completion"; exit 1; }
+
       - name: generate_images_openai runs a series as faithfully as the Codex path
         run: |
           set -o pipefail

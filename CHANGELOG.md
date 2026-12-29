@@ -9,6 +9,8 @@ section is a distilled summary — the full notes live on the
 
 ## [Unreleased]
 
+- **A retired Codex model no longer stops the pictures**: when `~/.codex/config.toml` names a model the account has lost, the image script now
+  says so in Codex's own words and goes on with one the account lists; `--model NAME` picks one. It used to say only "no image produced".
 - **Three options to pick from, not four**: one drawn for your topic, the ready-made look that fits, and the classic structured deck. The
   quiet presets are off the page unless you ask for one (minimal, dark business, terminal) or for more options.
 - **A ready-made look is offered only when it fits you**: it is judged by the audience and the occasion, by whether its world says something
