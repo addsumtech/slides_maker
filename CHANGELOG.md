@@ -51,7 +51,7 @@ section is a distilled summary — the full notes live on the
   notation. A bar chart put together from rectangles, a bar axis that does not start at zero, hollow bars under zero and a photo lying on
   its side are named, in files made without the kit too. The count of named components is no longer asked about at hand-off; a drawn chart is.
   Four districts are no longer joined by a line: where no kind is named, dates, months and amounts make a line, names make columns, and more
-  than eight names make bars with a row for each.
+  than eight names make bars with a row for each. The head of a card is no longer measured as the page's headline.
 - **The parts line up and pass the skill's own checks**: content, columns and rows start under the first letter of the title and a clear step
   below its rule, where a chart used to begin left of the title and a card to sit on the rule. The names of overlapping circles stand clear of
   every circle however long they are, isometric blocks show the two sides that face you and carry their value over the middle, a

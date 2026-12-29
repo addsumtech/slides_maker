@@ -542,6 +542,23 @@ def _():
     with contextlib.redirect_stdout(io.StringIO()):
         got = [g for g in dk.lint_layout(prs) or [] if g[2] == "UNNAMED_REPEATED_MARK"]
     check(got == [], "a row of arrows says what it is", got)
+
+    def crowded(title_size, title_y, card_y, head, gap, eyebrow=False):
+        """The headline the lint measured, on a page with one card: its head at 28pt, a line `gap` inches under the head."""
+        prs = dk.blank_deck(7.5, 13.333)
+        s = dk.add_slide(prs)
+        dk.text(s, 0.6, title_y, 6.3, 0.45, [[("Order now" if eyebrow else "Most days you would not notice it", title_size, dk.DEEP, True, False)]])
+        dk.box(s, 0.55, card_y, 6.4, 3.0, fill=dk.TINT)
+        dk.text(s, 0.9, card_y + 0.3, 5.7, 0.5, [[(head, 28, dk.DEEP, True, False)]])
+        dk.text(s, 0.9, card_y + 0.75 + gap, 5.7, 0.4, [[("The doors rest in their docks", 20, dk.DEEP, False, False)]])
+        with contextlib.redirect_stdout(io.StringIO()):
+            return [g[3] for g in dk.lint_layout(prs) or [] if g[2] == "HEADLINE_CROWDED"]
+    check(crowded(26, 0.6, 2.0, "Ships pass", -0.04) == [], "the head of a card is not the page's headline, though it is set larger",
+          crowded(26, 0.6, 2.0, "Ships pass", -0.04))
+    near = crowded(26, 0.6, 0.72, "Ships pass", 0.4)
+    check(near and "Most days" in near[0], "and the real title is the one that is measured", near)
+    hero = crowded(12, 0.6, 1.4, "The night the doors shut", -0.04, eyebrow=True)
+    check(hero and "The night" in hero[0], "while a title set on a card, under a small label, is still the headline", hero)
     hits = {}
     import structured_pages as sp
     import test_structured_pages as forms

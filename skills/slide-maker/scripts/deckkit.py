@@ -14812,7 +14812,7 @@ def _lint_layout_impl(prs, *, verbose=True, strict=False, overlap_tol=0.05, esca
         #      this check omitted that and broke smoke_deckkit's "a DECLARED composed overlap must
         #      build" assertion, which exists to catch a new rule making a documented escape
         #      unreachable. Both sides skip a declared shape: the headline, and the block under it.
-        _head = None
+        _head, _titles = None, []
         for t in text_inks:
             _sh, _ink, _sz = t[0], t[1], t[2] if len(t) > 2 else 0
             if _ink[1] > H*0.34:                      # not a headline if it starts mid-page
@@ -14827,8 +14827,20 @@ def _lint_layout_impl(prs, *, verbose=True, strict=False, overlap_tol=0.05, esca
             # Taken for the headline it was asked to move away from that caption, and the real title went unmeasured.
             _key = (not re.fullmatch(r"\W*\d[\d.,\s]*(?:[^\d\s]\s*){0,4}", _sh.text_frame.text),
                     _fs if _fs else _ink[3])          # font size when known, else ink height
+            _titles.append((_key, t))
             if _head is None or _key > _head[0]:
                 _head = (_key, t)
+
+        def _on_card(ink):                            # on a filled block that is not the page's ground or its title band
+            return any(ik is None and _has_fill(sh) and "AUTO_SHAPE" in st and bb[2] < W * 0.92 and bb[0] <= ink[0] + 0.02
+                       and bb[1] <= ink[1] + 0.02 and bb[0] + bb[2] >= ink[0] + ink[2] - 0.02 and bb[1] + bb[3] >= ink[1] + ink[3] - 0.02
+                       for sh, bb, st, ik, _r in info)
+        # The head of a card can be set a little larger than the page's title (28pt under a 26pt one, 2026-12-29): the title is
+        # the line of about that size standing above the card. A small label over a title that sits on a card is not.
+        if _head is not None and _on_card(_head[1][1]):
+            _over = [c for c in _titles if c[0][0] == _head[0][0] and c[0][1] >= 0.75 * _head[0][1]
+                     and c[1][1][1] < _head[1][1][1] and not _on_card(c[1][1])]
+            _head = max(_over, key=lambda c: c[0]) if _over else _head
         if _head is not None and not re.fullmatch(r"\s*0?\d\s*", _head[1][0].text_frame.text):    # the "3" of a third step
             _ht = _deflate(_head[1])
             _hbot = _ht[1] + _ht[3]
