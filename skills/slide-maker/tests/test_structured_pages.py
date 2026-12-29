@@ -476,6 +476,18 @@ class Form(sp.FORMS["{}"][0]):
 
     lit = [sp.form_class(d)(dk.blank_deck(13.333, 7.5), d, EN) for d in (plain("split", bg="#14202B", accent=a)[0] for a in ("#F2A516", "#2E7C93"))]
     check(lit[0].band != lit[0].deep and lit[1].band == lit[1].deep, "on a dark page a bright accent makes no brown fields, and a deep one keeps its own")
+    icon = str(Path(tempfile.mkdtemp(), "white.png"))
+    Image.new("RGBA", (64, 64), "white").save(icon)
+    for k, ink in zip(lit, ("dark", "white")):                  # the rings and discs of a bright accent are that accent, with dark ink in them
+        for kind in k.RELATIONS:
+            k.relation(dict(EN["steps"], pngs=[icon] * len(EN["steps"]["items"]), sides=["For", "Against"]), kind)
+        k.number(s := k.new("Discs")[0], 1, 2, 1, 0, k.deep)
+        fills = {str(q.fill.fore_color.rgb) for page in k.prs.slides for q in page.shapes if q.shape_type in (1, 5) and q.fill.type == 1}
+        check((str(k.accent) in fills) and (k.deep == str(k.accent) or k.deep not in fills), "{}: the shapes are the user's colour, not a brown: {}".format(k.accent, sorted(fills)))
+        said = next(r.font.color.rgb for q in s.shapes if q.has_text_frame and q.text_frame.text == "1" for r in q.text_frame.paragraphs[0].runs)
+        seen = {Image.open(io.BytesIO(q.image.blob)).convert("RGB").getpixel((9, 9)) for page in k.prs.slides for q in page.shapes if q.shape_type == 13}
+        dark = {dk.contrast_ratio("%02X%02X%02X" % c, dk.WHITE) > 7 for c in seen}
+        check(dark == {ink == "dark"} and (str(said) == "FFFFFF") == (ink == "white"), "{}: {} numbers and icons in them: {} {}".format(k.accent, ink, said, seen))
 
     check(lw.cut_cost("社区图书馆年度", 4) > 1 >= lw.cut_cost("社区图书馆年度", 5), "a Chinese noun keeps its last character")
     ja = dict(EN, title="地域の夜間救急をどう立て直すか", points=dict(EN["points"], title="夜の負担は三つの原因から"))

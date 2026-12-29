@@ -341,19 +341,40 @@ class Structured(Plain):
         if why:
             self.dk.overlap_intent(c, why)
 
-    def mark(self, s, x, y, size, page, i, colour, why=None):
+    spot = None                                                  # on a dark page: a bright accent as it is, for what would else be a brown disc
+
+    def spotted(self, colour):
+        """(the colour a small shape takes, the colour of what stands in it): white on a dark or middle tone, the dark ink on a bright one."""
+        colour = self.spot if self.spot and colour == self.deep else colour
+        return colour, self.on if colour and colour == self.spot else "FFFFFF"
+
+    def inked(self, png, colour):
+        """An icon's white picture, in another colour."""
+        if (png, colour) not in self.fetched:
+            from PIL import Image
+            shape = Image.open(png).convert("RGBA").getchannel("A")
+            icon = Image.new("RGBA", shape.size, "#" + colour)
+            icon.putalpha(shape)
+            self.fetched[png, colour] = str(Path(tempfile.mkdtemp()) / Path(png).name)
+            icon.save(self.fetched[png, colour])
+        return self.fetched[png, colour]
+
+    def mark(self, s, x, y, size, page, i, colour, why=None, ink=None):
         """The item's icon on a disc of its own colour; its number where the words come without icons. `why`, where it stands across
-        the edge of something: what it says there. No disc where `colour` is None: it stands on a strong field."""
+        the edge of something: what it says there. No disc where `colour` is None: it stands on a strong field, in `ink` (white without it)."""
         png, before = (self.pngs(page) or [None] * (i + 1))[i], len(s.shapes)
+        colour, ink = (colour, ink) if ink else self.spotted(colour)
+        if png and ink != "FFFFFF":
+            png = self.inked(str(png), ink)
         if png and colour is None:
             self.dk.icon(s, str(png), x + 0.24 * size, y + 0.24 * size, 0.52 * size, alt="")
         elif png:
-            self.dk.icon_tile(s, x, y, size, str(png), fill=colour, glyph="FFFFFF", alt="")
+            self.dk.icon_tile(s, x, y, size, str(png), fill=colour, glyph=ink, alt="")
         else:
             if colour is not None:
                 self.dk.disc(s, x, y, size, fill=colour)
             pt = max(32 * size, 14.5) / self.u                    # white on a mid tone reads from 14 points bold up
-            self.put(s, x, y + size / 2 - pt * 0.0115 * self.u, size, str(i + 1), pt, "FFFFFF", True, self.head, self.dk.PP_ALIGN.CENTER)
+            self.put(s, x, y + size / 2 - pt * 0.0115 * self.u, size, str(i + 1), pt, ink, True, self.head, self.dk.PP_ALIGN.CENTER)
         for c in list(s.shapes)[before:] if why else ():
             self.dk.overlap_intent(c, why)
 
@@ -647,6 +668,7 @@ class _Form(Structured):
                 pole, share = ("FFFFFF", 0.12) if dk.contrast_ratio(ground, dk.WHITE) > 7 else ("000000", 0.25)
                 self.solid = self.band = str(dk._blend(ground, dk._as_rgb(pole), share))
                 self.glow = self.lead["fill"]
+                self.spot = max((str(self.accent), self.lead["fill"]), key=lambda c: min(3, dk.contrast_ratio(dk._as_rgb(c), ground)))
         elif dk.contrast_ratio(ground, dk.WHITE) > 1.03:         # a tinted page: the quiet fields are cut from its own tone
             self.sch = {**self.sch, "panel": dk._blend(ground, ink, 0.05), "context": dk._blend(ground, ink, 0.11), "line": dk._blend(ground, ink, 0.16),
                         "muted": dk._blend(dk._as_rgb(self.sch["muted"]), ink, 0.25)}
@@ -896,9 +918,10 @@ class _Form(Structured):
         return self.dk._blend(self.dk._as_rgb(self.lead["field"]), self.dk._as_rgb(self.lead["fill"]), i / max(1.0, n - 1.0))
 
     def number(self, s, x, y, d, i, colour):
+        colour, ink = self.spotted(colour)
         self.dk.disc(s, x, y, d, fill=colour)
         pt = 32 * d / self.u
-        self.put(s, x, y + d / 2 - pt * 0.0115 * self.u, d, str(i + 1), pt, "FFFFFF", True, self.head, self.dk.PP_ALIGN.CENTER)
+        self.put(s, x, y + d / 2 - pt * 0.0115 * self.u, d, str(i + 1), pt, ink, True, self.head, self.dk.PP_ALIGN.CENTER)
 
     # ── the six relations no ready form says ─────────────────────────────────────────────────────────────────
     RELATIONS = ("ring", "funnel", "sides", "lanes", "layers", "road")
@@ -910,7 +933,7 @@ class _Form(Structured):
         items' icons, or their numbers, stand on the parts. `lit`: the one part that is strong, where the shape says which part a page is
         about; the parts then carry numbers. Returns where the middle of each part is, [(x, y), ...]."""
         dk, u = self.dk, self.u
-        pale, deep = dk._as_rgb(self.lead["field"]), dk._as_rgb(self.deep)
+        pale, deep = dk._as_rgb(self.lead["field"]), dk._as_rgb(self.spot or self.deep)
 
         tones = {}
 
@@ -947,7 +970,7 @@ class _Form(Structured):
             g = min(0.04 * w, 0.14 * u)
             d = 0.4 * min(w / 2, h)
             for i in range(2):
-                self.fill(s, x + i * (w + g) / 2, y, (w - g) / 2, h, self.deep if lit in (None, i) else self.lead["fill"], why)
+                self.fill(s, x + i * (w + g) / 2, y, (w - g) / 2, h, deep if lit in (None, i) else self.lead["fill"], why)
                 spots.append((x + i * (w + g) / 2 + (w - g) / 4, y + h / 2))
         elif kind == "lanes":
             g = min(0.07 * h, 0.12 * u)
@@ -986,7 +1009,7 @@ class _Form(Structured):
         for i, (a, b) in enumerate(spots if page and kind != "sides" else []):
             dark = dk.contrast_ratio(tones[i], dk.WHITE) >= 3    # white stands on the part itself; on a pale one it needs a disc
             if lit is None:
-                self.mark(s, a - d / 2, b - d / 2, d, page, i, None if dark else self.deep, why)
+                self.mark(s, a - d / 2, b - d / 2, d, page, i, None if dark or self.spot else self.deep, why, self.on if self.spot else None)
             else:
                 self.mid(s, a - d / 2, b - d / 2, d, d, str(i + 1), max(32 * d, 14.5) / u, "FFFFFF" if dark else self.on, align=dk.PP_ALIGN.CENTER)
         return spots
@@ -1053,7 +1076,7 @@ class _Form(Structured):
             at = x + side + 0.7 * u
             for i, (a, b) in enumerate(self.figure(s, kind, x, y + (h - side) / 2, side, side, n, page)):       # a line leads from each crescent to its words
                 a, to = a + 0.36 * side / n, y + (i + 0.5) * h / n
-                self.shape(s, [(a, b - thin), (at - 0.15 * u, to - thin), (at - 0.15 * u, to + thin), (a, b + thin)], self.deep, "it leads from the layer to its words")
+                self.shape(s, [(a, b - thin), (at - 0.15 * u, to - thin), (at - 0.15 * u, to + thin), (a, b + thin)], self.spot or self.deep, "it leads from the layer to its words")
             return rows(at, y, x + w - at, h, range(n))
         if kind == "funnel":
             g = min(0.09 * h, 0.12 * u)
@@ -1064,7 +1087,7 @@ class _Form(Structured):
             least = bw * (1 - taper + 0.5 * taper / n) - 0.4 * u          # the width half way down the lowest part
             inside = [(a, "") for a, _b in items] if across else items
             z = self.size(least, bh - air, inside, 28)
-            grow = [self.dk._blend(dk._as_rgb(self.lead["field"]), dk._as_rgb(self.deep), 0.12 + 0.88 * i / max(1, n - 1)) for i in range(n)]
+            grow = [self.dk._blend(dk._as_rgb(self.lead["field"]), dk._as_rgb(self.spot or self.deep), 0.12 + 0.88 * i / max(1, n - 1)) for i in range(n)]
             low = self.fit(w - bw - 0.6 * u, bh - 0.1 * u, [b for _a, b in items], 20) if bw < w else 0
             for i, (a, b) in enumerate(spots):
                 on = max("FFFFFF", self.on, key=lambda c: dk.contrast_ratio(grow[i], dk._as_rgb(c)))
@@ -1102,8 +1125,9 @@ class _Form(Structured):
             low = self.fit(cw - 0.7 * u, row - air, [a for i in items for a in i], 24)
             for i, name in enumerate(page["sides"]):             # two equal fields: the page takes no side
                 left = x + i * (cw + g)
-                self.fill(s, left, y, cw, top, self.deep)
-                self.mid(s, left + 0.25 * u, y, cw - 0.5 * u, top, name, z, "FFFFFF", align=c)
+                colour, on = self.spotted(self.deep)
+                self.fill(s, left, y, cw, top, colour)
+                self.mid(s, left + 0.25 * u, y, cw - 0.5 * u, top, name, z, on, align=c)
                 self.fill(s, left, y + top, cw, h - top, self.sch["panel"])
                 for j, item in enumerate(items):
                     if j:
@@ -1147,8 +1171,8 @@ class _Form(Structured):
                     self.mid(s, left + 0.12 * u, lane + over, cw - 0.24 * u, bh - over, a, low, self.on, False, c)
             if not cells:
                 left, d = x + name + i * bar, 0.72 * min(bar, bh)
-                self.fill(s, left, lane, bar, bh, self.deep, "the turn of this lane")
-                self.mark(s, left + (bar - d) / 2, lane + (bh - d) / 2, d, page, i, None, "it belongs to this turn")
+                self.fill(s, left, lane, bar, bh, self.spot or self.deep, "the turn of this lane")
+                self.mark(s, left + (bar - d) / 2, lane + (bh - d) / 2, d, page, i, None, "it belongs to this turn", self.on if self.spot else None)
                 (wide, at), side = free[i], None if free[i][1] else self.dk.PP_ALIGN.RIGHT
                 if name:
                     self.mid(s, x + name + at + 0.25 * u, lane, wide - 0.5 * u, bh, items[i][1], low, self.on, False, side)
