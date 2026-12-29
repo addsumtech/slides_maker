@@ -177,7 +177,7 @@ ABOUT_SAME = 0.80       # at or above this, two pages are about the same thing O
 # wide as real text, which is how `<...>` once cleared every one of them.
 _PLACEHOLDER_RX = re.compile(
     r"(<[^>\n]{0,40}>)|(\{\{[^}\n]{0,40}\}\})|\b(lorem ipsum|tbd|todo|xxx+|placeholder|"
-    r"click to add|your text here)\b|(占位|待定|待填|此处填)", re.I)
+    r"click to add|your text here)\b|(占位|待填|此处填)|^\W*待定\W*$", re.I)      # "to be decided" alone in its box; inside a sentence it is a statement
 
 # ── classifying what the reader saw going wrong ──────────────────────────────────────────────────
 # 🔴 WHY CLASSIFY AT ALL. Measured on the first real run: 15 slides produced 68 findings, 60 of them

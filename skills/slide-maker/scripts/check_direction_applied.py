@@ -19,6 +19,10 @@ WHAT IT COMPARES. Only what a machine can settle from the file:
     body       the typeface of the body-size runs vs the direction's `body`
     cover      `centred` vs `low-left`, measured from the cover's largest text block
 
+An option built as real pages (option_pages.py) is compared with THOSE PAGES, not with what its entry declares: a form can say
+"centred" and set its cover left, and the user chose what they saw. option_pages.py measures the pages when it builds them and
+keeps the result in directions.json ("pages": {"look": ...}), so the comparison outlives the pages.
+
 Composition beyond those two named values, motif and skeleton are NOT checked and say so: a
 "skeleton: island" is a judgement, and a check that guesses at one is worse than a check that
 names its own limit.
@@ -36,6 +40,7 @@ An unrecorded one is what this exists to catch, because that is the version the 
 from __future__ import annotations
 
 import argparse
+import colorsys
 import json
 import re
 import sys
@@ -103,13 +108,57 @@ def _face(stack):
     return (str(stack or "").split(",")[0].strip().strip("'\"").lower()) or None
 
 
+def look(pptx, direction):
+    """What an option's own pages show, for the comparison with the finished deck."""
+    f = facts(pptx)
+    cb = f["cover_block"] or {}
+    return {"grounds": f["grounds"], "accent": _near(direction.get("accent"), f["colours"]),
+            "title_face": f["title_face"], "body": f["body"],
+            "left": cb and round(cb["left"] / f["canvas_w"], 3), "centre": cb and round((cb["left"] + cb["w"] / 2) / f["canvas_w"], 3)}
+
+
+def _near(accent, colours):
+    """`accent` where it, or a shade of it (a coral set deeper so that white words can stand on it), is on the pages, else None."""
+    def hsv(c):
+        return colorsys.rgb_to_hsv(*(int(c[i:i + 2], 16) / 255.0 for i in (0, 2, 4)))
+
+    def same(a, b):
+        d = _dist(a, b)
+        # `or 999` here was a real bug: an EXACT match distance of 0 is falsy, so a perfectly applied accent read as absent.
+        if d is None or d <= NEAR_ACCENT:
+            return d is not None
+        p, q = hsv(_hex(a)), hsv(_hex(b))
+        return min(p[1], q[1]) > 0.3 and abs((p[0] - q[0] + 0.5) % 1 - 0.5) < 0.04 and max(abs(p[1] - q[1]), abs(p[2] - q[2])) < 0.25
+    return _hex(accent) if any(same(accent, v) for v in colours) else None
+
+
+def _listed(gates, deck_dir):
+    """(the directions shown, None) or (None, why not): the list or the file the record names, else directions.json beside the deck
+    or in its _directions folder, where option_pages.py writes it."""
+    d = (gates or {}).get("design_plan")
+    dg = d.get("direction_gate") if isinstance(d, dict) else None
+    named = dg.get("candidates") if isinstance(dg, dict) else None
+    if isinstance(named, list):
+        return named, None
+    files = [deck_dir / f for f in ([named] if isinstance(named, str) else []) + ["directions.json", "_directions/directions.json"]]
+    dj = next((f for f in files if f.is_file()), None)
+    if dj is None:
+        return None, ("no directions.json beside the deck — this deck did not go through the "
+                      "direction gate, which is NOT the same as its direction being honoured")
+    try:
+        got = json.loads(dj.read_text(encoding="utf-8"))
+        return [x for x in got if isinstance(x, dict)], None
+    except (OSError, ValueError, TypeError) as exc:
+        return None, "cannot read {}: {}".format(dj, exc)
+
+
 def facts(pptx):
     """What the BUILT deck actually is: ground, colours present, display/body faces, cover block."""
     from pptx import Presentation
     prs = Presentation(str(pptx))
     W = prs.slide_width / 914400.0
     grounds, colours, runs = {}, {}, []
-    cover_block = None
+    cover_block = title_face = None
     for n, slide in enumerate(prs.slides, 1):
         x = slide._element
         bg = x.find(".//" + _P + "bg")
@@ -148,6 +197,8 @@ def facts(pptx):
                     best = (big, sh)
             if best:
                 cover_block = _block_rect(best[0], best[1])
+                lat = next((r.find(_A + "latin") for r in best[1]._element.iter(_A + "rPr") if r.find(_A + "latin") is not None), None)
+                title_face = _face(lat.get("typeface")) if lat is not None else None
     ground = max(grounds, key=grounds.get) if grounds else None
     sized = [r for r in runs if r[0] > 0 and r[1]]
     display = max(sized, key=lambda r: r[0])[1] if sized else None
@@ -164,7 +215,8 @@ def facts(pptx):
     else:
         body = None
     return {"ground": ground, "colours": colours, "display": display, "body": body,
-            "cover_block": cover_block, "canvas_w": W}
+            "cover_block": cover_block, "canvas_w": W, "grounds": sorted(grounds),
+            "faces": {r[1] for r in runs if r[1]}, "title_face": title_face}
 
 
 def picked(gates, directions):
@@ -172,7 +224,8 @@ def picked(gates, directions):
     line = ""
     d = (gates or {}).get("design_plan")
     if isinstance(d, dict):
-        line = str(d.get("direction_gate") or "")
+        dg = d.get("direction_gate")
+        line = str((dg.get("picked") if isinstance(dg, dict) else dg) or "")
         if isinstance(d.get("direction_pick"), str) and d["direction_pick"].strip():
             line = d["direction_pick"]
     if not line.strip():
@@ -206,25 +259,49 @@ def picked(gates, directions):
     return hits[0][1], None
 
 
+def _against_pages(seen, got, flag, out, problems):
+    """The deck beside the pages the user chose from. A face or a ground of theirs has to be IN the deck: which one leads is the
+    deck's own business (a dark cover and white pages, a numeral in a face of its own)."""
+    skip = out.setdefault("unchecked", [])
+    if not seen.get("grounds") or got["ground"] is None:
+        skip.append("ground — no slide background is written in the {}".format("deck" if seen.get("grounds") else "option's pages"))
+    elif min(_dist(g, got["ground"]) for g in seen["grounds"]) > NEAR_GROUND:
+        flag("bg", "the pages the user chose stand on #{} and most of the deck on #{}".format(" / #".join(seen["grounds"]), got["ground"]))
+    if seen.get("accent") and not _near(seen["accent"], got["colours"]):
+        flag("accent", "#{}, the accent on the pages the user chose, appears nowhere in the deck".format(seen["accent"]))
+    for axis, key, what in (("display", "title_face", "the cover title"), ("body", "body", "the text")):
+        if seen.get(key) and not got["faces"]:
+            skip.append("{} — the deck sets no explicit typeface on its runs".format(axis))
+        elif seen.get(key) and seen[key] not in got["faces"]:
+            flag(axis, "{} on the pages the user chose is in {!r}, a face no text of the deck is in".format(what, seen[key]))
+    cb = got["cover_block"]
+    if cb and seen.get("centre"):
+        left, centre = cb["left"] / got["canvas_w"], (cb["left"] + cb["w"] / 2) / got["canvas_w"]
+        was, now = abs(seen["centre"] - 0.5) <= CENTRED, abs(centre - 0.5) <= CENTRED
+        if was != now and abs(left - seen["left"]) > 0.08:              # a longer title set at the same left edge moves its centre too
+            flag("cover", "the cover title the user chose is {} and the deck's is {}".format(
+                *("centred" if c else "set {:.0%} from the left".format(x) for c, x in ((was, seen["left"]), (now, left)))))
+    skip.append("composition and motif — judgement, deliberately not guessed")
+    return problems, out
+
+
 def check(pptx, gates=None, deck_dir=None):
     """Return (problems, facts). Never raises on a missing artifact — it says NOT CHECKED."""
     out = {}
     deck_dir = Path(deck_dir or Path(pptx).resolve().parent)
-    dj = deck_dir / "directions.json"
-    if not dj.is_file():
-        out["note"] = ("no directions.json beside the deck — this deck did not go through the "
-                       "direction gate, which is NOT the same as its direction being honoured")
-        return [], out
-    try:
-        directions = json.loads(dj.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        out["note"] = "cannot read {}: {}".format(dj, exc)
+    directions, why = _listed(gates, deck_dir)
+    if directions is None:
+        out["note"] = why
         return [], out
     name, why = picked(gates, directions)
     if not name:
         out["note"] = "cannot tell which direction was picked — {}".format(why)
         return [], out
     want = [x for x in directions if x.get("name") == name][0]
+    seen = (want.get("pages") or {}).get("look") if isinstance(want.get("pages"), dict) else None
+    if want.get("pages") and not seen:
+        out["note"] = "the pages of `{}` were shown before this check measured them, so there is nothing to compare".format(name)
+        return [], out
     got = facts(pptx)
     out.update({"picked": name, "measured": {k: got[k] for k in ("ground", "display", "body")}})
 
@@ -242,6 +319,9 @@ def check(pptx, gates=None, deck_dir=None):
         else:
             problems.append((axis, msg))
 
+    if seen:
+        return _against_pages(seen, got, _flag, out, problems)
+
     dist = _dist(want.get("bg"), got["ground"])
     if got["ground"] is None:
         out.setdefault("unchecked", []).append("ground — the deck writes no slide background")
@@ -251,13 +331,8 @@ def check(pptx, gates=None, deck_dir=None):
                     .format(_hex(want.get("bg")), got["ground"]))
 
     acc = _hex(want.get("accent"))
-    if acc:
-        # `or 999` here was a real bug: an EXACT match distance of 0 is falsy, so a perfectly
-        # applied accent read as absent. Compare against None explicitly.
-        near = [v for v in got["colours"]
-                if (lambda d: d is not None and d <= NEAR_ACCENT)(_dist(acc, v))]
-        if not near:
-            _flag("accent", "the picked direction's accent #{} appears nowhere in the deck".format(acc))
+    if acc and not _near(acc, got["colours"]):
+        _flag("accent", "the picked direction's accent #{} appears nowhere in the deck".format(acc))
 
     for axis in ("display", "body"):
         wf, gf = _face(want.get(axis)), got[axis]

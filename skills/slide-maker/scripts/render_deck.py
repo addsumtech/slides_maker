@@ -3710,7 +3710,7 @@ def _handoff_gate_checks(pptx, mode="presented", gate_check=False):
             # COUNTER-EVIDENCE — what the material shows AGAINST the claims. Advisory by the
             # user's choice: printed here, never a die() (counter_evidence.py says why).
             import counter_evidence as _ce
-            for _m in _ce.notes(_content):
+            for _m in _ce.notes(_content, pptx):
                 print("[gates] [warn] COUNTER-EVIDENCE (advisory): " + _m)
             if _ce.summary(_content):
                 print("[gates] " + _ce.summary(_content))

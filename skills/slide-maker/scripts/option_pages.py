@@ -71,6 +71,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import check_direction_applied
 import structured_pages
 from structured_pages import Plain, ea, source_line, value_fmt
 
@@ -96,6 +97,10 @@ def word_faults(w):
             out.append("`{}` has {} items; it takes {} to {}".format(key, len(items), lo, hi))
         elif any(not isinstance(i, (list, tuple)) or len(i) != 2 or not str(i[0]).strip() for i in items):
             out.append('`{}`: every item is a pair, ["head", "one line"]'.format(key))
+    for key in ("points", "steps", "chart"):
+        nav = w[key].get("nav") if isinstance(w.get(key), dict) else None
+        if nav is not None and not isinstance(nav, str):
+            out.append('`{}`: "nav" is ONE name, the section of the deck this page belongs to, not a list'.format(key))
     c = w.get("chart")
     if c is not None:
         cats, series = (c.get("categories"), c.get("series")) if isinstance(c, dict) else (None, None)
@@ -580,10 +585,11 @@ def _shoot(pptx, out, letter):
 
 
 def build_all(folder, size):
-    """Build and render every option. Returns [(kind, [jpg names], [faults])], one per direction."""
+    """Build and render every option. Returns ([(kind, [jpg names], [faults])], {index: what its pages look like}), one per direction."""
     ds = json.loads((folder / "directions.json").read_text(encoding="utf-8"))
     shots = folder / "pages"
     shots.mkdir(exist_ok=True)
+    looks = {}
 
     def one(i):
         d, letter = ds[i], chr(ord("A") + i)
@@ -601,11 +607,12 @@ def build_all(folder, size):
             except (RuntimeError, SystemExit) as exc:
                 return kind(d), [], [str(exc)]
             notes = json.loads((Path(tmp) / "notes.json").read_text(encoding="utf-8"))
+            looks[i] = check_direction_applied.look(pptx, d)
             (shots / (letter + ".pptx")).write_bytes(pptx.read_bytes())
             return kind(d), names, notes
 
     with ThreadPoolExecutor(4) as pool:
-        return list(pool.map(one, range(len(ds))))
+        return list(pool.map(one, range(len(ds)))), looks
 
 
 # ── start a drawn option ──────────────────────────────────────────────────────────────────────────────────────
@@ -942,8 +949,11 @@ def main(argv=None):
         return 1
 
     faults = 0
-    for i, (d, (what, names, notes)) in enumerate(zip(ds, build_all(folder, size))):
+    built, looks = build_all(folder, size)
+    for i, (d, (what, names, notes)) in enumerate(zip(ds, built)):
         d["pages"] = {"made": what, "files": ["pages/" + n for n in names], "faults": notes}
+        if i in looks:
+            d["pages"]["look"] = looks[i]                       # what the finished deck is held to (check_direction_applied.py)
         if d.get("draw"):
             d["pages"]["drawn"] = True                          # for this topic, on a look of its own or on a ready-made one
         if what == "language" and d["vl"] not in dd.NATIVE_LANGS and not words.get("images"):

@@ -93,9 +93,8 @@ def record_gate(kind, obj, review_path, deck_dir):
             # against a cap SKILL.md states as 2. Every consumer of that number (the hand-off note,
             # the two prints in render_deck.py) then reported a deck as having run twice the rounds
             # it ran. A round is a concept only the coordinator holds: one round is N lens reviews
-            # of the same build, and nothing in a review file says which round it belongs to. So
-            # this records what it can actually count, and leaves `rounds` to whoever knows it —
-            # preserved if already present, never invented here.
+            # of the same build. So this records what it can actually count; `rounds` comes from a review
+            # that names its own ("round": 3) or from whoever knows it, and is never invented here.
             "reviews_seen": len(seen),
             "blockers": sev.count("blocker"),
             "majors": sev.count("major"),
@@ -104,8 +103,9 @@ def record_gate(kind, obj, review_path, deck_dir):
             "reviews": seen,
             "recorded_by": "validate_review.py",
         }
-        if prev.get("rounds") is not None:
-            gates["critic"]["rounds"] = prev["rounds"]
+        rounds = [r for r in (prev.get("rounds"), obj.get("round")) if isinstance(r, int) and not isinstance(r, bool) and r > 0]
+        if rounds:
+            gates["critic"]["rounds"] = max(rounds)
         if prev.get("corroborated_by"):
             gates["critic"]["corroborated_by"] = prev["corroborated_by"]
     else:  # arbiter — a Job-2 payload is the confirmation pass high-stakes consent needs

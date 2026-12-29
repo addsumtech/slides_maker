@@ -164,6 +164,34 @@ problems5, facts5 = cda.check(deck3, gates=GATES, deck_dir=bare)
 check(not problems5 and "directions.json" in (facts5.get("note") or ""),
       "a deck that never went through the direction gate is not punished for it, and says so")
 
+# An option built as real pages: the deck is held to what the user SAW, wherever the file was left. A government briefing kept it in
+# _directions/, so the check never ran (2026-12-29); held to what the entries DECLARE, every fifth ready-made option failed on its own pages.
+shown = Path(tempfile.mkdtemp(prefix="pages-"))
+page = _deck(shown, ground="F2EFE6", title_font="Georgia", title_left=0.6, accent_used=True)
+PICK = {"name": "Tide table", "bg": "#FFFFFF", "accent": "#2F6B5F", "font_display": "Arial", "font_body": "Arial", "cover": "centred"}
+PICK["pages"] = {"made": "drawn", "look": cda.look(page, PICK)}
+(shown / "_directions").mkdir()
+(shown / "_directions" / "directions.json").write_text(json.dumps([{"name": "Other"}, PICK]), encoding="utf-8")
+for named in ("_directions/directions.json", "directions.json", [{"name": "Other"}, PICK]):
+    gates_ = {"design_plan": {"direction_gate": {"candidates": named, "picked": "Tide table"}}}
+    p_, f_ = cda.check(page, gates=gates_, deck_dir=shown)
+    check(f_.get("picked") == "Tide table" and not p_, "the option's own pages are the option, whatever its entry declares ({}): {}".format(
+        named if isinstance(named, str) else "inline", p_ or f_.get("note")))
+other = Path(tempfile.mkdtemp(prefix="drift-"))
+drift = _deck(other, ground="10233F", title_font=dk.FONT, title_left=5.8, accent_used=False)
+p_, _f = cda.check(drift, gates=gates_, deck_dir=shown)
+check({a for a, _w in p_} == {"bg", "accent", "display"}, "ground, accent and title face that left the pages are each named: {}".format(p_))
+prs = dk.blank_deck()
+dk.text(dk.add_slide(prs), 0.6, 2.0, dk._slide_size(prs.slides[0])[0] - 1.2, 0.9, [[("A title", 40, dk.DEEP, True, False, "Georgia")]], align=dk.PP_ALIGN.CENTER)
+prs.save(str(other / "c.pptx"))
+p_, _f = cda.check(other / "c.pptx", gates=gates_, deck_dir=shown)
+check("cover" in {a for a, _w in p_}, "and a cover title moved from the left to the centre: {}".format(p_))
+check(cda._near("#FF7A59", ["DF5A4E"]) and not cda._near("#1F55E0", ["1D2A40"]) and not cda._near("#FF7A59", ["6E9C62"]),
+      "a deeper shade of the accent is the accent; a navy is not the bright blue, nor a green the coral")
+old = dict(PICK, pages={"made": "drawn", "files": []})
+p_, f_ = cda.check(drift, gates={"design_plan": {"direction_gate": {"candidates": [old], "picked": "Tide table"}}}, deck_dir=shown)
+check(not p_ and "nothing to compare" in f_.get("note", ""), "pages shown before they were measured are NOT CHECKED, not refused")
+
 # A deck whose runs carry no explicit typeface inherits the theme's face, and that is NOT the same
 # as matching the picked one. Reporting nothing there is the silent-skip class this repo treats as
 # a defect of its own.

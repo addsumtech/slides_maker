@@ -2548,7 +2548,7 @@ def stat_row(slide, x, y, w, items, *, ink=DEEP, accent=MAGENTA, serif=None, div
         _r = _ink_rect(tb, _bbox_in(tb))
         fig_h = _r[0][3] if _r else measure_text(mruns, cw, fsz, font=_nface, pad=0.0)
         box_h = max(0.7, fig_h + 0.02)
-        cap_y = max(0.66, fig_h + 0.19)          # the group gap HEADLINE_CROWDED asks for: 0.02 had it name this row on every deck
+        cap_y = max(0.66, fig_h + 0.02)
         tb.height = Inches(box_h)
         cap_h = max(0.4, measure_text([(str(label), False)], cw, cap_pt, pad=0.04))
         text(slide, cx, y + cap_y, cw, cap_h, [[(str(label), cap_pt, label_c, False, False)]], space_after=0)
@@ -7584,6 +7584,11 @@ def _deck_charts(prs, lang):
     own = [sh.chart for sl in prs.slides for sh in sl.shapes if getattr(sh, "has_chart", False) and sh.chart.part in _OWN_CHARTS]
     if not own:
         return
+    for ch in own:                                     # a type size given to the whole chart reaches the numbers on its marks
+        size = ch.font.size
+        for s in (s for p in ch.plots for s in p.series if s._element.find(qn("c:dLbls")) is not None):
+            if size and size > Pt(12) and s.data_labels.font.size == Pt(12):
+                s.data_labels.font.size = size
     import deck_versions
     comma = deck_versions.decimal_comma("\n".join(t.text or "" for sl in prs.slides for t in sl.shapes._spTree.iter(qn("a:t"))))
     if LANG is None and comma is not None:
@@ -14787,7 +14792,10 @@ def _lint_layout_impl(prs, *, verbose=True, strict=False, overlap_tol=0.05, esca
                 continue                              # a rotated margin label is not the headline
                                                       # (it stole the slot and silenced the check)
             _fs = _max_font_pt(_sh)
-            _key = _fs if _fs else _ink[3]            # font size when known, else ink height
+            # A figure ("8 x", "61.8 M") is bigger than the title and is not it: it belongs to its caption, close under it.
+            # Taken for the headline it was asked to move away from that caption, and the real title went unmeasured.
+            _key = (not re.fullmatch(r"\W*\d[\d.,\s]*(?:[^\d\s]\s*){0,4}", _sh.text_frame.text),
+                    _fs if _fs else _ink[3])          # font size when known, else ink height
             if _head is None or _key > _head[0]:
                 _head = (_key, t)
         if _head is not None and not re.fullmatch(r"\s*0?\d\s*", _head[1][0].text_frame.text):    # the "3" of a third step

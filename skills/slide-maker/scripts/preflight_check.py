@@ -704,6 +704,7 @@ def check_design_tells(prs):
     """Eyebrows over every title, a running corner label, rows of number tiles, headlines that restate the
     number under them, "示意" on most figures, buzzwords, and the stock AI palettes."""
     from collections import Counter, defaultdict
+    from lint_deck import _SRC_HEAD                              # a source under every figure is asked for, not a habit
     n = len(prs.slides)
     if n < 3:
         return "PASS", "too few slides to judge habits"
@@ -724,7 +725,7 @@ def check_design_tells(prs):
                     eyebrow.append((i, txt[:24]))
                     break
         for sh, txt, pt, y in ps:
-            if pt and pt <= 14 and not re.fullmatch(r"[\d\s/|·.\-–—]+", txt) and len(txt) >= 3:
+            if pt and pt <= 14 and not re.fullmatch(r"[\d\s/|·.\-–—]+", txt) and len(txt) >= 3 and not _SRC_HEAD.match(txt):
                 running[txt].add(i)
             if _SCHEMATIC.search(txt):
                 schem.add(i)

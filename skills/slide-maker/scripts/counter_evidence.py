@@ -52,6 +52,9 @@ _OMITTED = re.compile(r"^\s*(?:(?:omitted|absent|not shown|left out|dropped|cut)
                       re.I)
 
 
+_SPOKEN = re.compile(r"\bnot(?:e|es|as?|izen|ities|ater)\b|anteckning|备注|備註|讲稿|講稿|ノート|노트|замет", re.I)
+
+
 def chosen_arc(content) -> dict:
     arc = content.get("arc") if isinstance(content, dict) else None
     if not isinstance(arc, dict):
@@ -80,8 +83,9 @@ def _text(v) -> str:
     return str(v or "").strip()
 
 
-def notes(content) -> list[str]:
-    """Advisory lines about the ledger. Empty when it is recorded and complete, or out of scope."""
+def notes(content, pptx=None) -> list[str]:
+    """Advisory lines about the ledger. Empty when it is recorded and complete, or out of scope. With the finished deck, also the
+    rows whose figures are not on the slide they name."""
     if not in_scope(content):
         return []
     if KEY not in content:
@@ -110,6 +114,35 @@ def notes(content) -> list[str]:
                 out.append("`content.{}[{}]` is omitted from the deck with no reason — say why "
                            "{!r} does not change the conclusion, or put it on a slide."
                            .format(KEY, i, _text(r.get("evidence"))[:70]))
+    return out + (misplaced(content, pptx) if pptx else [])
+
+
+def misplaced(content, pptx) -> list[str]:
+    """Rows that say "shown on slides 3 and 9" while a figure of theirs stands on neither. A row without a figure, a year, and a
+    row placed in the notes are left to the reader: a spoken script writes "forty-eight". Advisory, like the rest."""
+    rows = content.get(KEY) if in_scope(content) else None
+    if not isinstance(rows, list) or not rows:
+        return []
+    import deck_versions as dv                                          # noqa: PLC0415
+    from pptx import Presentation                                       # noqa: PLC0415
+    from source_check import _tokens                                    # noqa: PLC0415
+    a = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
+    shown = [["".join(t.text or "" for t in p.iter(a + "t")) for p in s._element.iter(a + "p")] for s in Presentation(str(pptx)).slides]
+    text = {s["index"]: "\n".join(s["text_lines"] + every) for s, every in zip(dv.read_deck(pptx), shown)}   # charts, and lone figures
+    comma = dv.decimal_comma("\n".join(text.values()))
+    said = {i: {(p["mantissa"], p["pct"]) for p in _tokens(dv.dot_notation(t, comma))} for i, t in text.items()}
+    out = []
+    for i, r in enumerate(rows):
+        where = _text(r.get("in_deck")) if isinstance(r, dict) else ""
+        named = [int(n) for n in re.findall(r"\d+", where) if int(n) in said]
+        if not named or _OMITTED.match(where) or _SPOKEN.search(where):
+            continue
+        ev = _text(r.get("evidence"))
+        gone = [p["token"] for p in _tokens(dv.dot_notation(ev, comma))
+                if (p["pct"] or p["mantissa"] > 12 and not re.fullmatch(r"(?:19|20)\d\d", p["token"])) and not any((p["mantissa"], p["pct"]) in said[n] for n in named)]
+        if gone:
+            out.append("`content.{}[{}]` says {!r}, and {} is not on it. Put it there, or say where it is."
+                       .format(KEY, i, where[:60], ", ".join(gone)))
     return out
 
 
@@ -125,7 +158,7 @@ def summary(content) -> str | None:
     if not rows:
         return None
     om = sum(1 for r in rows if _OMITTED.match(_text(r.get("in_deck"))))
-    return "counter-evidence: {} result(s) against the claims — {} on the deck, {} omitted with a reason" \
+    return "counter-evidence: {} result(s) against the claims — {} recorded as on the deck, {} omitted with a reason" \
         .format(len(rows), len(rows) - om, om)
 
 

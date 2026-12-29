@@ -4548,7 +4548,8 @@ def lint(path, mode="presented", json_out=None, renders_dir=None, static_ok=Fals
                     continue
                 if min(arr, brr) - max(arl, brl) < 0.30:               # must share an x-column
                     continue
-                if arb > brt + 0.06:
+                # LETTERS, not line boxes: at 136pt the line ends 0.4in below the figures in it, and a caption set there touches nothing
+                if arb > brt + 0.06 and arb - _ink_trim(_frame(a))[1] > brt + _ink_trim(_frame(b))[0]:
                     finds.append(f"TEXT COLLISION: '{a['txt']}' (~{_est_lines(a['paras'], _frame(a)['w'])} lines) overruns "
                                  f"into the text below '{b['txt']}' — add vertical gap or size the box")
                     break

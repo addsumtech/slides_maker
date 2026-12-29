@@ -297,6 +297,102 @@ def _():
     check(all(abs(words[k][0] + words[k][2] / 2 - m) < 0.02 for k, m in zip(("10", "90", "40", "a", "b", "c"), mid * 2)), "a value and a name stand over the middle of their bar")
 
 
+@case("a caption close under a big figure")
+def _():
+    prs = dk.blank_deck(13.333, 7.5)
+    for top, words in ((4.62, "147 台全部完工仍缺"), (4.0, "147 台全部完工仍缺")):
+        s = dk.add_slide(prs)
+        dk.title_bar(s, "即使全部完工，仍差 33 台")
+        dk.text(s, 8.5, 2.6, 4.2, 2.2, [[("33", 136, dk.DEEP, True, False)]])
+        dk.text(s, 8.5, top, 4.2, 0.4, [[(words, 16, dk.DEEP, False, False)]])
+    s = dk.add_slide(prs)
+    dk.title_bar(s, "Two numbers")
+    x, y, w, h = dk.content_band(s)
+    dk.stat_row(s, x, y, w, [("8", "x", "faster"), ("99", "%", "coverage")], fig_size=40)
+    path = str(TMP / "fig.pptx")
+    prs.save(path)
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        lint_deck.lint(path, static_ok=True)
+    hit = [n for n in (1, 2) if re.search(r"slide {}: TEXT COLLISION".format(n), buf.getvalue())]
+    check(hit == [2], "touches nothing below the figure's foot, and is named on it", (hit, buf.getvalue()[:300]))
+    said = [f for f in dk.lint_layout(prs, verbose=False) if f[0] == 3 and f[2] == "HEADLINE_CROWDED"]
+    check(not said, "and a figure with its caption is not a headline with its text", said)
+
+
+@case("one section, one name")
+def _():
+    import option_pages as op
+    words = {"title": "T", "subtitle": "S", "points": {"title": "P", "items": [["a", ""], ["b", ""]], "nav": ["a", "b"]},
+             "steps": {"title": "S", "items": [["a", ""], ["b", ""], ["c", ""]], "nav": "How"}}
+    said = op.word_faults(words)
+    check(len(said) == 1 and "ONE name" in said[0], "a list where one name belongs is said in words, not a TypeError at the build", said)
+
+
+@case("a source under every figure")
+def _():
+    import preflight_check as pf
+    prs = dk.blank_deck(13.333, 7.5)
+    for i in range(8):
+        s = dk.add_slide(prs)
+        dk.title_bar(s, "Finding number {} in words".format(i))
+        dk.text(s, 0.6, 6.6, 8, 0.3, [[("来源：中期情况说明（截至 2026 年 6 月底）", 10, dk.DEEP, False, False)]])
+        dk.text(s, 9, 0.2, 4, 0.3, [[("Team Alpha" if i % 2 else "Quelle: Jahresbericht", 10, dk.DEEP, False, False)]])
+    said = pf.check_design_tells(prs)[1]
+    check("same small label" in said and "Team Alpha" in said and "来源" not in said, "is not a machine habit; a running team name is", said)
+
+
+@case("a result against the deck")
+def _():
+    import counter_evidence as ce
+    prs = dk.blank_deck(13.333, 7.5)
+    for words in ("Der Anteil liegt bei 57,5 %", "Nur Worte auf dieser Seite, 1.234 Fälle"):
+        s = dk.add_slide(prs)
+        dk.text(s, 1, 1, 10, 1, [[(words, 20, dk.DEEP, False, False)]])
+    dk.text(s, 1, 3, 3, 2, [[("28", 90, dk.DEEP, True, False)]])
+    path = str(TMP / "against.pptx")
+    prs.save(path)
+
+    def said(ev, where):
+        return ce.notes({"arc": {"chosen": "A", "candidates": [{"name": "A", "shape": "contribution-first", "evidence": ["c1"]}]},
+                         "counter_evidence": [{"claim": "c1", "evidence": ev, "source": "S. 4", "in_deck": where}]}, path)
+    fine = [said(*row) for row in (("nur 57,5 % sind zufrieden, 28 klagen (Studie 2018)", "shown on slides 1 and 2"), ("the method loses", "slide 1"),
+                                   ("41 % lost", "omitted — outside the question this deck answers"), ("48 people", "in the notes of slide 2"))]
+    check(not any(fine), "found on a named slide, spoken, or left out with a reason", fine)
+    check("57,5" in " ".join(said("nur 57,5 % sind zufrieden", "第2页")) or "57.5" in " ".join(said("nur 57,5 % sind zufrieden", "第2页")),
+          "a figure that is not on the slide the ledger names is said", said("nur 57,5 % sind zufrieden", "第2页"))
+
+
+@case("rounds of review")
+def _():
+    import validate_review as vr
+    d = TMP / "rounds"
+    d.mkdir()
+    gates = d / ".deck-gates.json"
+    for i, r in enumerate((None, 2, 3)):
+        p = d / "r{}.json".format(i)
+        p.write_text(json.dumps(dict({"verdict": "consent", "findings": []}, **({"round": r} if r else {}))), encoding="utf-8")
+        vr.record_gate("critic", json.loads(p.read_text(encoding="utf-8")), str(p), str(d))
+    got = json.loads(gates.read_text(encoding="utf-8"))["critic"]
+    check((got.get("rounds"), got["reviews_seen"]) == (3, 3), "are read from the reviews that number themselves", got)
+
+
+@case("the type of a chart")
+def _():
+    from pptx import Presentation
+    from pptx.util import Pt
+    prs = dk.blank_deck(13.333, 7.5)
+    for size in (None, 18):
+        s = dk.add_slide(prs)
+        ch = dk.native_chart(s, 1, 1.6, 10, 3.6, ["A", "B"], [("x", [3, 4])], kind="bar", value_labels=True)
+        ch = getattr(ch, "chart", ch)
+        if size:
+            ch.font.size = Pt(size)
+    prs.save(str(TMP / "type.pptx"))
+    got = [x.chart.plots[0].series[0].data_labels.font.size.pt for sl in Presentation(str(TMP / "type.pptx")).slides for x in sl.shapes if x.has_chart]
+    check(got == [12.0, 18.0], "reaches the numbers on its bars", got)
+
+
 @case("the hand-off says what to write")
 def _():
     d = TMP / "words"

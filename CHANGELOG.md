@@ -55,6 +55,11 @@ section is a distilled summary — the full notes live on the
   every circle however long they are, isometric blocks show the two sides that face you and carry their value over the middle, a
   stack's upper layer covers the lower one, and an empty rating ball can be seen. Every part is now tried on an ordinary page against the
   checks a finished deck goes through. A chart writes 61,2 where the words around it do, though nobody named the language.
+- **The deck is held to the option you picked, as you saw it**: the comparison looked for the options in one folder only and never ran when they
+  were in another, and it read what an option declared about itself, which its own pages do not always follow. The pages are now measured when
+  they are drawn, and a ground, an accent, a typeface or a cover title that left them is named before hand-off.
+- **Fewer false alarms**: a caption close under a very large figure, a figure taken for the headline, the same source under every chart and
+  "to be decided" inside a sentence are no longer reported. A result against the deck that is recorded as shown on a slide is looked for there.
 - **Page faults are named with the render**: hero size, ground flips, headline pages, alt text and contrast were measured only at hand-off, after the
   reviews; every full render now lists what would be refused, all at once.
 - **One or two slides are a small job**: `deck_gates.py init <dir> --slides 1` leaves out the arc, the design plan and the blind read, and keeps the

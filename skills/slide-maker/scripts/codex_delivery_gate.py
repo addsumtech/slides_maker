@@ -3169,7 +3169,9 @@ def main() -> int:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import counter_evidence as _ce
     _content = evidence.get("content") if isinstance(evidence, dict) else None
-    for _m in _ce.notes(_content):
+    _deck = evidence.get("deck") if isinstance(evidence, dict) else None
+    _deck = args.evidence.parent / str(_deck.get("pptx") if isinstance(_deck, dict) else "")
+    for _m in _ce.notes(_content, _deck if _deck.is_file() else None):
         print("  [warn] COUNTER-EVIDENCE (advisory): " + _m)
     if _ce.summary(_content):
         print("  [ok] " + _ce.summary(_content))
