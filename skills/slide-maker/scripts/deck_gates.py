@@ -38,6 +38,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shlex
 import sys
 from pathlib import Path
@@ -253,11 +254,42 @@ def template(slides=None, delivery="presented"):
     }
 
 
+def small_job(slides, delivery="presented"):
+    """The record of a 1-2 slide job: the steps that exist to make many pages into one deck are waived, each in its own words and
+    under the category the gates check against the built file (`tiny-ask`). What makes the page true and readable stays: the
+    interview, the sources, a verdict per slide, the critic."""
+    g = template(slides, delivery)
+    job = "a {}-slide job: ".format(slides)
+    c = g["content"]
+    c["waived"] = job + "one point a page, so there is no arc to compete"
+    c.pop("arc")
+    c["audience_brief"] = {"waived": job + "the request names the one thing the page has to do", "waived_category": "tiny-ask"}
+    g["design_plan"] = {"waived": job + "no deck rhythm, recurring motif or signature page to plan", "waived_category": "tiny-ask",
+                        "checkpoint": g["design_plan"]["checkpoint"]}
+    g["blind_read"] = {"waived": job + "the critic reads the page cold", "waived_category": "tiny-ask"}
+    return g
+
+
 # --------------------------------------------------------------------------- shape checking
 
 def _ph(v):
     """Is this still a placeholder? Placeholders are the template's own <…> markers."""
     return isinstance(v, str) and v.strip().startswith("<") and v.strip().endswith(">")
+
+
+def _left_open(node, path=""):
+    """Where the record still holds the template's own <...> text. `counter_evidence` is advisory and says so itself."""
+    if path == "content.counter_evidence":
+        return
+    if _ph(node):
+        yield path
+    elif isinstance(node, dict):
+        if not node.get("waived"):
+            for k, v in node.items():
+                yield from _left_open(v, (path + "." if path else "") + str(k))
+    elif isinstance(node, list):
+        for i, v in enumerate(node):
+            yield from _left_open(v, "{}[{}]".format(path, i))
 
 
 def _need(d, path, problems, kind=None, why=""):
@@ -372,7 +404,9 @@ def check(gates):
         if not probe.get("safe_version") or _ph(probe.get("safe_version")):
             problems.append("`design_plan.material_probe.safe_version` is empty or a placeholder.")
 
-    proof = _need(gates, "design_plan.signature_proof", problems, list)
+    # The gate asks no proof of a risk nobody took: a conservative deck whose move is `deliberately restrained: <why>`.
+    restrained = dial == "conservative" and str(d.get("signature_move") or "").strip().lower().startswith("deliberately restrained")
+    proof = None if restrained else _need(gates, "design_plan.signature_proof", problems, list)
     if isinstance(proof, list):
         roles = [p.get("role") for p in proof if isinstance(p, dict)]
         for r in ANCHOR_ROLES:
@@ -464,6 +498,16 @@ def check(gates):
     return problems
 
 
+def _placeholders(gates, problems):
+    """`problems`, plus one line naming the template text nothing above has named: a record that still carried it was called clean."""
+    said = " ".join(problems)
+    left = [p for p in _left_open(gates) if p.split("[")[0] not in said]
+    if left:
+        problems.append("still the template's <...> text: {}{}. Fill each, or delete what does not apply to this deck.".format(
+            ", ".join("`%s`" % p for p in left[:12]), " and {} more".format(len(left) - 12) if len(left) > 12 else ""))
+    return problems
+
+
 # --------------------------------------------------------------------------- CLI
 
 def _path(deck_dir):
@@ -507,12 +551,16 @@ def _cmd_init(a):
             print("{} already exists — pass --force to overwrite (this DISCARDS what is recorded), or keep it and "
                   "go on with `{} set …`".format(p, _SELF), file=sys.stderr)
             return 2
-    g = template(a.slides, a.delivery)
+    small = a.slides in (1, 2)
+    g = small_job(a.slides, a.delivery) if small else template(a.slides, a.delivery)
     if kept:
         g.setdefault("interview", {}).update(kept)
     _save(a.deck_dir, g)
     print("wrote {}".format(p) + ("  (kept the recorded interview: {})".format(", ".join(sorted(kept)))
                                   if kept else ""))
+    if small:
+        print("a {}-slide job: the arc, the audience brief, the design plan and the blind read are waived in it as `tiny-ask`. If "
+              "the deck grows past 3 slides the hand-off refuses those waivers; run init again then.".format(a.slides))
     print("every value is a placeholder; `{} check {}` lists what is still unfilled."
           .format(_SELF, shlex.quote(str(a.deck_dir))))
     return 0
@@ -549,7 +597,8 @@ def _print_advisories(rec):
 
 
 def _cmd_check(a):
-    probs = check(_load(a.deck_dir))
+    rec = _load(a.deck_dir)
+    probs = _placeholders(rec, check(rec))
     if not probs:
         _print_advisories(_load(a.deck_dir))
         print("shape clean — {} carries every field the design gate reads, in the right shape."
@@ -574,7 +623,7 @@ def _cmd_check(a):
     # moment, for a record `init` would have shaped correctly. The skill has said "write the
     # record with deck_gates.py, not by hand" in prose the whole time; prose is not a check, so
     # this says it where the mistake surfaces.
-    if _looks_hand_written(_load(a.deck_dir)):
+    if not (rec.get("design_plan") or {}).get("waived") and _looks_hand_written(rec):
         print("🔴 This record does not look like it came from `deck_gates.py init` — several keys\n"
               "   the template always writes are absent. A hand-typed record gets the field NAMES\n"
               "   wrong (measured: `name` for `label`), which costs a round-trip per key. Either\n"
@@ -838,9 +887,13 @@ def _cmd_interview(a):
     missing = [k for k in INTERVIEW_AXES if not str(iv.get(k) or "").strip()
                or str(iv.get(k)).strip().startswith("<")]
     if a.ask or (missing and not a.set):
-        lang = a.lang or "en"
-        print("\nAsk the user these, in ONE turn, in THEIR language "
-              "(--lang {}):\n".format("/".join(sorted(INTERVIEW_QUESTIONS))))
+        lang = re.split(r"[-_]", (a.lang or "en").strip().lower())[0]
+        if lang in INTERVIEW_QUESTIONS:
+            print("\nAsk the user these, in ONE turn, in THEIR language "
+                  "(--lang {}):\n".format("/".join(sorted(INTERVIEW_QUESTIONS))))
+        else:
+            print("\nAsk the user these, in ONE turn, TRANSLATED into their language ({}), with that language as the first "
+                  "choice of question 1:\n".format(a.lang))
         for i, (axis, q) in enumerate(INTERVIEW_QUESTIONS.get(lang, INTERVIEW_QUESTIONS["en"]), 1):
             mark = " " if axis in missing else "✓"
             print("  {} {}. {}".format(mark, i, q))
@@ -1040,7 +1093,8 @@ def main(argv=None):
     p.add_argument("deck_dir")
     p.add_argument("--set", action="append", default=[], metavar="AXIS=ANSWER")
     p.add_argument("--ask", action="store_true", help="print the questions even if all are answered")
-    p.add_argument("--lang", choices=sorted(INTERVIEW_QUESTIONS), help="the USER's language")
+    p.add_argument("--lang", help="the USER's language: written out for {}; any other is printed in English to translate".format(
+        ", ".join(sorted(INTERVIEW_QUESTIONS))))
     p.set_defaults(fn=_cmd_interview)
 
     p = sub.add_parser("picks", help="record ONE auto-mode interview.picks row, validated before it is written.")

@@ -959,7 +959,8 @@ def main(argv=None) -> int:
     except Exception as e:                                    # noqa: BLE001
         print("[blind-read] answers are not valid JSON: {}".format(e), file=sys.stderr)
         return 2
-    answers = parsed.get("answers") if isinstance(parsed, dict) else parsed
+    answers = next((parsed[k] for k in ("answers", "slides", "pages") if isinstance(parsed.get(k), list)), None) \
+        if isinstance(parsed, dict) else parsed
     deck_ans = parsed.get("deck") if isinstance(parsed, dict) else None
     if not isinstance(answers, list):
         print("[blind-read] expected a list of answers, or {\"answers\": [...], \"deck\": {...}}.",

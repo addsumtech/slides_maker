@@ -142,20 +142,31 @@ def _save(fig, out, transparent=True):
     return out
 
 
+def _kit():
+    """deckkit, for the two things a chart may not decide for itself: how a number is written and which colours stand apart."""
+    import deckkit
+    return deckkit
+
+
+def _apart(pal, n):
+    """`n` colours from `pal`, none used twice."""
+    return ["#" + str(c) for c in _kit()._more_colours(pal, n)] if n > len(pal) else list(pal)
+
+
 def _palette(palette, n, highlight, neutral):
     """Return n colors: the highlighted index keeps its hue, the rest fall to `neutral`."""
     pal = list(palette) if palette else ["#5B4BE0", "#00A6A6", "#F2A03D", "#E0529C", "#1B7A3D"]
-    cols = [pal[i % len(pal)] for i in range(n)]
+    cols = _apart(pal, n)[:n]
     if highlight is not None:
         cols = [pal[highlight % len(pal)] if i == highlight else neutral for i in range(n)]
     return cols
 
 
 def _numlabel(v):
-    """Format a value for a data label: numeric → compact, a pre-formatted string → as-is (so a
+    """Format a value for a data label: numeric → compact and never 1.25e+06, a pre-formatted string → as-is (so a
     string value labels gracefully instead of crashing on the :g format spec)."""
     try:
-        return f"{float(v):g}"
+        return _kit()._fmt_value("{:g}", float(v))
     except (TypeError, ValueError):
         return str(v)
 
@@ -204,7 +215,7 @@ def donut_kpi(out, segments, center_value, center_label, *, palette=None, dark=N
     plt, ink, grid, muted = _mpl(dark, font)
     labels = [s[0] for s in segments]; vals = [s[1] for s in segments]
     pal = list(palette) if palette else ["#5B4BE0", "#00A6A6", "#F2A03D", "#E0529C", "#1B7A3D"]
-    cols = [pal[i % len(pal)] for i in range(len(vals))]
+    cols = _apart(pal, len(vals))[:len(vals)]
     if sum(v for v in vals) <= 0:           # zero-total → even placeholder ring (no NaN crash)
         vals = [1] * len(vals) if vals else [1]
     fig, ax = plt.subplots(figsize=figsize)
@@ -445,10 +456,10 @@ def marimekko(out, columns, categories, *, palette=None, dark=None, font=None, h
     # kinds). So the de-emphasised categories keep a DISTINGUISHABLE neutral each -- still clearly
     # secondary to the accent, still readable against one another.
     _NEUTRAL_RAMP = ["#C9CDD6", "#A8AEBC", "#878FA1", "#6A7285", "#515869"]
-    cols, k = [], 0
+    cols, k, pal = [], 0, _apart(pal, len(categories))
     for i in range(len(categories)):
         if highlight is None:
-            cols.append(pal[i % len(pal)])
+            cols.append(pal[i])
         elif i == highlight:
             cols.append(pal[0])
         else:
@@ -550,7 +561,8 @@ def radar(out, axes_labels, series, *, palette=None, dark=None, font=None, highl
         note = "per-axis ranges as given"
     else:
         rng = [(float(axis_range[0]), float(axis_range[1]))] * n
-        note = f"all spokes: {value_fmt.format(rng[0][0])} to {value_fmt.format(rng[0][1])}"
+        shown = _kit()._fmt_value
+        note = f"all spokes: {shown(value_fmt, rng[0][0])} to {shown(value_fmt, rng[0][1])}"
     for i, (lo, hi_) in enumerate(rng):
         if hi_ <= lo:
             raise ValueError(f"radar(): axis {axes_labels[i]!r} has range ({lo}, {hi_})")
@@ -627,9 +639,9 @@ def dual_axis(out, x, left, right, *, left_label="", right_label="", palette=Non
     ax1.fill_between(x, left, min(left), color=c1, alpha=0.10)
     ax2.plot(x, right, color=c2, lw=3, marker="o", ms=5, zorder=3)
     ax1.set_ylabel(left_label, color=c1, fontsize=11); ax2.set_ylabel(right_label, color=c2, fontsize=11)
-    ax1.annotate(left_fmt.format(left[-1]), (x[-1], left[-1]), textcoords="offset points", xytext=(6, 6),
+    ax1.annotate(_kit()._fmt_value(left_fmt, left[-1]), (x[-1], left[-1]), textcoords="offset points", xytext=(6, 6),
                  color=c1, fontsize=10, fontweight="bold")
-    ax2.annotate(right_fmt.format(right[-1]), (x[-1], right[-1]), textcoords="offset points", xytext=(6, -12),
+    ax2.annotate(_kit()._fmt_value(right_fmt, right[-1]), (x[-1], right[-1]), textcoords="offset points", xytext=(6, -12),
                  color=c2, fontsize=10, fontweight="bold")
     for ax, c in ((ax1, c1), (ax2, c2)):
         ax.tick_params(axis="y", colors=c); ax.tick_params(axis="x", colors=muted)
@@ -999,8 +1011,9 @@ def km_curve(out, groups, *, xlabel="Time", ylabel="Survival probability", risk_
 
     scale = 100.0 if percent else 1.0
     tmax = max(max(c[1]) for c in curves) or 1.0
+    pal = _apart(pal, len(curves))
     for gi, (label, ts, sv, cens, n0, obs) in enumerate(curves):
-        col = pal[gi % len(pal)]
+        col = pal[gi]
         ax.step(ts, [v * scale for v in sv], where="post", color=col, lw=1.9, label=label, zorder=3)
         if censor_marks and cens:
             ax.plot([t for t, _s in cens], [s * scale for _t, s in cens], linestyle="none",
@@ -1148,6 +1161,7 @@ def roc_curve(out, curves, *, palette=None, dark=None, font=None, figsize=(4.8, 
     pal = list(palette) if palette else ["#33415C", "#00A6A6", "#D9463B", "#F2A03D", "#5B4BE0"]
     fig, ax = plt.subplots(figsize=figsize)
 
+    pal = _apart(pal, len(curves))
     for ci, c in enumerate(curves):
         label = str(c[0])
         if len(c) > 3 and c[3] == "precomputed":
@@ -1188,7 +1202,7 @@ def roc_curve(out, curves, *, palette=None, dark=None, font=None, figsize=(4.8, 
             for (x0, y0), (x1, y1) in zip(zip(fpr, tpr), zip(fpr[1:], tpr[1:])):
                 auc += (x1 - x0) * (y0 + y1) / 2.0
         name = label if auc is None else f"{label}  (AUC {auc:.3f})"
-        ax.step(fpr, tpr, where="post", color=pal[ci % len(pal)], lw=1.9, label=name, zorder=3)
+        ax.step(fpr, tpr, where="post", color=pal[ci], lw=1.9, label=name, zorder=3)
 
     if chance_line:
         ax.plot([0, 1], [0, 1], color=muted, lw=1.1, ls="--", zorder=1)

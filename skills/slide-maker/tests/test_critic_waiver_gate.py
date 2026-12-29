@@ -1055,17 +1055,12 @@ def check_sameness(deck_path: Path) -> tuple[int, int]:
 
 
 def check_form_reach(deck: Path) -> tuple[int, int]:
-    """A report that never asks for an answer is a line people learn to scroll past.
+    """The gate asks where a reader loses something: a chart drawn from rectangles, whose data nobody can open.
 
-    `form reach` printed `1 of 23 named components; the rest is raw box/text` on a DELIVERED deck
-    and let it through — and three of that deck's review findings were defects the unused
-    components prevent by construction (a label grazing its bar, a value floating off a track's
-    centreline, a reference line drawn three different ways).
-
-    🔴 It must never block on the NUMBER. Bespoke composition is legitimate and is often the
-    signature move itself — a Mondrian page cannot come from a catalogue. It blocks on the absence
-    of a DECISION, which is the failure that actually happened: nobody looked. Both directions are
-    asserted, and the silent cases are the load-bearing half.
+    🔴 It must never block on the NUMBER of components. Bespoke composition is legitimate and is often the
+    signature move itself. While it asked for a reason for a low count, three audited runs typed one 3 of 3
+    times and shipped 0 native charts beside five drawn ones (2026-12-29). Both directions are asserted, and
+    the silent cases are the load-bearing half.
     """
     ok = bad = 0
 
@@ -1081,6 +1076,7 @@ def check_form_reach(deck: Path) -> tuple[int, int]:
     base = {"critic": {"verdict": "consent", "rounds": 2}, "provenance": PROV_OK, "content": ARC_OK,
             "density": {"waived": "a fixture deck is not a real density decision"}}
 
+    whole = deck.read_bytes()
     # the fixture deck has no build*.py beside it, so the reporter cannot even measure reach —
     # it must stay silent rather than inventing a blocker for a deck it knows nothing about.
     code, out = run_gate(deck, dict(base, design_plan=DESIGN_OK))
@@ -1096,17 +1092,28 @@ def check_form_reach(deck: Path) -> tuple[int, int]:
                       encoding="utf-8")
     try:
         code, out = run_gate(deck, dict(base, design_plan=DESIGN_OK))
-        one("a raw box/text build with no recorded reason BLOCKS", code != 0, code)
-        one("...and the message names the one command that answers it",
-            "sigs.py --list" in out, out[-160:])
-        one("...and says it blocks on the decision, not the number",
-            "blocks on there being no decision" in out, out[-160:])
+        one("a raw box/text build with no chart in it passes", code == 0, out[-160:])
+        one("...and the count is still printed, with the command that answers it",
+            "form reach: 0 of" in out and "sigs.py --list" in out, out[-160:])
+
+        # now the page holds a bar chart made of boxes
+        import deckkit as dk
+        from pptx import Presentation
+        prs = Presentation(str(deck))
+        sl = prs.slides[len(prs.slides) - 1]
+        for i, v in enumerate((94, 81, 57)):
+            dk.box(sl, 3, 1.2 + 0.7 * i, v / 94 * 4, 0.4, fill=dk.BLUE)
+            dk.text(sl, 7.2, 1.2 + 0.7 * i, 1.2, 0.4, [[(str(v) + "%", 14, dk.DEEP, True, False)]])
+        prs.save(str(deck))
+        code, out = run_gate(deck, dict(base, design_plan=DESIGN_OK))
+        one("a chart drawn from rectangles with no recorded reason BLOCKS", code != 0 and "DRAWN CHART" in out, out[-160:])
+        one("...and the message names the call that replaces it", "native_chart(" in out and "94, 81, 57" in out, out[-300:])
 
         d = dict(DESIGN_OK)
         d["form_reach"] = {"waived": "the deck's whole argument is one bespoke datum line"}
         code, out = run_gate(deck, dict(base, design_plan=d))
-        one("a recorded reason passes", code == 0, out[-160:])
-        one("...and the waiver is printed, not swallowed", "form reach WAIVED" in out, out[-160:])
+        one("a recorded reason passes this question", "DRAWN CHART" not in out, out[-160:])
+        one("...and the waiver is printed, not swallowed", "drawn chart KEPT" in out, out[-160:])
 
         d["form_reach"] = {"waived": "bespoke"}
         code, out = run_gate(deck, dict(base, design_plan=d))
@@ -1117,6 +1124,7 @@ def check_form_reach(deck: Path) -> tuple[int, int]:
         one("a bare string is not the recorded shape either", code != 0, code)
     finally:
         script.unlink(missing_ok=True)
+        deck.write_bytes(whole)
 
     # ---- plan files in the deliverable folder ------------------------------------------
     # checkpoint-convention.md says the checkpoint artifact is pasted into the CONVERSATION and

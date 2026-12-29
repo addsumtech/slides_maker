@@ -1093,6 +1093,8 @@ except Exception:
 
 
 if __name__ == "__main__":
+    from _console import helped
+    helped(__doc__)
     if len(sys.argv) < 3:
         print("usage: python3 archetypes_html.py directions.json out.html [\"Deck Title\"]")
         raise SystemExit(2)

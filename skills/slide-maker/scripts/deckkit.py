@@ -260,6 +260,16 @@ def _text_floor(size_pt, bold=False):
     return 3.0 if (size_pt >= 18 or (size_pt >= 14 and bold)) else 4.5
 
 
+def _direction(change):
+    """-1, 0 or 1 for a written change: "−12%", "▼ 3 pts", "(4)", "+0.0", "0 %", "3,5 %". The minus of a German or Chinese text
+    is not the hyphen, and a change of zero is no rise."""
+    t = unicodedata.normalize("NFKC", str(change if change is not None else "")).strip()
+    figure = re.search(r"\d[\d.,]*", t)
+    if figure and not any(unicodedata.digit(c, 0) for c in figure.group(0)):
+        return 0
+    return -1 if re.match(r"\W*[-\u2212\u2010-\u2015\u25bc\u25bd\u2193\u2198]|\(\W*\d", t) else 1
+
+
 def _numlabel(v):
     """A HUMAN number label for on-chart values — never scientific notation. ``f"{v:g}"`` renders
     any magnitude >= 1e6 as '4.58e+06', which is unreadable on a slide; this gives '4.58M' instead
@@ -278,6 +288,29 @@ def _numlabel(v):
     if a >= 1e4:                                          # 12,000 / 540,000 — exact, with separators
         return f"{x:,.0f}" if x == int(x) else f"{x:,.2f}".rstrip("0").rstrip(".")
     return f"{x:g}"                                       # small numbers unchanged (byte-identical)
+
+
+def _fmt_value(fmt, v):
+    """`v` through a label format. The default '{:g}' is exact as long as it can be: 1250000 is "1.25M" and not "1.25e+06",
+    123456.7 is not rounded to "123457"."""
+    if fmt != "{:g}":
+        return fmt.format(v)
+    s = f"{v:g}"
+    return _numlabel(v) if "e" in s or (abs(v) >= 1e5 and float(s) != float(v)) else s
+
+
+def _more_colours(pool, n):
+    """`pool`, then lighter and darker turns of it: `n` colours of which no two are the same. The seventh share of a donut in
+    the first share's blue is read as the first share."""
+    pool = [_as_rgb(c) for c in pool]
+    out = pool[:n]
+    for floor in (45, 25):
+        for other, t in ((WHITE, 0.45), (RGBColor(0, 0, 0), 0.4), (WHITE, 0.68)):
+            for c in pool:
+                q = _blend(c, other, t)
+                if len(out) < n and all(_rgb_dist(q, o) >= floor for o in out):
+                    out.append(q)
+    return out + [pool[i % len(pool)] for i in range(n - len(out))]
 
 
 def _rgb_dist(a, b):
@@ -342,10 +375,9 @@ def theme_series(n):
     rest are its own hues turned round the colour wheel — each at least 3:1 on the ground, none grey, every pair
     apart by palette()'s own bar (_rgb_dist >= 60, relaxed only when the wheel runs out). Cycling the language's
     colours instead drew every series of a chart on a one-colour language in the same hue. No language active: the
-    deck's ACCENTS, cycled, as before."""
+    deck's ACCENTS, then lighter and darker turns of them."""
     if not THEME or not THEME.get("series"):
-        pool = [str(_as_rgbc(c)) for c in ACCENTS]
-        return [pool[i % len(pool)] for i in range(n)]
+        return [str(c) for c in _more_colours(ACCENTS, n)]
     import colorsys
     ground = THEME.get("ground")
     base = [str(_as_rgbc(c)) for c in THEME["series"]]
@@ -2293,8 +2325,8 @@ def scorecard(slide, x, y, w, h, label, value, *, delta=None, caption=None, good
     caption — the 'current state in numbers' building block. `value`/`label` may be numbers or
     strings (coerced). The value AUTO-FITS the tile width (it never wraps into the delta chip in a
     tight 4-up band — that was a real collision); pass `size` to force a point size. `delta` is a
-    string ('+3.2pp' / '-18%'); an unsigned value reads as an increase, so **a sign is required to
-    mark a decrease**. Its colour is auto-set GREEN/RED by direction vs `good_up` (a falling cost
+    string ('+3.2pp' / '-18%', any minus sign, '(18%)'); an unsigned value reads as an increase, so **a sign is required to
+    mark a decrease**, and a change of zero is drawn without arrow or colour. Its colour is auto-set GREEN/RED by direction vs `good_up` (a falling cost
     with good_up=False is green), and DARKENED on the light tile so it clears the 4.5:1 body floor.
     `glass_tint` makes it a glass tile (use on dark decks). Lay out 3-6 with columns()."""
     if glass_tint is not None:
@@ -2344,9 +2376,10 @@ def scorecard(slide, x, y, w, h, label, value, *, delta=None, caption=None, good
         cy = max(y + 0.5 + vsz / 72.0 * 1.2 + 0.08, y + h - 0.10 - delta_h - cap_h)
     if delta:
         d = str(delta).strip()
-        up = not d.startswith(("-", "▼"))            # unsigned / '+' = increase; sign required for a decrease
-        dc = good_c if (up == good_up) else bad_c
-        text(slide, px, cy, w - 0.5, 0.28, [[(("▲ " if up else "▼ ") + d.lstrip("+-▲▼ "), 12, dc, True, False)]], space_after=0)
+        way = _direction(d)                          # unsigned / '+' = increase; sign required for a decrease
+        dc = cap_c if way == 0 else good_c if ((way > 0) == good_up) else bad_c
+        bare = re.sub(r"^\((.*?)\)", r"\1", d.lstrip("+-\u2212\u2010\u2011\u2012\u2013\u2014▲▼△▽↑↓ "))
+        text(slide, px, cy, w - 0.5, 0.28, [[(("▲ " if way > 0 else "▼ ") + bare if way else d, 12, dc, True, False)]], space_after=0)
         cy += delta_h
     if caption:
         text(slide, px, cy, w - 0.5, cap_h, [[(caption, cap_size, cap_c, False, False)]], space_after=0)
@@ -4135,6 +4168,15 @@ def _max_font_pt(sh):
     return max(sizes) if sizes else None
 
 
+def _says_itself(sh):
+    """A mark nobody has to decode: an arrow or chevron from one thing to the next, or one its author declared as pure ornament."""
+    name = str(getattr(sh, "name", "") or "")
+    if name.split(":", 1)[0].startswith(DECOR_TAG) or "+decor" in name.split(":", 1)[0]:
+        return True
+    geom = sh._element.find(".//" + qn("a:prstGeom"))
+    return geom is not None and ("Arrow" in (geom.get("prst") or "") or geom.get("prst") in ("chevron", "homePlate"))
+
+
 def _declared_bleed(sh):
     n = str(getattr(sh, "name", "") or "")
     return n.startswith(BLEED_TAG) or "+bleed" in n.split(":", 1)[0]
@@ -4771,6 +4813,27 @@ def _attach_svg(pic, png_path):
         '</a:ext></a:extLst>' % (nsdecls("a", "r"), rid)))
 
 
+def _upright(path):
+    """`path`, or a turned copy when its pixels lie on their side. A phone stores a portrait photo lying down with a note to
+    turn it; PowerPoint, Keynote and LibreOffice do not read the note in a placed picture, so the photo arrived sideways and,
+    measured from the wrong side, cropped in the wrong place."""
+    from PIL import Image
+    try:
+        with Image.open(path) as im:
+            if int(im.getexif().get(274, 1) or 1) in (0, 1):
+                return path
+    except Exception:                                    # not a raster Pillow reads: the caller's own error says so
+        return path
+    import atexit, shutil, tempfile
+    import image_qc
+    fd, tmp = tempfile.mkstemp(suffix=_os_rg.path.splitext(str(path))[1].lower() or ".jpg", prefix="pic_upright_")
+    _os_rg.close(fd)
+    shutil.copyfile(path, tmp)
+    image_qc.fix_orientation(tmp)
+    atexit.register(lambda: _os_rg.path.exists(tmp) and _os_rg.remove(tmp))
+    return tmp
+
+
 def _cap_ppi(path, in_per_px, max_ppi):
     """A photo far denser than it is shown (a 6000 px camera JPEG in a 4 in frame) is resampled to
     `max_ppi` at its shown size into a temp file; anything else comes back as `path` untouched.
@@ -4830,6 +4893,7 @@ def picture(slide, path, x, y, w, h, fit="contain", alt=None, round=False, r=Non
     from PIL import Image
     if not os.path.exists(path):
         raise FileNotFoundError(f"picture(): image not found: {path} — generate it first, or fix the path")
+    path = _upright(path)
     with Image.open(path) as im:
         iw, ih = im.size
     if iw <= 0 or ih <= 0:
@@ -6874,20 +6938,69 @@ def measure_node(label, sub="", w=1.6, *, label_size=13, sub_size=9.5):
     return round(_stacked_text_h(lines, w - 0.12, pad=0.10), 4)
 
 
-def measure_table(rows, *, row_h=0.34):
-    """Height (inches) :func:`table` will occupy for ``rows`` — the same ``row_h * nrow`` the
-    component uses, so a table can go into a `vstack` or be cleared by a block below.
+_CELL_LR, _CELL_TB = 14 / 72.0, 4 / 72.0                 # a table cell's margins, both sides together, in inches
+
+
+def _table_cols(rows, w, size, font=None, header=True):
+    """Column widths for a table `w` wide: each as wide as its widest cell while they all fit. When they do not, no column is
+    set narrower than its longest word or its longest figure ("Verantwortu / ng", "12.0 / 00"), and the rest is shared by
+    how much each still wants."""
+    def natural(q):                                      # a renderer sets a little air between a figure and a Chinese word
+        return _natural_width_in([q], size, font) * (1.06 if _has_cjk(q[0]) and re.search(r"[A-Za-z0-9]", q[0]) else 1.0)
+
+    ncol = max(len(r) for r in rows)
+    pad, want, least = 0.24, [], []                      # cell margins + a little breathing room
+    for j in range(ncol):
+        cells = [(str(r[j]), bool(header and i == 0)) for i, r in enumerate(rows) if j < len(r)]
+        lines = [(ln, b) for c, b in cells for ln in re.split(r"[\n\v]", c)]
+        want.append(max([natural(q) for q in lines] + [0.4]) + pad)
+        words = [(p, b) for ln, b in lines for p in ([ln] if _digit_share(ln) >= 0.4 and len(ln) <= 16 else
+                                                     re.findall(r"[^\s\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef]+", ln))]
+        least.append(max([natural(q) for q in words] + [size / 72.0 * 2]) + _CELL_LR + 0.03)
+    if sum(want) <= w:
+        return [n * w / sum(want) for n in want]
+    least = [min(a, b) for a, b in zip(least, want)]
+    if sum(least) >= w:
+        long = max((c for r in rows for c in re.findall(r"\S+", " ".join(map(str, r)))), key=len)
+        print("[deckkit] table: {} columns at {:g}pt need {:.1f}in for their longest words and have {:.1f}in, so words such as {!r} "
+              "will break — a smaller size, a wider table or fewer columns".format(ncol, size, sum(least), w, long))
+        return [n * w / sum(least) for n in least]
+    more = (w - sum(least)) / (sum(want) - sum(least))
+    return [a + (b - a) * more for a, b in zip(least, want)]
+
+
+def _table_heights(rows, col_w, size, row_h, font=None, header=True, bold_row=None):
+    """Each row as tall as its tallest cell wraps to, and never under `row_h`: what PowerPoint makes of it when it opens the file."""
+    out = []
+    for i, r in enumerate(rows):
+        need, bold = row_h, bool(header and i == 0) or i == bold_row
+        for j, c in enumerate(r):
+            inner = max(0.1, col_w[j] - _CELL_LR)
+            lines = re.split(r"[\n\v]", str(c))
+            if len(lines) == 1 and (len(lines[0]) < 4 or _natural_width_in([(lines[0], bold)], size, font) <= inner):
+                n = 1
+            else:
+                n = sum(_measure_lines([(ln, bold)], size, inner, font=font) for ln in lines)
+            if n > 1 or size * 1.2 / 72.0 + _CELL_TB > row_h:
+                need = max(need, n * size / 72.0 * 1.2 * (CJK_LS if _has_cjk(str(c)) else 1.0) + _CELL_TB)
+        out.append(round(need, 4))
+    return out
+
+
+def measure_table(rows, *, row_h=0.34, w=None, col_w=None, size=13, font=None):
+    """Height (inches) :func:`table` will occupy for ``rows``, so a table can go into a `vstack` or be cleared by a block below.
+
+    Pass the ``w`` (and ``col_w`` / ``size`` / ``font``) the table is drawn with: cells that wrap make their row taller, and
+    only the width tells. Without ``w`` this is ``row_h`` a row, true for cells of one line.
 
     There is deliberately no ``header`` argument, though `table` takes one: row 0 IS the header,
     so it is already counted in ``rows`` and the flag cannot change the height. Accepting it for
     call-site symmetry would be a parameter that silently does nothing, which is the trap
     `check_param_reach.py` exists to catch.
-
-    A cell long enough to WRAP grows its row beyond ``row_h`` — python-pptx does that at render
-    time and it cannot be measured here, so keep cells terse and check the PNG (the same caveat
-    `table` documents).
     """
-    return round(row_h * len(rows), 4)
+    if w is None and col_w is None:
+        return round(row_h * len(rows), 4)
+    return round(sum(_table_heights(rows, col_w or _table_cols(rows, w, size, font), size, row_h, font)), 4)
 
 
 def measure_takeaway_rail(label, hero, body, w):
@@ -7260,29 +7373,31 @@ def hrule(slide, x, y, w, color=MUTE, weight=0.012):
 
 
 # ================================================================= native (editable) charts
-def series_from_csv(path, x_col, y_cols, *, delimiter=None, encoding="utf-8"):
+def series_from_csv(path, x_col, y_cols, *, delimiter=None, encoding=None):
     """Read a CSV/TSV into ``(categories, series)`` ready to hand straight to :func:`native_chart` /
     :func:`native_dual_axis` — so a deck built from a spreadsheet doesn't re-parse columns by hand
     every run. stdlib ``csv`` only (no pandas dependency).
 
     ``x_col`` = the category column (its header NAME or a 0-based index). ``y_cols`` = a list of value
-    columns (names or indices). Returns ``(categories: [str, ...], series: [(name, [float, ...]), ...])``.
-    Non-numeric / blank cells become ``0.0`` (thousands commas, %, and a leading currency symbol are
-    stripped first). ``delimiter`` is auto-sniffed (``, \\t ;``) when not given. Example::
+    columns (names or indices). Returns ``(categories: [str, ...], series: [(name, [float | None, ...]), ...])``.
+    An empty cell (also "-", "n/a") is ``None``: the chart leaves a gap there, because a month without a reading is not a
+    month at zero. A cell that holds words is an error naming its row. ``(300)``, ``−2%``, ``12 €`` and a decimal comma
+    (``3,5`` · ``1.234,5``, told from the whole column) are read as what they say. Separator (``, ; \\t |``) and encoding
+    (UTF-8, UTF-16, GB18030, cp1252) are found out when not given. Example::
 
         cats, series = dk.series_from_csv("q3.csv", "month", ["new", "returning"])
         dk.native_chart(s, 0.6, 1.4, 8, 3.4, cats, series, kind="column", highlight=0)
     """
-    import csv, os
+    import os
+    import deck_versions as dv                                         # owns how a file writes its numbers
     if not os.path.exists(path):
         raise FileNotFoundError(f"series_from_csv(): file not found: {path}")
-    with open(path, newline="", encoding=encoding) as fh:
-        sample = fh.read(4096); fh.seek(0)
-        if delimiter is None:
-            try: delimiter = csv.Sniffer().sniff(sample, delimiters=",\t;").delimiter
-            except Exception: delimiter = "\t" if "\t" in sample.splitlines()[0] else ","
-        rows = list(csv.reader(fh, delimiter=delimiter))
-    rows = [r for r in rows if any(c.strip() for c in r)]          # drop blank lines
+    if encoding:
+        with open(path, newline="", encoding=encoding) as fh:
+            content = fh.read()
+    else:
+        content = dv.file_text(path)
+    rows = dv.csv_rows(content, delimiter)
     if len(rows) < 2:
         raise ValueError(f"series_from_csv(): need a header + at least one data row in {path}")
     header = [h.strip() for h in rows[0]]
@@ -7292,19 +7407,26 @@ def series_from_csv(path, x_col, y_cols, *, delimiter=None, encoding="utf-8"):
         except ValueError:
             raise ValueError(f"series_from_csv(): column {col!r} not in header {header}")
     xi = _idx(x_col); yis = [_idx(c) for c in y_cols]
-    def _num(v):
-        s = (v or "").strip().lstrip("$€£¥").replace(",", "").rstrip("%").strip()
-        try: return float(s)
-        except ValueError: return 0.0
     cats = [ (r[xi].strip() if xi < len(r) else "") for r in rows[1:] ]
-    series = [ (header[yi] if yi < len(header) else f"col{yi}",
-                [ _num(r[yi] if yi < len(r) else "") for r in rows[1:] ]) for yi in yis ]
+    columns = [[r[yi] if yi < len(r) else "" for r in rows[1:]] for yi in yis]
+    whole = dv.cells_comma([c for col in columns for c in col])
+    series = []
+    for yi, col in zip(yis, columns):
+        name = header[yi] if yi < len(header) else f"col{yi}"
+        own, vals = dv.cells_comma(col), []
+        for n_row, cell in enumerate(col, 2):
+            try:
+                vals.append(dv.cell_number(cell, whole if own is None else own))
+            except ValueError as exc:
+                raise ValueError(f"series_from_csv(): row {n_row}, column {name!r}: {exc} — correct the file, or pick a "
+                                 f"column that holds values (an empty cell is a gap)") from None
+        series.append((name, vals))
     return cats, series
 
 
 def native_chart(slide, x, y, w, h, categories, series, *, kind="line_markers",
                  palette=None, dark=None, font=None, highlight=None, legend=True,
-                 value_fmt=None, smooth=True, zero_base=True, emphasize=None):
+                 value_fmt=None, smooth=False, zero_base=True, emphasize=None, value_labels=False):
     """An **EDITABLE native PowerPoint chart** (a real chart object: click to edit data/labels in
     PowerPoint, and **any non-Latin labels — CJK · Cyrillic · Greek · …** — render via PowerPoint's own
     fonts, **no tofu**, unlike the rasterised designed_charts recipes). Prefer this whenever editability
@@ -7336,6 +7458,12 @@ def native_chart(slide, x, y, w, h, categories, series, *, kind="line_markers",
     bar keeps the accent, the rest drop to grey) — the per-category form of the single-highlight
     rule, since `highlight` selects a whole SERIES and so can't pick one bar on a one-series chart.
 
+    ``value_labels=True`` writes each value on its mark and drops the value axis and grid that would say it twice: what
+    a chart of a dozen marks or fewer wants, and no reason to draw one from boxes.
+
+    A ``None`` in a series is a gap (no reading that month), never a zero. ``smooth=True`` rounds a line through its points:
+    the curve then passes values nobody measured, so it is off unless the quantity really is a smooth one.
+
     Inside a visual language `highlight=` keeps the others in soft hues of their own instead of one grey (stacked
     kinds too), and `emphasize=` washes the other bars in the lead's hue: one strong colour, the rest quiet."""
     dark = THEME.get("dark", False) if dark is None else dark   # the active language decides
@@ -7365,19 +7493,23 @@ def native_chart(slide, x, y, w, h, categories, series, *, kind="line_markers",
                                 Inches(x), Inches(y), Inches(w), Inches(h), cd)
     ch = gf.chart
     _theme_chart(ch, series, palette=palette, dark=dark, font=font, highlight=highlight,
-                 legend=legend, value_fmt=value_fmt, smooth=smooth, kind=kind,
-                 categories=categories)
+                 legend=legend, value_fmt=_local_fmt(value_fmt, [v for _, vals in series for v in vals if v is not None]),
+                 smooth=smooth, kind=kind, categories=categories)
     if not kind.startswith("bar"):
         fit_sequence_labels(ch, categories, w, 10)
+    else:
+        _every_row_named(ch, categories, h)
     # honest magnitude: a column/bar's LENGTH must encode value, so pin the axis to 0 (a non-zero
     # auto-min makes a bar encode value−min — the 'cropped-axis drama' that misreads magnitude).
-    if zero_base and kind in ("column", "bar", "column_stacked", "bar_stacked"):
-        try:
-            allv = [float(v) for _, vals in series for v in vals]
-            if allv and min(allv) >= 0:
-                ch.value_axis.minimum_scale = 0
-        except Exception:
-            pass
+    allv = [float(v) for _, vals in series for v in vals if v is not None]
+    if zero_base and kind in ("column", "bar", "column_stacked", "bar_stacked", "area", "area_stacked") and allv:
+        if min(allv) >= 0:
+            ch.value_axis.minimum_scale = 0
+        elif max(allv) <= 0:
+            ch.value_axis.maximum_scale = 0
+    if allv and min(allv) < 0:                         # the names stand under the plot, not across the bars below zero
+        from pptx.enum.chart import XL_TICK_LABEL_POSITION
+        ch.category_axis.tick_label_position = XL_TICK_LABEL_POSITION.LOW
     # single-highlight for a ONE-series bar/column chart: colour points per-category so one bar pops
     if emphasize is not None and kind in ("column", "bar") and len(series) == 1:
         pal = [_as_rgb(c) for c in (palette or (theme_series(1) if THEME else ACCENTS))]
@@ -7396,17 +7528,114 @@ def native_chart(slide, x, y, w, h, categories, series, *, kind="line_markers",
                     pt.format.line.width = Pt(0.75)
         except Exception:
             pass
+        _solid_below_zero(ch)
+    if value_labels:
+        _label_marks(ch, kind, _local_fmt(value_fmt, allv), font, dark)
     return ch
+
+
+# Languages that write 3,5 and 1.234,5, with the code an Excel number format names them by
+_COMMA_LCID = {"de": "407", "fr": "40C", "es": "C0A", "it": "410", "pt": "816", "nl": "413", "pl": "415", "ru": "419", "sv": "41D", "da": "406",
+               "nb": "414", "no": "414", "nn": "814", "fi": "40B", "cs": "405", "sk": "41B", "hu": "40E", "tr": "41F", "uk": "422", "el": "408",
+               "ro": "418", "bg": "402", "hr": "41A", "sr": "C1A", "sl": "424", "et": "425", "lv": "426", "lt": "427", "id": "421", "vi": "42A"}
+
+
+def _local_fmt(value_fmt, values=()):
+    """A number format that shows 3,5 where the deck's language (dk.LANG) writes 3,5: "0.0" becomes "[$-407]0.0" on a German deck.
+    A chart keeps numbers, not words, so this is where the notation belongs."""
+    tag = str(LANG or "").replace("_", "-").lower()
+    code = _COMMA_LCID.get(tag.split("-")[0])
+    if not code or tag in ("es-mx", "es-us", "es-pr", "de-ch", "de-li", "it-ch"):
+        return value_fmt
+    fmt = value_fmt
+    if fmt is None:
+        places = max([len(f"{abs(v):.2f}".rstrip("0").partition(".")[2]) for v in values] or [0])
+        fmt = "#,##0" + ("." + "0" * places if places else "")
+    return fmt if "[$" in fmt or not re.search(r"[#0][.,][#0]", fmt) else ";".join("[$-{}]{}".format(code, p) if p else p for p in fmt.split(";"))
+
+
+def _label_marks(ch, kind, fmt, font, dark):
+    from pptx.enum.chart import XL_LABEL_POSITION
+    ink = _th("ink", RGBColor(0xEA, 0xF2, 0xFF) if dark else RGBColor(0x22, 0x2A, 0x37))
+    stacked = "stacked" in kind
+    for ser in ch.series:                              # on the SERIES: one point's own label makes a series ignore the plot's
+        dl = ser.data_labels
+        dl.show_value = True
+        if fmt:
+            dl.number_format, dl.number_format_is_linked = fmt, False
+        if not kind.startswith("area"):
+            dl.position = (XL_LABEL_POSITION.CENTER if stacked else
+                           XL_LABEL_POSITION.OUTSIDE_END if kind.startswith(("column", "bar")) else XL_LABEL_POSITION.ABOVE)
+        f = dl.font
+        f.size, f.bold, f.name = Pt(12), True, numeral_face(_skin_number_face("0", font) or font, fallback=font or EAFONT or FONT)
+        try:
+            f.color.rgb = _legible_ink(ser.format.fill.fore_color.rgb) if stacked else ink
+        except Exception:
+            f.color.rgb = ink
+    ch.value_axis.visible = False
+    ch.value_axis.has_major_gridlines = False
+
+
+def _solid_below_zero(ch):
+    """A bar under zero keeps its colour. Where the file does not say so the format's default is "invert": the bar is drawn
+    white, which on a white page is no bar at all, and LibreOffice draws it upward."""
+    for ser in ch._chartSpace.xpath(".//c:barChart/c:ser"):
+        for el in [ser] + ser.findall(qn("c:dPt")):
+            for old in el.findall(qn("c:invertIfNegative")):
+                el.remove(old)
+            flag = el.makeelement(qn("c:invertIfNegative"), {"val": "0"})
+            before = [e for e in el if e.tag in {qn("c:" + t) for t in (("idx",) if el is not ser else ("idx", "order", "tx", "spPr"))}]
+            before[-1].addnext(flag)
+
+
+def _every_row_named(ch, categories, h):
+    """Each row of a bar chart keeps its name. PowerPoint drops every second one where the rows are closer than their labels
+    are tall, and a dropped name leaves a bar nobody can read."""
+    n = len(categories or [])
+    room = 72.0 * 0.86 * h / max(1, n)                                  # points a row has
+    if room >= 10 * 1.35:
+        return
+    ax = ch.category_axis
+    ax.tick_labels.font.size = Pt(max(7, int(2 * room / 1.25) / 2.0))
+    later = [e for e in ax._element if e.tag in (qn("c:tickMarkSkip"), qn("c:noMultiLvlLbl"), qn("c:extLst"))]
+    el = ax._element.makeelement(qn("c:tickLblSkip"), {"val": "1"})
+    later[0].addprevious(el) if later else ax._element.append(el)
+    if room < 9 * 1.25:
+        print("[deckkit] native_chart: {} bars in {:.1f}in leave {:.0f}pt a row, too little for a name one can read — make the "
+              "chart taller, or show the leading ones and fold the rest into one".format(n, h, room))
+
+
+_TIME_WORDS = (r"jan\w*|feb\w*|fév\w*|mar\w*|mär\w*|apr\w*|avr\w*|abr\w*|may|mai|mayo|jun\w*|juin|jul\w*|juil\w*|aug\w*|août|ago\w*|sep\w*|oct\w*|okt\w*|"
+               r"out\w*|nov\w*|dec\w*|dez\w*|déc\w*|dic\w*|q|h|w|wk|kw|fy|week|am|pm|mon|tue|wed|thu|fri|sat|sun|mo|di|mi|do|fr|sa|so|"
+               r"年|月|日|号|时|時|分|周|週|季度?|第|星期?|[一二三四五六七八九十上下半]")
+
+
+def is_sequence(categories):
+    """True when the labels are steps of one scale (times, dates, years, step 1, step 2 …), so that a missing one can be read
+    off its neighbours. "iPhone 12, iPhone 13 Pro, iPhone SE 3" all hold a digit too, and are names."""
+    cats = [unicodedata.normalize("NFKC", str(c)).strip().lower() for c in categories or []]
+    if len(cats) < 3 or not all(re.search(r"\d", c) for c in cats):
+        return False
+    nums = [tuple(int(x) for x in re.findall(r"\d+", c)) for c in cats]
+    bare = [re.sub(r"[\d\s:./'’,\-–—]+", " ", c).strip() for c in cats]
+    if all(re.fullmatch(r"(?:(?:" + _TIME_WORDS + r")\.?\s*)*", b) for b in bare) and (any(bare) or any(len(n) > 1 for n in nums)):
+        return True
+    stem = {re.sub(r"\d+", "#", c) for c in cats}
+    step = {b[-1] - a[-1] for a, b in zip(nums, nums[1:]) if len(a) == len(b) and a[:-1] == b[:-1]}
+    if len(stem) != 1 or not step or len({len(n) for n in nums}) != 1 or len({n[:-1] for n in nums}) != 1:
+        return False
+    years = not any(bare) and all(1500 <= n[-1] <= 2200 for n in nums)      # survey years are not evenly apart and still a scale
+    return (len(step) == 1 and step != {0}) or years and (min(step) > 0 or max(step) < 0)
 
 
 def fit_sequence_labels(ch, categories, w, size):
     """Label every n-th tick when a long SEQUENCE (clock times, dates, years, numbered steps) is wider than its axis.
 
     Forty-nine half-hour labels on one axis were broken into three-line shreds or turned on their side in every render
-    (2026-12-24). Only a sequence is thinned — more than 12 categories, each with a digit — because its missing labels can
+    (2026-12-24). Only a sequence is thinned (is_sequence, more than 12 of them), because its missing labels can
     be read off their neighbours; a dropped NAME cannot. `w` is the chart's width in inches, `size` the labels' points. True when it thinned them."""
     cats = [str(c) for c in categories or []]
-    if len(cats) <= 12 or not all(any(ch_.isdigit() for ch_ in c) for c in cats):
+    if len(cats) <= 12 or not is_sequence(cats):
         return False
     each = max(sum(1.0 if ord(q) > 0x2E7F else 0.56 for q in c) for c in cats) * size / 72.0 + 0.14
     skip = int(-(-len(cats) * each // max(0.5, w - 0.7)))
@@ -7438,6 +7667,7 @@ def _theme_chart(ch, series, *, palette, dark, font, highlight, legend, value_fm
     pal = [_as_rgb(c) for c in (palette or (theme_series(max(1, len(series))) if THEME else ACCENTS))]
     if len(pal) < len(series):              # a one-accent register drew two series in one red: ink and grey tell them apart
         pal += [c for c in (ink, muted) if c not in pal]
+        pal = _more_colours(pal, len(series))
     fname = font or EAFONT or FONT          # the deck's script font → non-Latin labels render (no tofu)
     # Lining figures inside the chart. lint_deck's OLDSTYLE_FIGURES warn is structurally blind here
     # (a chart is a GraphicFrame — has_text_frame is False), so this is the "prevented at the source"
@@ -7520,6 +7750,7 @@ def _theme_chart(ch, series, *, palette, dark, font, highlight, legend, value_fm
                 ser.format.fill.solid(); ser.format.fill.fore_color.rgb = col
             except Exception:
                 pass
+    _solid_below_zero(ch)
     # python-pptx writes font names into <a:latin> only, but PowerPoint renders CJK glyphs
     # (category/series labels like 一月/营收) from the <a:ea> slot — without this, a Chinese
     # deck's chart labels fall back to the theme's uncontrolled EA default font.
@@ -7551,7 +7782,7 @@ def native_dual_axis(slide, x, y, w, h, categories, left, right, *, left_name="A
     gf = slide.shapes.add_chart(XL_CHART_TYPE.LINE_MARKERS, Inches(x), Inches(y), Inches(w), Inches(h), cd)
     ch = gf.chart
     _theme_chart(ch, [(left_name, 1), (right_name, 1)], palette=palette, dark=dark, font=font,
-                 highlight=None, legend=True, value_fmt=None, smooth=True, kind="line_markers")
+                 highlight=None, legend=True, value_fmt=None, smooth=False, kind="line_markers")
     _chart_to_secondary(ch, dark=dark, font=font)
     return ch
 
@@ -7575,6 +7806,7 @@ def _chart_to_secondary(ch, *, dark, font):
     lc2.insert(2, ser1); prim.addnext(lc2)
     pa.append(parse_xml(f'<c:valAx {nsdecls("c", "a")}><c:axId val="{val2}"/><c:scaling>'
                         f'<c:orientation val="minMax"/></c:scaling><c:delete val="0"/><c:axPos val="r"/>'
+                        f'<c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/>'
                         f'{txpr}<c:crossAx val="{cat2}"/><c:crosses val="max"/></c:valAx>'))
     pa.append(parse_xml(f'<c:catAx {nsdecls("c")}><c:axId val="{cat2}"/><c:scaling>'
                         f'<c:orientation val="minMax"/></c:scaling><c:delete val="1"/><c:axPos val="b"/>'
@@ -7598,7 +7830,10 @@ def native_donut(slide, x, y, w, h, segments, center_value="", center_label="", 
     ink = RGBColor(0xEA, 0xF2, 0xFF) if dark else RGBColor(0x22, 0x2A, 0x37)
     mute = RGBColor(0x8A, 0x93, 0xA6) if dark else RGBColor(0x9A, 0xA0, 0xAE)
     fname = font or EAFONT or FONT
-    pal = [_as_rgb(c) for c in (palette or ACCENTS)]
+    pal = _more_colours(palette or ACCENTS, len(segments))
+    if len(segments) > 6:
+        print("[deckkit] native_donut: {} shares — a ring tells about five apart; keep the largest and fold the rest into one, "
+              "or rank them as bars".format(len(segments)))
     ch.has_title = False
     try:
         ch.font.name = fname; ch.font.color.rgb = ink; ch.font.size = Pt(11)
@@ -7608,7 +7843,7 @@ def native_donut(slide, x, y, w, h, segments, center_value="", center_label="", 
         pass
     for i, pt in enumerate(ch.series[0].points):
         try:
-            pt.format.fill.solid(); pt.format.fill.fore_color.rgb = pal[i % len(pal)]
+            pt.format.fill.solid(); pt.format.fill.fore_color.rgb = pal[i]
         except Exception:
             pass
     if center_value or center_label:
@@ -7644,13 +7879,13 @@ def native_pareto(slide, x, y, w, h, items, *, palette=None, dark=False, font=No
     pal = [_as_rgb(c) for c in (palette or ACCENTS)]
     _theme_chart(ch, [(count_name, 1), (cum_name, 1)], palette=pal, dark=dark, font=font,
                  highlight=0, legend=True, value_fmt=None, smooth=False, kind="column")
-    _chart_to_secondary(ch, dark=dark, font=font)
-    # count bars sit on the primary axis — pin it to 0 so bar length reads as count, not count−min
+    # count bars sit on the primary axis — pin it to 0 so bar length reads as count, not count−min. Before the second axis
+    # exists: once there are two, python-pptx's `value_axis` is the second one, and the percentages were pinned instead.
     if all(v >= 0 for v in vals):
-        try:
-            ch.value_axis.minimum_scale = 0
-        except Exception:
-            pass
+        ch.value_axis.minimum_scale = 0
+    _chart_to_secondary(ch, dark=dark, font=font)
+    if all(v >= 0 for v in vals):
+        ch.value_axis.minimum_scale, ch.value_axis.maximum_scale = 0, 100
     return ch
 
 
@@ -7697,6 +7932,15 @@ def native_bubble(slide, x, y, w, h, points, *, palette=None, dark=False, font=N
                 f.size = Pt(10); f.bold = False; f.name = fname; f.color.rgb = ink
         except Exception:
             pass
+    for i, p in enumerate(points):                     # the name of a point, the fourth thing a point can carry
+        if len(p) > 3 and p[3]:
+            from pptx.enum.chart import XL_LABEL_POSITION
+            lab = ch.series[0].points[i].data_label
+            lab.text_frame.text = str(p[3])
+            lab.position = XL_LABEL_POSITION.RIGHT
+            f = lab.text_frame.paragraphs[0].runs[0].font
+            f.size = Pt(11); f.name = fname; f.color.rgb = ink
+            _set_ea(lab.text_frame.paragraphs[0].runs[0]._r.get_or_add_rPr(), fname)
     return ch
 
 
@@ -7783,42 +8027,32 @@ def table(slide, x, y, w, rows, col_w=None, header=True, highlight=None,
     one row that matters — a results table exists to make ONE comparison obvious, not to be
     read cell by cell. `numeric_cols` = column indices to right-align (numbers read better
     right-aligned). Notation is typed as it reads, `"O(n²·d)"`, `"O(logₖ n)"`: a table with
-    formulas in it is still this one native table, not text boxes on drawn lines. `col_w` = column widths in inches (defaults to an equal split of `w`).
+    formulas in it is still this one native table, not text boxes on drawn lines. `col_w` = column widths in inches (default:
+    from the cells, no word broken).
 
     Styled with NO PowerPoint theme — no banded blue, no gridlines: just a top rule, a rule
-    under the header, and a bottom rule, so it reads like a paper table. Returns the bottom
-    y so the caller keeps a GUTTER below it.
+    under the header, and a bottom rule, so it reads like a paper table. A cell that wraps makes its row taller. Returns the
+    bottom y of the table as drawn, so the caller keeps a GUTTER below it; `measure_table` gives it beforehand.
 
     NOTE: on a *presented* slide keep cells terse and highlight one row — it's a slide, not a
     spreadsheet. A **read-alone reference / appendix** table can legitimately be denser (more rows,
-    smaller `row_h`, per-column rules) since the reader studies it without a narrator. A cell long
-    enough to wrap past `row_h` will grow the row, so verify the render. For a *trend*, prefer a chart
+    smaller `row_h`, per-column rules) since the reader studies it without a narrator. For a *trend*, prefer a chart
     (`equation_png`/matplotlib or a dedicated figure-making workflow, if available);
     a table is for exact values."""
     ncol = max(len(r) for r in rows)
     nrow = len(rows)
-    if col_w is None:
-        # content-aware default: size each column to its widest cell (so a text label column isn't
-        # starved into widows while numeric columns waste space), then normalise to span w.
-        pad = 0.24                                     # cell L+R margins + a little breathing room
-        natw = []
-        for j in range(ncol):
-            mx = 0.0
-            for i in range(nrow):
-                txt = rows[i][j] if j < len(rows[i]) else ""
-                mx = max(mx, _natural_width_in([(txt, header and i == 0)], size, font))
-            natw.append(max(mx, 0.4) + pad)
-        tot_w = sum(natw) or w
-        col_w = [nw * w / tot_w for nw in natw]
-    h = row_h * nrow
+    if col_w is None:                                  # from the cells, so a label column is not starved into widows
+        col_w = _table_cols(rows, w, size, font, header)
+    hi_row = (highlight + (1 if header else 0)) if highlight is not None else None
+    heights = _table_heights(rows, col_w, size, row_h, font, header, hi_row)
+    h = sum(heights)
     tbl = slide.shapes.add_table(nrow, ncol, Inches(x), Inches(y), Inches(w), Inches(h)).table
     _clear_table_style(tbl)
     for j, cw in enumerate(col_w):
         tbl.columns[j].width = Inches(cw)
     numeric = set(numeric_cols or [])
-    hi_row = (highlight + (1 if header else 0)) if highlight is not None else None
     for i in range(nrow):
-        tbl.rows[i].height = Inches(row_h)
+        tbl.rows[i].height = Inches(heights[i])
         is_head = header and i == 0
         is_hi = (i == hi_row)
         for j in range(ncol):
@@ -12298,13 +12532,13 @@ def bullet_graph(slide, x, y, w, rows, *, bands=(0.6, 0.85), accent=None, row_h=
             box(slide, X(edges[i]), by, max(0.02, X(edges[i + 1]) - X(edges[i])), band_h,
                 fill=bc[min(i, len(bc) - 1)])
         mh = band_h * 0.42                                    # measure bar (accent), thinner, centred
-        box(slide, X(0.0), cy - mh / 2.0, max(0.02, X(actual) - X(0.0)), mh, fill=acc, round=True, r=mh * 0.35)
+        box(slide, X(0.0), cy - mh / 2.0, max(0.02, X(actual) - X(0.0)), mh, fill=acc, round=True, r=mh * 0.35).name = "bullet_bar"
         tk_h = band_h * 1.14                                  # target tick, taller than the bands
         box(slide, X(target) - 0.012, cy - tk_h / 2.0, 0.024, tk_h, fill=tc)
         text(slide, x, yy, lw - 0.1, row_h, [[(label, 11, ink_, True, False, font or FONT)]],
              anchor=MSO_ANCHOR.MIDDLE, space_after=0)
         text(slide, bx + bw + 0.06, yy, value_w - 0.08, row_h,
-             [[(f"{actual:g}{unit}", 11.5, ink_, True, False, font or FONT)]],
+             [[(f"{_fmt_value('{:g}', actual)}{unit}", 11.5, ink_, True, False, font or FONT)]],
              anchor=MSO_ANCHOR.MIDDLE, space_after=0)
         yy += row_h + gap
     return yy
@@ -12344,10 +12578,10 @@ def range_bars(slide, x, y, w, rows, lo=None, hi=None, *, accent=None, row_h=0.5
             round=True, r=bar_h * 0.4)
         if show_ends:
             text(slide, X(low) - 0.92, cy - 0.13, 0.86, 0.26,
-                 [[(f"{low:g}{unit}", 9.5, lc, False, False, font or FONT)]],
+                 [[(f"{_fmt_value('{:g}', low)}{unit}", 9.5, lc, False, False, font or FONT)]],
                  align=PP_ALIGN.RIGHT, anchor=MSO_ANCHOR.MIDDLE, space_after=0)
             text(slide, X(high) + 0.06, cy - 0.13, 0.92, 0.26,
-                 [[(f"{high:g}{unit}", 9.5, lc, False, False, font or FONT)]],
+                 [[(f"{_fmt_value('{:g}', high)}{unit}", 9.5, lc, False, False, font or FONT)]],
                  anchor=MSO_ANCHOR.MIDDLE, space_after=0)
         if point is not None:
             box(slide, X(float(point)) - 0.012, cy - bar_h * 0.92, 0.024, bar_h * 1.84, fill=pc)
@@ -12422,6 +12656,7 @@ def meter_bar(slide, x, y, w, frac, *, label=None, value=None, value_unit=None,
         # up effectively square, which is correct — a 1% mark SHOULD look like a 1% mark.
         fw = w * f
         fb = box(slide, x, yt, fw, h, fill=acc, round=True, r=min(h, fw) / 2)
+        fb.name = "meter_bar"
         if _skin("rule") != "solid":                    # a line-skin track runs through the bar, by design
             overlap_intent(fb, "the meter's value bar rides on its track line")
     if value is not None:
@@ -13201,7 +13436,8 @@ def _motif_faults(prs):
                             sz = max(sz, r_.font.size.pt)
                 texts2.append((bb, sz))
             elif not _is_text(sh) and bb[2] * bb[3] < W2 * H2 * 0.55 \
-                    and ":camera crop" not in str(sh.name or "") and not vl_name(sh):   # nor a language's own furniture
+                    and ":camera crop" not in str(sh.name or "") and not vl_name(sh) \
+                    and not _says_itself(sh):                                   # nor a language's own furniture
                 # (a part of a scene.World drawing — the windows of a tower, the trees of a park — is
                 # read as part of the object it draws; the plan's `world:` line names the world.)
                 # TEXTURE is excluded, and the test for texture is CONTRAST, not a count. A
@@ -13249,6 +13485,9 @@ def _motif_faults(prs):
                        and not (t[0] > x1 + 0.55 or t[0] + t[2] < x0 - 0.55
                                 or t[1] > y1 + 0.40 or t[1] + t[3] < y0 - 0.40)
                        for t, sz in texts2)
+            # …or every mark carries its own number or word inside it (the discs of numbered steps)
+            near = near or all(any(b[0] <= t[0] + t[2] / 2 <= b[0] + b[2] and b[1] <= t[1] + t[3] / 2 <= b[1] + b[3]
+                                   for t, _sz in texts2) for b in bbs)
             # …or every mark has words of its OWN beside it, at any size under the title's (the four icons of a process, each
             # over its step's name): the nearest text of each within reach — a mark's own size, for a large one — and no text
             # naming two of them
@@ -13920,12 +14159,13 @@ def _deck_level_faults(prs):
                             "a list and a diagram. Delete one, or let the component own the label"))
 
     rows = []
+    import lint_deck                       # one list of the words a source line opens with, in every language the lint knows
     for n, slide in enumerate(prs.slides, 1):
         for sh in slide.shapes:
             if not getattr(sh, "has_text_frame", False):
                 continue
             t = (sh.text_frame.text or "").strip()
-            if t.startswith(("来源", "Source", "Bron", "出典", "출처")):
+            if t.startswith(("来源", "Source", "Bron", "出典", "출처")) or lint_deck._SRC_HEAD.match(t):
                 rows.append((n, sh.top / 914400.0, t))
     if len(rows) >= 3:                     # fewer than 3 does not establish a slot
         med = statistics.median(r[1] for r in rows)
@@ -14133,13 +14373,13 @@ def _lint_layout_impl(prs, *, verbose=True, strict=False, overlap_tol=0.05, esca
         # candidate CARD/PANEL/CHIP containers a label should sit inside: filled, boxy auto-shapes —
         # wide AND tall enough to be a panel (so thin accent rails, icon tiles and badges are excluded),
         # and not a full-bleed background. Chip/node-sized boxes count, so their labels get escape-checked.
-        containers = []; containers_z = []
+        containers = []; containers_z = []; laid_across = []       # the last: a panel set across others on purpose holds only its words
         for sh, bb, st, ink, r in info:
             full_bleed = bb[2] >= W*0.92 and bb[3] >= H*0.92
             if _has_fill(sh) and "AUTO_SHAPE" in st and _rectish(sh) and not full_bleed \
                     and bb[2] >= 0.8 and bb[3] >= 0.35 and 0.5 <= bb[2]*bb[3] <= W*H*0.85 \
                     and ":camera crop" not in str(sh.name or ""):   # a scene.World part is a drawing, not a card
-                containers.append(bb); containers_z.append((bb, zof.get(id(sh), 0)))
+                containers.append(bb); containers_z.append((bb, zof.get(id(sh), 0))); laid_across.append(_declared_overlap(sh))
         # ---- CONNECTOR_IN_BOX: an arrow/line endpoint that lands in a block's CENTRAL zone AND is
         #      drawn ABOVE that block (so the stroke shows crossing the interior, across its own
         #      label) — the "spokes emanate from the hub's centre" defect. Runs over `conns` (EVERY
@@ -14379,6 +14619,10 @@ def _lint_layout_impl(prs, *, verbose=True, strict=False, overlap_tol=0.05, esca
             sides = [s for s, c in (("left", child[0] < host[0]-etol), ("top", child[1] < host[1]-etol),
                                     ("right", child[0]+child[2] > host[0]+host[2]+etol),
                                     ("bottom", child[1]+child[3] > host[1]+host[3]+etol)) if c]
+            ends = (child[0], child[1]), (child[0] + child[2], child[1] + child[3])
+            if kind != "text" and (_declared_overlap(sh) or laid_across[hidx]) \
+                    or any(d and all(_contains(cb, e) for e in ends) for cb, d in zip(containers, laid_across)):
+                sides = []                       # set across an edge on purpose, or wholly on a panel that is
             if sides:
                 lbl = f"\"{_snip(sh.text_frame.text,24)}…\" " if kind == "text" else ""
                 findings.append((n, "WARN", "ESCAPES_CARD",
@@ -14494,7 +14738,7 @@ def _lint_layout_impl(prs, *, verbose=True, strict=False, overlap_tol=0.05, esca
             _key = _fs if _fs else _ink[3]            # font size when known, else ink height
             if _head is None or _key > _head[0]:
                 _head = (_key, t)
-        if _head is not None:
+        if _head is not None and not re.fullmatch(r"\s*0?\d\s*", _head[1][0].text_frame.text):    # the "3" of a third step
             _ht = _deflate(_head[1])
             _hbot = _ht[1] + _ht[3]
             _below = None
@@ -14656,7 +14900,7 @@ def _bez(p0, p1, p2, p3, n=24):
 
 
 def sankey(slide, x, y, w, h, links, *, node_w=0.26, gap=0.14, accents=None, ink=None,
-           mute=None, value_fmt="{:.0f}", label_size=10.5, font=None, col_labels=None,
+           mute=None, value_fmt="{:g}", label_size=10.5, font=None, col_labels=None,
            node_fill=None, curve=0.55, label_w=1.45):
     """FLOW RIBBONS between staged nodes — where a quantity GOES, with width = how much.
 
@@ -14755,7 +14999,8 @@ def sankey(slide, x, y, w, h, links, *, node_w=0.26, gap=0.14, accents=None, ink
 
     # ---- ribbons (drawn first, so the nodes sit on top of their ends) ----------------------
     key_col = columns[1] if ncol > 2 else columns[-1]
-    colour = {nd: acc[i % len(acc)] for i, nd in enumerate(key_col)}
+    acc = _more_colours(acc, max(len(acc), len(key_col)))
+    colour = {nd: acc[i] for i, nd in enumerate(key_col)}
     out_cur = {nd: rects[nd][1] for nd in order}
     in_cur = {nd: rects[nd][1] for nd in order}
     # Stack each node's links in the order of the OTHER end's vertical position. This is the
@@ -14780,7 +15025,7 @@ def sankey(slide, x, y, w, h, links, *, node_w=0.26, gap=0.14, accents=None, ink
     for nd in order:
         nx, ny, nw, nh = rects[nd]
         box(slide, nx, ny, nw, nh, fill=node_fill or colour.get(nd, mute_c))
-        lab = f"{nd}  {value_fmt.format(total[nd])}" if value_fmt else str(nd)
+        lab = f"{nd}  {_fmt_value(value_fmt, total[nd])}" if value_fmt else str(nd)
         c = col[nd]
         if c == 0:
             text(slide, nx - label_w, ny, label_w - 0.12, max(nh, 0.24),
@@ -14869,7 +15114,7 @@ def iso_bars(slide, x, y, w, h, values, *, labels=None, base=None, highlight=Non
         # clear the label above ALL of it, not just the centre, or it lands on the face.
         top_apex = oy - bh - depth * _ISO_SIN30
         text(slide, ox - 0.7, top_apex - 0.34, bw + 1.4, 0.3,
-             [[(value_fmt.format(v), label_size + 2, hi if highlight == i else _as_rgb(DEEP),
+             [[(_fmt_value(value_fmt, v), label_size + 2, hi if highlight == i else _as_rgb(DEEP),
                 True, False, font or FONT)]], align=PP_ALIGN.CENTER, space_after=0, wrap=False)
         if labels and i < len(labels):
             base_y = oy + depth * _ISO_SIN30 + 0.08
@@ -15447,6 +15692,8 @@ def device_frame(slide, path, x, y, w, h, *, chrome="browser", url=None, accent=
 
 
 if __name__ == "__main__":          # `python3 deckkit.py deck.pptx` → lint a finished file
+    from _console import helped
+    helped(__doc__)
     import sys
     if len(sys.argv) > 1:
         lint_layout(Presentation(sys.argv[1]))

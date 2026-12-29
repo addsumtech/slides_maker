@@ -143,7 +143,7 @@ ok("native_pareto (editable)", lambda: dk.native_pareto(S(), 0.6, 1, 8, 4, [("�
    dark=True, count_name="数量", cum_name="累计 %"))    # CJK deck → pass the CJK series names explicitly
 ok("native_bubble (editable)", lambda: dk.native_bubble(S(), 0.6, 1, 8, 4, [(1, 2, 30), (2, 3, 55), (3, 2.4, 20)], dark=True))
 def _csv_chart():
-    p = os.path.join(TMP, "_s.csv"); open(p, "w").write("m,a,b\nJ,1,\"2,000\"\nF,3,4\n")
+    p = os.path.join(TMP, "_s.csv"); open(p, "w", encoding="utf-8").write("m,a,b\nJ,1,\"2,000\"\nF,3,4\n")
     cats, series = dk.series_from_csv(p, "m", ["a", "b"])
     assert cats == ["J", "F"] and series[0] == ("a", [1.0, 3.0]) and series[1][1] == [2000.0, 4.0], "series_from_csv parse"
     dk.native_chart(S(), 0.6, 1, 6, 3, cats, series, kind="column")
@@ -871,7 +871,7 @@ def _picture_weight_and_svg():
     Image.new("RGBA", (96, 96), (194, 24, 91, 255)).save(png)
     plain = dk.picture(s, png, 0.5, 4, 1, 1)
     assert not plain._element.xpath(".//*[local-name()='svgBlip']"), "svgBlip without a twin"
-    with open(icons.svg_sibling(png), "w") as fh:
+    with open(icons.svg_sibling(png), "w", encoding="utf-8") as fh:
         fh.write('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" fill="#C2185B"/></svg>')
     ic = dk.icon(s, png, 2, 4, 1)
     blip = ic._element.xpath(".//*[local-name()='svgBlip']")

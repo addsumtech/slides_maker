@@ -133,6 +133,8 @@ def preview_direction(style_path, out_path, name=""):
 
 
 if __name__ == "__main__":
+    from _console import helped
+    helped(__doc__)
     if len(sys.argv) < 3:
         print("usage: python3 archetypes.py STYLE.py OUT.pptx [name]")
         raise SystemExit(2)

@@ -148,7 +148,7 @@ def main() -> int:
         Path(a.json).write_text(json.dumps(
             {"deck": str(deck), "sources": read, "n": a.n,
              "quoted": quoted, "composed": composed, "absent_hard": hard},
-            ensure_ascii=False, indent=2))
+            ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"\n  [json] wrote {a.json}")
     return 0
 

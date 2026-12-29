@@ -579,13 +579,22 @@ def _design_plan_parity(gate, base: Path) -> list[str]:
     if any("dispatch" in m for m in errs(d, x, ev)):
         out.append("Codex: a no-dispatch-on-host plan beside an honest self-review was refused")
 
-    # FORM REACH: a build of raw box/text with no recorded decision
+    # DRAWN CHART: a low component count is no fault; bars put together from rectangles are, unless a reason is recorded
     (d / "build_deck.py").write_text("import deckkit as dk\ndk.box(s, 1, 1, 2, 2)\ndk.text(s, 1, 1, 2, 1, [])\n")
-    if not any("form reach" in m for m in errs(d, x)):
-        out.append("Codex: an all-box/text build with no form-reach decision passed")
+    if any("DRAWN CHART" in m or "form reach" in m for m in errs(d, x)):
+        out.append("Codex: an all-box/text build was refused for its component count")
+    import deckkit as _dk
+    from pptx import Presentation as _P
+    _p = _P(str(x))
+    for _i, _v in enumerate((94, 81, 57)):
+        _dk.box(_p.slides[1], 3, 1.2 + 0.7 * _i, _v / 94 * 4, 0.4, fill=_dk.BLUE)
+        _dk.text(_p.slides[1], 7.2, 1.2 + 0.7 * _i, 1.2, 0.4, [[(str(_v) + "%", 14, _dk.DEEP, True, False)]])
+    _p.save(str(x))
+    if not any("DRAWN CHART" in m for m in errs(d, x)):
+        out.append("Codex: a chart drawn from rectangles passed with no recorded reason")
     fr = {"design": {"form_reach": {"waived": "a hand-ruled ledger page that no component draws"}}}
-    if any("form reach" in m for m in errs(d, x, fr)):
-        out.append("Codex: a form-reach decision recorded with a reason was still refused")
+    if any("DRAWN CHART" in m for m in errs(d, x, fr)):
+        out.append("Codex: a drawn chart kept with a written reason was still refused")
 
     # DENSITY: a wall of words on every slide; only the USER's text-heavy choice waives it
     d2 = base / "dense"

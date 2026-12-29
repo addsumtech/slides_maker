@@ -412,7 +412,7 @@ def _generate_one(prompt, out_path, *, orientation, timeout, refs=(), ref_intent
         stdout = ""
         try:
             stdout = subprocess.run(cmd, cwd=str(work), stdin=subprocess.DEVNULL,
-                                    capture_output=True, text=True, timeout=timeout).stdout or ""
+                                    capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout).stdout or ""
         except subprocess.TimeoutExpired as exc:
             out = exc.stdout
             stdout = out.decode("utf-8", "replace") if isinstance(out, bytes) else (out or "")

@@ -183,7 +183,7 @@ def assets_missing(name):
     # a package that ships no pictures (SkillHub accepts no image files) has no assets/: its samples live in the
     # source repository, where this check runs on them
     if vl.ASSETS.exists():
-        man = json.loads((vl.ASSETS / "samples" / "manifest.json").read_text())
+        man = json.loads((vl.ASSETS / "samples" / "manifest.json").read_text(encoding="utf-8"))
         for st in stems:
             if not (vl.ASSETS / "samples" / (st + ".jpg")).exists():
                 probs.append("{}: no bundled sample {}.jpg".format(name, st))

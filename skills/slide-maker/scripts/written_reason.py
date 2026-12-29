@@ -54,3 +54,23 @@ except Exception:
 if __name__ == "__main__":                      # a one-line sanity check, not a test suite
     for s in ("看过了，不用再审", "the box is a fixed template slot", "", None):
         print(reason_width(s), repr(s))
+
+
+SMALL_JOB = 3       # slides: what `tiny-ask` covers, one or two pages and at most a cover (composition_probe.py holds the same bound)
+
+
+def small_job_fault(record, slides) -> str:
+    """'' or the refusal: a record that waives a step as `tiny-ask` on a deck that is not one."""
+    def claims(node, path=""):
+        if isinstance(node, dict):
+            if str(node.get("waived_category") or "").strip().lower() == "tiny-ask" and node.get("waived"):
+                yield path
+            for k, v in node.items():
+                yield from claims(v, (path + "." if path else "") + str(k))
+    if not slides or slides <= SMALL_JOB:
+        return ""
+    said = list(claims(record))
+    return "" if not said else (
+        "`tiny-ask` is claimed for {} on a {}-slide deck. That waiver is for a job of 1-2 slides (at most {} with a cover): "
+        "do the step{}, or name the real reason it was left out.".format(
+            ", ".join("`%s`" % s for s in said), slides, SMALL_JOB, "" if len(said) == 1 else "s"))

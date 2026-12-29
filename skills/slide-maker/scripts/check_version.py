@@ -129,7 +129,7 @@ def write_cache(d: dict) -> None:
 def _git(*args: str) -> str | None:
     try:
         r = subprocess.run(["git", "-C", str(SKILL_ROOT), *args],
-                           capture_output=True, text=True, timeout=GIT_TIMEOUT)
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=GIT_TIMEOUT)
         return r.stdout.strip() if r.returncode == 0 else None
     except Exception:
         # subprocess.run's own timeout= is used deliberately: macOS has no `timeout` binary,

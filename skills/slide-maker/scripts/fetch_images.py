@@ -43,9 +43,11 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import ipaddress
 import json
 import os
 import re
+import socket
 import sys
 import tempfile
 import time
@@ -107,10 +109,48 @@ def _cache_dir():
     return d
 
 
+MAX_BYTES = 60 * 1024 * 1024          # no photo a slide can use is larger; an endless reply must not fill the disk
+_PRIVATE = [ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "100.64.0.0/10", "fc00::/7")]
+
+
+def _check_public(url):
+    """Refuse an address that is not on the public web. The image addresses come from a search service that indexes other people's
+    sites, so one of them could name this machine, its network or a cloud host's metadata service."""
+    at = urllib.parse.urlsplit(url)
+    if at.scheme not in ("http", "https") or not at.hostname:
+        raise urllib.error.URLError("not a web address: {}".format(url[:80]))
+    host = at.hostname
+    try:
+        found = [ipaddress.ip_address(host)]
+    except ValueError:
+        if host == "localhost" or host.endswith((".localhost", ".local", ".internal")):
+            raise urllib.error.URLError("not a public host: {}".format(host)) from None
+        if urllib.request.getproxies().get(at.scheme):
+            return                                       # the proxy looks the name up, not this machine
+        try:
+            found = [ipaddress.ip_address(a[4][0].split("%")[0]) for a in socket.getaddrinfo(host, None)]
+        except OSError:
+            return                                       # unknown name: the request itself says so
+    for ip in found:                                     # (198.18.0.0/15 is let through: local proxy apps hand it out for every name)
+        ip = getattr(ip, "ipv4_mapped", None) or ip
+        if ip.is_loopback or ip.is_link_local or ip.is_unspecified or ip.is_multicast or any(
+                ip in net for net in _PRIVATE if net.version == ip.version):
+            raise urllib.error.URLError("{} is an address inside a private network".format(host))
+
+
+class _PublicOnly(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        _check_public(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
 def _get(url, *, timeout=20, binary=False):
+    _check_public(url)
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        data = r.read()
+    with urllib.request.build_opener(_PublicOnly).open(req, timeout=timeout) as r:
+        data = r.read(MAX_BYTES + 1)
+    if len(data) > MAX_BYTES:
+        raise urllib.error.URLError("larger than {} MB".format(MAX_BYTES // 1048576))
     return data if binary else json.loads(data.decode("utf-8", "replace"))
 
 
@@ -456,8 +496,13 @@ def none_found_token(sources, *, reason="none"):
     return "searched ({}), {}".format(named, tail)
 
 
+_IMAGE_STARTS = (b"\xff\xd8\xff", b"\x89PNG", b"GIF8", b"II*\x00", b"MM\x00*")
+
+
 def _download(url, dest, *, timeout=60):
     data = _TRANSPORT(url, timeout=timeout, binary=True)
+    if not data.startswith(_IMAGE_STARTS) and data[8:12] != b"WEBP":      # an error page saved as .jpg broke the build much later
+        raise urllib.error.URLError("the reply is not a picture (it starts {!r})".format(data[:16]))
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_bytes(data)
     return hashlib.sha256(data).hexdigest()

@@ -46,3 +46,12 @@ def safe_stdio():
             # reconfigure). Never raise from a helper whose whole job is to stop a crash.
             pass
     return changed
+
+
+def helped(doc):
+    """First line of a script's `__main__` block when it reads sys.argv itself: `-h`/`--help` prints what the script says about
+    itself and stops. Without it the flag was taken for a file name, or the whole job ran (21 scripts, 2026-12-29)."""
+    if any(a in ("-h", "--help") for a in sys.argv[1:]):
+        safe_stdio()
+        print((doc or "").strip())
+        raise SystemExit(0)

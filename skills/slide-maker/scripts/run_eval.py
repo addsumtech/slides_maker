@@ -186,7 +186,7 @@ def hard_findings(pptx):
     """The render-time lint's HARD findings. `--static` keeps a static deck from failing on the
     advisory NO BUILDS; the [warn]/[stats] lines are advisory by definition and not asserted."""
     r = subprocess.run([sys.executable, os.path.join(HERE, "lint_deck.py"), pptx, "--static"],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, encoding="utf-8", errors="replace", env=dict(os.environ, PYTHONIOENCODING="utf-8"))
     return [l.strip() for l in (r.stdout or "").splitlines()
             if re.match(r"\s*slide \d+:", l) and "[warn]" not in l]
 

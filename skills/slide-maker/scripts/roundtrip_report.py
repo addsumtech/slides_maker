@@ -166,4 +166,6 @@ except Exception:
 
 
 if __name__ == "__main__":
+    from _console import helped
+    helped(__doc__)
     raise SystemExit(main(sys.argv[1:]))

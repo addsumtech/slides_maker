@@ -302,6 +302,93 @@ def _clusters(shapes):
     return dedup
 
 
+KIT_BARS = ("meter_bar", "bullet_bar")                     # what deckkit names the bars of its own progress and target rows
+
+
+def drawn_charts(prs):
+    """Bar and column charts put together from rectangles: [{"slide", "kind", "names", "values"}].
+
+    Three or more filled rectangles of one thickness on one baseline whose LENGTHS follow the numbers written beside them. That
+    is a chart in every respect but one: whoever gets the deck cannot open its data and correct a figure. Three equal cards, a
+    row of tiles and a timeline do not qualify, nor do lengths that follow no number on the slide."""
+    out = []
+    num = re.compile(r"(?<![\w.,])\d[\d.,\u00a0\u202f]*")
+    import deck_versions as dv
+    texts_all = []
+    for sl in prs.slides:
+        for sh in sl.shapes:
+            if getattr(sh, "has_text_frame", False):
+                texts_all.append(sh.text_frame.text)
+    comma = dv.decimal_comma("\n".join(texts_all))
+
+    def figures(t):
+        got = []
+        for m in num.finditer(dv.dot_notation(t, comma)):
+            try:
+                v = dv.cell_number(m.group(0).rstrip(".,"))
+            except ValueError:
+                continue
+            if v:
+                got.append(abs(v))
+        return got
+
+    for n, sl in enumerate(prs.slides, 1):
+        rects, texts = [], []
+        for sh in sl.shapes:
+            try:
+                x, y, w, h = (v / 914400.0 for v in (sh.left, sh.top, sh.width, sh.height))
+            except TypeError:                                       # a placeholder without its own place
+                continue
+            words = sh.text_frame.text.strip() if getattr(sh, "has_text_frame", False) else ""
+            nm = str(sh.name or "")
+            try:
+                bar = sh.shape_type is not None and "AUTO_SHAPE" in str(sh.shape_type) and sh.fill.type is not None \
+                    and "BACKGROUND" not in str(sh.fill.type) and "RECTANGLE" in str(sh.auto_shape_type)
+            except Exception:
+                bar = False
+            if bar and w > 0.02 and h > 0.02 and not nm.startswith(KIT_BARS):
+                rects.append((x, y, w, h))
+            if words:
+                texts.append((x, y, w, h, words))
+        for kind in ("bar", "column"):
+            # as (baseline, thickness, position across, length): one test for both directions
+            marks = [(x, h, y + h / 2, w) if kind == "bar" else (y + h, w, x + w / 2, h) for x, y, w, h in rects]
+            groups = {}
+            for b, thick, at, length in marks:
+                key = next((k for k in groups if abs(k[0] - b) < 0.03 and abs(k[1] - thick) < 0.03), (b, thick))
+                groups.setdefault(key, {}).setdefault(round(at, 1), []).append(length)
+            for (base, thick), rows in groups.items():
+                if len(rows) < 3 or thick > 1.6:
+                    continue
+                order = sorted(rows)
+                near = min(b - a for a, b in zip(order, order[1:])) / 2
+                beside = {}
+                for at in order:
+                    beside[at] = [t for t in texts if abs((t[1] + t[3] / 2 if kind == "bar" else t[0] + t[2] / 2) - at) <= max(near * 0.7, 0.06)]
+                cand = {at: [v for t in beside[at] for v in figures(t[4])][:4] for at in order}
+                best = []
+                for at in order:
+                    for length in rows[at]:
+                        for v in cand[at]:
+                            k = length / v
+                            hit = [(q, u) for q in order for u in cand[q][:4]
+                                   if any(abs(ln - k * u) <= max(0.025 * ln, 0.02) for ln in rows[q])]
+                            hit = list({q: u for q, u in reversed(hit)}.items())
+                            if len(hit) > len(best):
+                                best = hit
+                best.sort()
+                if len(best) >= 3 and len(best) >= 0.6 * len(rows) and len({round(v, 6) for _q, v in best}) >= 3:
+                    names = []
+                    for q, _v in best:
+                        w_ = [t for t in beside[q] if re.search(r"[^\W\d_]{2,}", t[4])]
+                        names.append(" ".join(min(w_, key=lambda t: (t[0], t[1]))[4].split())[:40] if w_ else "")
+                    out.append({"slide": n, "kind": kind, "names": names, "values": [v for _q, v in best]})
+                    break
+            if out and out[-1]["slide"] == n:
+                break
+    return out
+
+
 def audit(script_path, pptx_path=None):
     if not os.path.isfile(script_path):
         return {"used_forms": [], "form_total": len(FORM_GUARANTEE), "clusters": [],

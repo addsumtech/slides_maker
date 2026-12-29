@@ -249,7 +249,7 @@ def _loop_breaker(deck_dir: Path, script_path: Path, build_out: str,
 def _run(label, cmd, cwd=None):
     """Run one stage; return (rc, seconds, combined output, label). Output is never trimmed."""
     t0 = time.perf_counter()
-    proc = subprocess.run(cmd, capture_output=True, text=True, cwd=cwd)
+    proc = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", env=dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUTF8="1"), cwd=cwd)
     return proc.returncode, time.perf_counter() - t0, (proc.stdout or "") + (proc.stderr or ""), label
 
 
@@ -422,4 +422,6 @@ except Exception:
 
 
 if __name__ == "__main__":
+    from _console import helped
+    helped(__doc__)
     raise SystemExit(main(sys.argv[1:]))

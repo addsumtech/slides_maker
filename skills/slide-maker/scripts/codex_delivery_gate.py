@@ -1562,17 +1562,12 @@ def check_design_plan(evidence: dict[str, Any], root: Path, deck_path: Path | No
         if reason_width(why) < 24:
             errors.append("MACHINE LOOK on the built deck — fix it on the slides, or keep it on purpose with "
                           "a written reason, design.machine_look.kept in the evidence: " + text)
-    # FORM REACH — the same report and the same bar as the shared path: never the NUMBER, only the absence
-    # of a decision. A deck mostly raw box/text records why (design.form_reach.waived).
+    # DRAWN CHART — the same detector, the same text and the same bar as the shared path.
     rd = _render_deck()
-    low = rd._report_form_reach(str(deck_path))
-    if low is not None:
-        fr = (evidence.get("design") or {}).get("form_reach")
-        if reason_width(str((fr or {}).get("waived") or "").strip() if isinstance(fr, dict) else "") < 24:
-            errors.append("form reach is {} of {} named components and the rest of {} is raw box/text, with no "
-                          "recorded reason — look once (`python3 scripts/sigs.py --list`), then build the "
-                          "component or record why the hand-rolled form is right: design.form_reach.waived"
-                          .format(len(low["forms"]), low["total"], low["script"]))
+    fr = (evidence.get("design") or {}).get("form_reach")
+    drawn = rd.drawn_chart_fault(rd._report_form_reach(str(deck_path)), (fr or {}).get("waived") if isinstance(fr, dict) else "")
+    if drawn:
+        errors.append(drawn)
 
 
 def check_density(evidence: dict[str, Any], deck_path: Path | None, errors: list[str]) -> None:
@@ -2576,7 +2571,7 @@ def recompute_component_audit(script: Path, deck: Path, errors: list[str]) -> di
         str(deck),
         "--json",
     ]
-    result = subprocess.run(command, capture_output=True, text=True)
+    result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace", env=dict(os.environ, PYTHONIOENCODING="utf-8"))
     if result.returncode not in {0, 2}:
         detail = (result.stdout + result.stderr).strip().replace("\n", " ")
         errors.append("component audit could not inspect the final build/deck: " + detail[:300])
@@ -3077,6 +3072,10 @@ def evaluate(
                     errors.append("could not read final PPTX to count slides")
                 elif actual_count != count:
                     errors.append(f"deck.slide_count is {count}, but final PPTX contains {actual_count} slides")
+    from written_reason import small_job_fault
+    small = small_job_fault(evidence, len(expected_slides or ()))
+    if small:
+        errors.append(small)
     check_canon(deck_path, evidence, errors)
     check_lint(lint, delivery, evidence, errors)
     if expected_slides:

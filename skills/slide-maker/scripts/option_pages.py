@@ -60,6 +60,7 @@ record per option, which the hand-off gates read. Exit 0 ready to show · 2 some
 import argparse
 import importlib.util
 import json
+import os
 import re
 import subprocess
 import sys
@@ -588,7 +589,7 @@ def build_all(folder, size):
         d, letter = ds[i], chr(ord("A") + i)
         with tempfile.TemporaryDirectory() as tmp:
             r = subprocess.run([sys.executable, str(Path(__file__).resolve()), str(folder), "--build", str(i),
-                                "--out", tmp, "--size", "{}x{}".format(*size)], capture_output=True, text=True)
+                                "--out", tmp, "--size", "{}x{}".format(*size)], capture_output=True, text=True, encoding="utf-8", errors="replace", env=dict(os.environ, PYTHONIOENCODING="utf-8"))
             pptx = Path(tmp) / "option.pptx"
             if r.returncode != 0 or not pptx.exists():
                 said = [ln.strip() for ln in (r.stderr or r.stdout).splitlines() if ln.strip()]
@@ -641,8 +642,9 @@ def setup(prs):
 def thing(state=0.0):
     """The topic's own object in `state` 0..1 (open/closed, empty/full, before/after), as a scene.World."""
     w = sc.World()
-    # w.poly("hull", [(x, y), ...], fill="RRGGBB", line="RRGGBB") · w.rect · w.disc · w.line — y runs down, keys are unique,
-    # bleed=True for what runs off the page (ground, water, sky). Then, as large as a window allows:
+    # w.poly("hull", [(x, y), ...], fill="RRGGBB", line="RRGGBB", line_w=1.0) · w.rect("deck", x, y, wide, high, fill=...) ·
+    # w.disc("sun", left, top, across, fill=...) · w.line("rope", [(x, y), ...], "RRGGBB", width_pt=1.5). y runs down, keys are unique,
+    # a rounded or turned part is a poly, bleed=True for what runs off the page (ground, water, sky). Then, as large as a window allows:
     #   T = thing(0.5).shoot(s, window=(x, y, wide, high), **sc.fit(thing(0.5), (wide, high)))
     #   steps: one camera for all states -> cam = sc.fit([thing(0), thing(.5), thing(1)], (wide, high))
     #   points: sc.callout(s, T, (part x, part y), x, y, head, line, size=22) sets the words and a line from them to the part
@@ -690,7 +692,9 @@ def thing(step, k):
     """The thing as step 0, 1, 2 ... leaves it."""
     ink, lead = k.color("ink"), k.color("accents", 0)           # the look's own colours; k.blocks(3) gives soft fills
     w = sc.World()
-    # w.poly("hull", [(x, y), ...], fill=lead, line=ink) · w.rect · w.disc · w.line — y runs down, keys are unique
+    # w.poly("hull", [(x, y), ...], fill=lead, line=ink) · w.rect("deck", x, y, wide, high, fill=lead) ·
+    # w.disc("sun", left, top, across, fill=lead) · w.line("rope", [(x, y), ...], ink, width_pt=1.5). y runs down, keys are unique,
+    # a rounded or turned part is a poly
     raise NotImplementedError("draw the thing the steps happen to")
 
 
@@ -974,8 +978,8 @@ def main(argv=None):
     print("NEXT: LOOK at every page in {} at full size. The checks above cannot see a drawing. Mend what you find, and run this "
           "again:\n{}  - does a line cross a part or a word it is not about? is "
           "anything cut in half, adrift, or lost in an empty page?\n  - is every word and figure the user's, and does the chart's "
-          "takeaway agree with its numbers?\nThen give the user this link: {}".format(
-              (folder / "pages").resolve(), drawn, page.resolve().as_uri()))
+          "takeaway agree with its numbers?\nThen give the user this link: {}\nThe pick is built at the size drawn here: "
+          "dk.blank_deck({:g}, {:g})".format((folder / "pages").resolve(), drawn, page.resolve().as_uri(), *size))
     return 0
 
 

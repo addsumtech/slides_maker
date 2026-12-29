@@ -538,6 +538,22 @@ jobs:
           grep -qE "^[0-9]+ passed, 0 failed" /tmp/source_check.log || {
             echo "::error::source-check suite did not run to completion"; exit 1; }
 
+      # What the source says is what the slide shows: decimal commas, empty cells, tracked insertions, losses, wrapped
+      # tables, minus signs, phone photos, and charts put together from rectangles. 55 of these failed on 7.0.0+3fb30b8.
+      - name: True to the source (numbers, files, charts, tables, signs, photos)
+        run: |
+          set -o pipefail
+          python tests/test_true_to_source.py | tee /tmp/true_to_source.log
+          grep -qE "^[0-9]+ passed, 0 failed" /tmp/true_to_source.log || {
+            echo "::error::true-to-source suite did not run to completion"; exit 1; }
+
+      - name: Agent path — page faults are named with the render, one-page jobs stay small, records read plans as people write them
+        run: |
+          set -o pipefail
+          python tests/test_agent_path.py | tee /tmp/agent_path.log
+          grep -qE "^[0-9]+ passed, 0 failed" /tmp/agent_path.log || {
+            echo "::error::agent-path suite did not run to completion"; exit 1; }
+
       # Measured 2026-10-30: a full first render existed at minute ~8 and the user first saw a page at
       # minute 34-41. The scripts that mark a stage now print what to tell the user (progress.py);
       # this suite runs them as commands, including a real render, and asserts on their output.

@@ -121,6 +121,8 @@ def _rects(pptx_path, slide_index):
 
 def signature(pptx_path, slide_index) -> dict:
     """This page's composition fingerprint. See the module docstring for each field."""
+    if slide_index < 0:
+        raise SystemExit("[composition] slides are numbered from 1 on the command line, from 0 in signature()")
     rects, sw, sh = _rects(pptx_path, slide_index)
     return _signature_core(rects, sw, sh)
 
@@ -471,7 +473,7 @@ MISSING = (
     'is missing. Step 4 now COMPETES the signature page instead of composing it once: build 2-3 '
     'different compositions of it, render them in ONE pass (page count barely costs anything — '
     'LibreOffice startup dominates), read them blind, and pick by what you SAW.\n'
-    '    python3 scripts/composition_probe.py compare <probe>.pptx --slides 1,2,3\n'
+    '    python3 scripts/composition_probe.py compare <probe>.pptx --slides 1,2,3 --record <deck-dir>\n'
     '    "composition": {"variants": [{"label": "A", "signature": {...}}, ...],\n'
     '                    "picked": "B", "why": "<what you saw that decided it>"}\n'
     '  Or claim a carve: {"waived": "<why>", "waived_category": "' + " | ".join(CARVES) + '"}')
@@ -484,6 +486,7 @@ def main(argv=None) -> int:
     ap.add_argument("deck", nargs="?")
     ap.add_argument("--slide", type=int, help="1-based slide number (probe)")
     ap.add_argument("--slides", help="1-based slide numbers of the variants, e.g. 4,5,6 (compare)")
+    ap.add_argument("--record", metavar="DECK_DIR", help="write the measured variants into DECK_DIR's .deck-gates.json (compare)")
     ap.add_argument("--floor", type=float, default=SAME_COMPOSITION)
     ap.add_argument("--selftest", action="store_true")
     a = ap.parse_args(argv)
@@ -513,11 +516,11 @@ def main(argv=None) -> int:
     except ValueError:
         print("[composition] --slides must be comma-separated numbers", file=sys.stderr)
         return 2
-    variants = [{"label": "slide {}".format(n), "signature": signature(deck, n - 1)} for n in nums]
+    variants = [{"label": chr(65 + i), "slide": n, "signature": signature(deck, n - 1)} for i, n in enumerate(nums)]
     for v in variants:
         s = v["signature"]
         print("{:<12} blocks={:<3} dominance={:.2f} centroid=({:.2f},{:.2f}) axis={:+.2f} ink={:.2f}"
-              .format(v["label"], s["blocks"], s["dominance"], s["centroid"][0], s["centroid"][1],
+              .format("{} (slide {})".format(v["label"], v["slide"]), s["blocks"], s["dominance"], s["centroid"][0], s["centroid"][1],
                       s["axis"], s["ink"]))
     print()
     for i in range(len(variants)):
@@ -531,7 +534,22 @@ def main(argv=None) -> int:
         print("[composition] " + b)
     print("[composition] {}".format("{} problem(s)".format(len(bad)) if bad else
                                     "these are genuinely different compositions"))
-    return 1 if bad else 0
+    if bad:
+        return 1
+    if a.record:
+        import deck_gates
+        gates = deck_gates._load(a.record)
+        rec = gates.setdefault("design_plan", {}).setdefault("composition", {})
+        rec["variants"] = variants
+        for k, ask in (("picked", "<%s>" % " | ".join(v["label"] for v in variants)),
+                       ("why", "<what you SAW that decided it, naming the versions you compared>")):
+            if not str(rec.get(k) or "").strip() or str(rec[k]).startswith("<"):
+                rec[k] = ask
+        print("[composition] recorded in {}; still yours to fill: design_plan.composition.picked and .why".format(
+            deck_gates._save(a.record, gates)))
+    else:
+        print("[composition] to record these measurements, run this again with --record <deck-dir>")
+    return 0
 
 
 def _selftest() -> int:

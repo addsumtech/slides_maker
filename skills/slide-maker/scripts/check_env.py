@@ -116,7 +116,7 @@ def ensure():
         for extra in ([], ["--user"]):
             try:
                 r = subprocess.run([sys.executable, "-m", "pip", "install", *extra, *miss],
-                                   capture_output=True, text=True, timeout=600)
+                                   capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600)
             except Exception:                                    # noqa: BLE001
                 continue
             if r.returncode == 0:
@@ -299,6 +299,8 @@ except Exception:
 
 
 if __name__ == "__main__":
+    from _console import helped
+    helped(__doc__)
     # `--ensure` is the Step-0 auto-fix path (install missing pip deps, report system deps + exit
     # code); no flag is the full human-readable report. Kept as one script so the check and the
     # ensure never drift about what "required" means.

@@ -89,10 +89,26 @@ WORLD_TAG = ":camera crop"                 # scene.py names every world shape `!
 _WORLD_RE = re.compile(r"^\s*[-*]?\s*(?:\*\*)?(world|世界)(?:\*\*)?\s*[:：]\s*(.+)$", re.I | re.M)
 
 
+def _plain(text: str) -> str:
+    """The plan without the marks that dress it. `**grounds:** flips 4, 8` and `` `grounds: flips 4, 8` `` are the same decision, and
+    a parser that reads only one of them sent art directors' finished plans back for their asterisks (audit 2026-12-29)."""
+    text = re.sub(r"\*\*|__|`", "", text or "")
+    return re.sub(r"^\s*\|\s*((?:grounds|hero|headlines|world)\b[^|]*?)\s*\|\s*([^|]+?)\s*\|\s*$", r"\1: \2", text, flags=re.I | re.M)
+
+
+def _checks_answered(text: str) -> set:
+    """The letters of the self-verify checks the plan answers, one a line or several: `(a) passes`, `a) ok`, `a pass · b pass`."""
+    found = set(re.findall(r"\(([a-s])\)", text))
+    at = re.search(r"^#{1,6}[^\n]*(?:self-verify|自检)[^\n]*$", text, re.I | re.M)
+    tail = text[at.end():] if at else ""
+    return found | {m.lower() for m in re.findall(
+        r"(?:^|[\s·;,|/])([a-s])(?:[).:]\s|\s*[:=]\s*|\s+(?=(?:pass|ok|yes|no\b|n/a|fail|fixed|done|✓|✔|通过)))", tail, re.I)}
+
+
 def parse_world(text: str):
     """The plan's `world:` line — {"what", "slides": [n…], "why"} or {"none": category, "why"}, {"bad": raw},
     or None when there is no such line. Slides are written `slides 2-5, 8` (ranges allowed)."""
-    m = _WORLD_RE.search(text or "")
+    m = _WORLD_RE.search(_plain(text))
     if not m:
         return None
     body = m.group(2).strip()
@@ -135,7 +151,7 @@ def world_faults(world, pptx_path: str) -> list[str]:
 def parse_grounds(text: str):
     """The plan's `grounds:` line — {"flips": [slide numbers], "why"} or {"single": category, "why"},
     {"bad": raw} when it is neither, None when there is no such line."""
-    m = _GROUNDS_RE.search(text or "")
+    m = _GROUNDS_RE.search(_plain(text))
     if not m:
         return None
     body = m.group(2).strip()
@@ -152,7 +168,7 @@ def parse_grounds(text: str):
 
 def parse_hero(text: str):
     """The plan's `hero:` line — {"slide": n, "why"} or {"none": category, "why"}, {"bad": raw}, or None."""
-    m = _HERO_RE.search(text or "")
+    m = _HERO_RE.search(_plain(text))
     if not m:
         return None
     body = m.group(2).strip()
@@ -163,7 +179,7 @@ def parse_hero(text: str):
         cat, _, reason = why.partition(":") if ":" in why else why.partition("：")
         return {"none": cat.strip().lower(), "why": reason.strip()}
     n = re.findall(r"\d+", head)
-    if n and (low.startswith(("slide", "第", "p")) or head.strip().isdigit()):
+    if n:                                      # "slide 6", "Folie 6", "6": the word for a page, in any language
         return {"slide": int(n[0]), "why": why}
     return {"bad": body}
 
@@ -171,7 +187,7 @@ def parse_hero(text: str):
 def parse_headlines(text: str):
     """The plan's `headlines:` line — {"pages": {slide: kind}, "why"} or {"header": category, "why"},
     {"bad": raw} when it is neither, None when there is no such line."""
-    m = _HEADLINES_RE.search(text or "")
+    m = _HEADLINES_RE.search(_plain(text))
     if not m:
         return None
     body = m.group(2).strip()
@@ -447,7 +463,7 @@ def validate(text: str) -> list[str]:
                       "page is a figure, write `world: none — <category>: <why>`")
     elif "none" in w and w["none"] not in WORLD_NONE:
         faults.append("`world: none` needs a category from: %s (got %r)" % (", ".join(WORLD_NONE), w["none"]))
-    found = set(re.findall(r"\(([a-s])\)", text))
+    found = _checks_answered(_plain(text))
     if len(found) < MIN_CHECKS:
         faults.append("carries %d of the 19 Design self-verify checks (a)–(s); the plan is not ready until "
                       "at least %d are answered" % (len(found), MIN_CHECKS))
@@ -646,6 +662,16 @@ def main(argv=None) -> int:
         return 2
     print("[design_plan_record] recorded %s (%s)" % (pf["path"], "dispatched" if pf["dispatched"]
                                                      else "SELF-AUTHORED — " + pf["waived_category"]))
+    # The file is one field of the design record. The next render refused with "STEP 2 NOT DONE" right after this said
+    # "recorded", because nothing had named the others (audit 2026-12-29).
+    import deck_gates
+    left = [p.split(".", 1)[1].split("`")[0] for p in deck_gates.check(deck_gates._load(a.deck)) if p.startswith("`design_plan.")]
+    left = [k for k in dict.fromkeys(k.split(".")[0].split("[")[0] for k in left)
+            if k not in ("signature_proof", "material_probe", "composition")]           # these three wait for a render
+    if left:
+        print("[design_plan_record] the plan's other fields go in .deck-gates.json beside it, before the first full render: {}\n"
+              "  one at a time: python3 {} set {} design_plan.<field> '<value>'   (all at once: merge)".format(
+                  ", ".join(left), os.path.join(os.path.dirname(os.path.abspath(__file__)), "deck_gates.py"), a.deck))
     return 0
 
 

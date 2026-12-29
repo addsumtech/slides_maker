@@ -53,9 +53,8 @@ from __future__ import annotations
 
 import argparse
 import ast
-import csv
+import datetime as _dt
 import hashlib
-import io
 import json
 import math
 import os
@@ -85,8 +84,17 @@ SMALL_INT = 10            # a bare integer up to this, with no unit, is a count 
 SCALE = {"万": 1e4, "亿": 1e8, "兆": 1e12, "千": 1e3, "百万": 1e6, "千万": 1e7,
          "k": 1e3, "K": 1e3, "M": 1e6, "B": 1e9, "bn": 1e9, "T": 1e12,
          "thousand": 1e3, "million": 1e6, "billion": 1e9, "trillion": 1e12}
-_SCALE_WORD = re.compile(r"\s*(thousand|million|billion|trillion|千万|百万|千)\b", re.I)
-_SRC_LINE = re.compile(r"^\s*(?:sources?|资料来源|資料來源|数据来源|數據來源|来源|來源|出处|出處)\s*[:：]", re.I)
+# the words for thousand, million and billion a figure is written with ("milliard" is 1e9 wherever it is a word)
+for _v, _ws in ((1e3, "tsd tausend mil mille mila duizend тыс"), (1e6, "mio mill millionen millions millones milhões milioni miljoen mln млн"),
+                (1e9, "mrd milliarde milliarden milliard milliards miliardi miljard mld bilhões млрд")):
+    SCALE.update({w: _v for w in _ws.split()})
+_SCALE_WORD = re.compile(r"\s*({}|千万|百万|千)\b".format("|".join(sorted((w for w in SCALE if w.islower() and len(w) > 2), key=len, reverse=True))), re.I)
+
+
+def _src_line(line):
+    """A line that names its sources ("Source: …", "来源：…", "Quelle: …"), in any language lint_deck knows the word in."""
+    import lint_deck                                                   # noqa: PLC0415
+    return lint_deck._SRC_HEAD.match(unicodedata.normalize("NFKC", line))
 
 
 class Unreadable(Exception):
@@ -98,6 +106,20 @@ def numbers_in(text):
     """Number tokens as decks and documents write them — deck_versions owns the tokeniser."""
     import deck_versions                                               # noqa: PLC0415
     return deck_versions.numbers_in(text)
+
+
+def _swap(tok, comma):
+    """A token read in dot notation, back as its own document writes it."""
+    return str(tok).translate(str.maketrans(",.", ".,")) if comma else tok
+
+
+def _readings(text, comma=None):
+    """What a figure somebody typed into a record can mean: read as `comma` says, or as the figure shows, then the other way round."""
+    import deck_versions as dv                                         # noqa: PLC0415
+    if comma is None:
+        comma = dv.cells_comma([re.sub(r"[^\d.,\s].*", "", str(text).strip(" +-−$€£¥"))])
+    got = [parse_number(dv.dot_notation(text, c)) for c in (comma, not comma)]
+    return [p for i, p in enumerate(got) if p and p["value"] not in [q["value"] for q in got[:i] if q]]
 
 
 def parse_number(tok):
@@ -123,8 +145,9 @@ def parse_number(tok):
     pct = rest.startswith("%") or "百分点" in rest
     unit, scale = "", 1.0
     for word in sorted(SCALE, key=len, reverse=True):
-        if rest.startswith(word) and (not word.isalpha() or not word.isascii()
-                                      or re.match(re.escape(word) + r"\b", rest)):
+        written = rest.lower() if word.islower() and len(word) > 2 else rest        # Million, Mio; but M is not m
+        if written.startswith(word) and (not word.isalpha() or not word.isascii()
+                                         or re.match(re.escape(word) + r"\b", written)):
             unit, scale = word, SCALE[word]
             break
     return {"value": abs(mant) * scale, "mantissa": abs(mant), "decimals": dec, "pct": pct,
@@ -182,7 +205,7 @@ def _tokens(line):
             k = _K.match(t, end)
             money = _MONEY_SCALE.match(t, end) if re.match(r"[+\-−]?[$€£¥]", tok) else None
             if w:
-                word = w.group(1).lower() if w.group(1).isascii() else w.group(1)
+                word = w.group(1).lower()
                 p.update(unit=word, scale=SCALE[word], value=p["mantissa"] * SCALE[word],
                          token=tok + " " + w.group(1) if w.group(1).isascii() else tok + w.group(1))
             elif k:
@@ -205,6 +228,15 @@ _DATE_PATTERNS = [
 ]
 _MONTHS = {m: i for i, m in enumerate(("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep",
                                         "oct", "nov", "dec"), 1)}
+_MONTHS_ELSEWHERE = {w: i for i, ws in enumerate((
+    "januar jänner janvier enero gennaio janeiro januari января", "februar février febrero febbraio fevereiro februari февраля",
+    "märz mars marzo março maart марта", "april avril abril aprile апреля", "mai mayo maggio maio mei maj мая",
+    "juni juin junio giugno junho июня", "juli juillet julio luglio julho июля", "august août agosto augustus augusti августа",
+    "september septembre septiembre settembre setembro сентября", "oktober octobre octubre ottobre outubro октября",
+    "november novembre noviembre novembro ноября", "dezember décembre diciembre dicembre dezembro december декабря"), 1) for w in ws.split()}
+_DATE_ELSEWHERE = re.compile(r"(?<![\d.])(\d{1,2})(?:\.|º|er)?\s+(?:de\s+)?(" + "|".join(_MONTHS_ELSEWHERE) + r")\s+(?:de\s+|del\s+)?(\d{4})\b", re.I)
+_YM_ELSEWHERE = re.compile(r"\b(" + "|".join(_MONTHS_ELSEWHERE) + r")\s+(?:de\s+|del\s+)?((?:19|20)\d{2})\b", re.I)
+_DATE_DMY = re.compile(r"(?<![\d./])(\d{1,2})([./])(\d{1,2})\2((?:19|20)\d{2})(?![\d])")
 _DATE_EN = [
     re.compile(r"\b(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?,?\s+(\d{4})\b", re.I),
     re.compile(r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})\b", re.I),
@@ -239,6 +271,12 @@ def split_dates(line):
     for rx in _DATE_PATTERNS:
         for m in list(rx.finditer(t)):
             _keep(m.group(1), m.group(2), m.group(3), m.span())
+    for m in list(_DATE_DMY.finditer(t)):                               # 18.01.2027 · 31/12/2026 · 12/31/2026
+        a, b = int(m.group(1)), int(m.group(3))
+        us = m.group(2) == "/" and b > 12
+        _keep(m.group(4), a if us else b, b if us else a, m.span())
+    for m in list(_DATE_ELSEWHERE.finditer(t)):
+        _keep(m.group(3), _MONTHS_ELSEWHERE[m.group(2).lower()], m.group(1), m.span())
     for m in list(_DATE_EN[0].finditer(t)):
         _keep(m.group(3), _MONTHS[m.group(2)[:3].lower()], m.group(1), m.span())
     for m in list(_DATE_EN[1].finditer(t)):
@@ -256,12 +294,32 @@ def split_dates(line):
             _keep_ym(m.group(1), m.group(2), m.span())
     for m in list(_YM_EN.finditer(t)):
         _keep_ym(m.group(2), _MONTHS[m.group(1)[:3].lower()], m.span())
+    for m in list(_YM_ELSEWHERE.finditer(t)):
+        _keep_ym(m.group(2), _MONTHS_ELSEWHERE[m.group(1).lower()], m.span())
     return t, found
 
 
 # ════════════════════════════════════════════════════════════════════════ reading sources
+class _Num(str):
+    """A table cell that holds a value, not text: it is already in dot notation."""
+
+
 class Source:
-    """What one file yields: text lines with a locator each, and its tables (lists of row lists)."""
+    """What one file yields: text lines with a locator each, and its tables (lists of row lists). All its numbers are in dot
+    notation (1,234.5); `comma` says that the file writes them the other way."""
+
+    comma = None
+
+    def settle(self):
+        import deck_versions as dv                                     # noqa: PLC0415
+        text = [t for _w, t in self.lines if not t.startswith("chart ·")]
+        self.comma = dv.decimal_comma("\n".join(text))
+        if self.comma is None:
+            self.comma = dv.cells_comma([c for tab in self.tables for r in tab["rows"] for c in r if not isinstance(c, _Num)])
+        self.lines = [(w, t if t.startswith("chart ·") else dv.dot_notation(t, self.comma)) for w, t in self.lines]
+        for tab in self.tables:
+            tab["rows"] = [[c if isinstance(c, _Num) else dv.dot_notation(c, self.comma) for c in r] for r in tab["rows"]]
+        return self
 
     def __init__(self, path):
         self.path = Path(path)
@@ -276,9 +334,10 @@ class Source:
             rest, ds = split_dates(text)
             dates.extend((d, where) for d in ds)
             for p in _tokens(rest):
-                out.append((p["value"], p["token"], where))
+                tok = p["token"] if text.startswith("chart ·") else _swap(p["token"], self.comma)
+                out.append((p["value"], tok, where))
                 if p["scale"] != 1.0:                       # "9.8万" also states 9.8
-                    out.append((p["mantissa"], p["token"], where))
+                    out.append((p["mantissa"], tok, where))
             for g in re.finditer(r"(?<=[A-Za-z])\d{2,}(?:\.\d+)?", unicodedata.normalize("NFKC", text)):
                 out.append((float(g.group(0)), g.group(0), where))   # FY2024 states 2024 too
         for v, where in self.extra_values:
@@ -303,7 +362,7 @@ def read_source(path):
     key = (str(p.resolve()), st.st_mtime_ns, st.st_size)
     if key not in _CACHE:
         try:
-            _CACHE[key] = _read_source(p)
+            _CACHE[key] = _read_source(p).settle()
         except Unreadable as exc:
             _CACHE[key] = exc
     hit = _CACHE[key]
@@ -354,31 +413,19 @@ def _read_pdf(p, src):
                     src.lines.append(("p.{}".format(i), ln.strip()))
 
 
-_W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
-
-
-def _wtext(el):
-    return "".join(t.text or "" for t in el.iter(_W + "t")).strip()
-
-
 def _read_docx(p, src):
-    with zipfile.ZipFile(str(p)) as z:
-        root = ET.fromstring(z.read("word/document.xml"))
-    body = root.find(_W + "body")
+    import ingest                                                      # noqa: PLC0415  (the reader the planner used)
     n_par = n_tab = 0
-    for el in (body if body is not None else []):
-        if el.tag == _W + "p":
-            n_par += 1
-            t = _wtext(el)
-            if t:
-                src.lines.append(("¶{}".format(n_par), t))
-        elif el.tag == _W + "tbl":
+    for block in ingest.docx_blocks(p):
+        if block[0] == "table":
             n_tab += 1
-            rows = [[_wtext(tc) for tc in tr.findall(_W + "tc")] for tr in el.findall(_W + "tr")]
             where = "table {}".format(n_tab)
-            src.tables.append({"where": where, "rows": rows})
-            for r, row in enumerate(rows, 1):
+            src.tables.append({"where": where, "rows": block[1]})
+            for r, row in enumerate(block[1], 1):
                 src.lines.append(("{} row {}".format(where, r), " | ".join(row)))
+        else:
+            n_par += 1
+            src.lines.append(("¶{}".format(n_par) if block[0] == "p" else block[0], block[1]))
 
 
 def _read_pptx(p, src):
@@ -423,17 +470,23 @@ def _read_xlsx(p, src):
         if "xl/sharedStrings.xml" in names:
             for si in ET.fromstring(z.read("xl/sharedStrings.xml")).findall(_X + "si"):
                 shared.append("".join(t.text or "" for t in si.iter(_X + "t")))
-        pct_xf = set()
+        pct_xf, date_xf = set(), set()
         if "xl/styles.xml" in names:
             st = ET.fromstring(z.read("xl/styles.xml"))
             custom_pct = {int(f.get("numFmtId")) for f in st.iter(_X + "numFmt")
                           if "%" in (f.get("formatCode") or "")}
+            custom_date = {int(f.get("numFmtId")) for f in st.iter(_X + "numFmt")
+                           if re.search(r"[yd]", re.sub(r'"[^"]*"|\[[^\]]*\]|\\.', "", f.get("formatCode") or ""), re.I)}
             xfs = st.find(_X + "cellXfs")
             for i, xf in enumerate(xfs if xfs is not None else []):
                 fid = int(xf.get("numFmtId") or 0)
                 if fid in _PCT_BUILTIN or fid in custom_pct:
                     pct_xf.add(i)
+                if 14 <= fid <= 17 or fid == 22 or 27 <= fid <= 36 or 50 <= fid <= 58 or fid in custom_date:
+                    date_xf.add(i)
         wb = ET.fromstring(z.read("xl/workbook.xml"))
+        pr = wb.find(_X + "workbookPr")
+        day0 = _dt.date(1904, 1, 1) if pr is not None and pr.get("date1904") in ("1", "true") else _dt.date(1899, 12, 30)
         rels = ET.fromstring(z.read("xl/_rels/workbook.xml.rels"))
         target = {r.get("Id"): r.get("Target") for r in rels}
         for sh in wb.iter(_X + "sheet"):
@@ -459,12 +512,16 @@ def _read_xlsx(p, src):
                         num = float(v.text)
                     except (TypeError, ValueError):
                         continue
+                    if int(c.get("s") or 0) in date_xf and 0 < num < 200000:       # a day is stored as a count of days
+                        grid[ref] = _Num(day0 + _dt.timedelta(days=int(num)))
+                        src.lines.append(("{}!{}".format(name, ref), str(grid[ref])))
+                        continue
                     is_pct = int(c.get("s") or 0) in pct_xf
                     src.extra_values.append((num, "{}!{}".format(name, ref)))
                     if is_pct:
                         src.extra_values.append((round(num * 100, 10), "{}!{}".format(name, ref)))
                     text = (_fmt(round(num * 100, 10)) + "%") if is_pct else _fmt(num)
-                    grid[ref] = text
+                    grid[ref] = _Num(text)
                     continue
                 grid[ref] = text
                 if text.strip():
@@ -479,22 +536,9 @@ def _read_xlsx(p, src):
                 src.tables.append({"where": "sheet {}".format(name), "rows": table})
 
 
-def _decode(p):
-    """Text of a file a user exported: UTF-8 (with or without BOM), else GB18030 (Excel on a Chinese
-    Windows saves csv that way), else UTF-8 with replacement — never a crash."""
-    b = p.read_bytes()
-    for enc in ("utf-8-sig", "gb18030"):
-        try:
-            return b.decode(enc)
-        except UnicodeDecodeError:
-            continue
-    return b.decode("utf-8", errors="replace")
-
-
 def _read_csv(p, src):
-    text = _decode(p)
-    delim = "\t" if p.suffix.lower() == ".tsv" else ","
-    rows = [r for r in csv.reader(io.StringIO(text), delimiter=delim)]
+    import deck_versions as dv                                         # noqa: PLC0415
+    rows = dv.csv_rows(dv.file_text(p), "\t" if p.suffix.lower() == ".tsv" else None)
     src.tables.append({"where": "table", "rows": rows})
     for i, r in enumerate(rows, 1):
         if any(c.strip() for c in r):
@@ -506,7 +550,8 @@ _MD_RULE = re.compile(r"^\s*\|?\s*:?-{2,}")
 
 
 def _read_text(p, src):
-    text = _decode(p)
+    import deck_versions as dv                                         # noqa: PLC0415
+    text = dv.file_text(p)
     if p.suffix.lower() in (".html", ".htm"):
         text = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", text)
         text = re.sub(r"(?i)<br\s*/?>|</(p|div|li|tr|h\d)>", "\n", text)
@@ -564,10 +609,14 @@ def deck_numbers(pptx):
     """[(slide, token, parsed, line)] for every CLAIM number on the built slides."""
     import deck_versions as dv                                         # noqa: PLC0415
     out = []
-    for s in dv.read_deck(pptx):
+    slides = dv.read_deck(pptx)
+    deck_comma = dv.decimal_comma("\n".join(ln for s in slides for ln in s["text_lines"] if not ln.startswith("chart ·")))
+    for s in slides:
         for line in s["text_lines"]:
-            if _SRC_LINE.match(unicodedata.normalize("NFKC", line)):
+            if _src_line(line):
                 continue
+            comma = deck_comma and not line.startswith("chart ·")
+            line = dv.dot_notation(line, comma)
             rest, dates = split_dates(line)
             for d in dates:
                 out.append((s["index"], _date_tok(d), {"date": d}, line))
@@ -581,7 +630,8 @@ def deck_numbers(pptx):
                 if (p["scale"] == 1.0 and not p["pct"] and p["decimals"] == 0 and not p["unit"]
                         and int(p["mantissa"]) in months):
                     continue
-                out.append((s["index"], p["token"], p, line))
+                p["token"] = _swap(p["token"], comma)
+                out.append((s["index"], p["token"], p, _swap(line, comma)))
     return out
 
 
@@ -678,7 +728,8 @@ class _Expr(ast.NodeVisitor):
         self.literals = []
 
     def run(self, text):
-        expr = unicodedata.normalize("NFKC", str(text)).replace("×", "*").replace("÷", "/")
+        self.literals = []
+        expr = unicodedata.normalize("NFKC", str(text)).replace("×", "*").replace("÷", "/").replace("−", "-")
         expr = re.sub(r"(?<=\d),(?=\d{3}\b)", "", expr)                 # 12,345 → 12345
         tree = ast.parse(expr, mode="eval")
         return self._eval(tree.body)
@@ -728,9 +779,10 @@ def trace(pptx, source_paths, rows=(), web_claims=(), base=None):
                     "web": n, "cover_date": n}"""
     sources, unreadable = _load_sources(source_paths, base)
     vals, src_dates = _index(sources)
-    web_vals = []
+    import deck_versions as dv                                         # noqa: PLC0415
+    web_vals, web_comma = [], dv.decimal_comma("\n".join(str(c) for c in web_claims))
     for claim in web_claims:
-        for p in _tokens(split_dates(str(claim))[0]):
+        for p in _tokens(split_dates(dv.dot_notation(claim, web_comma))[0]):
             web_vals.append(p["value"])
     rows = [r for r in (rows or []) if isinstance(r, dict)]
     faults, used = [], set()
@@ -741,13 +793,13 @@ def trace(pptx, source_paths, rows=(), web_claims=(), base=None):
     for i, r in enumerate(rows):
         label = "content.numbers[{}]".format(i)
         kinds = [k for k in ROW_KINDS if str(r.get(k) or "").strip()]
-        rp = parse_number(r.get("value")) if r.get("value") is not None else None
+        rp = _readings(r.get("value")) if r.get("value") is not None else []
         rdate = split_dates(str(r.get("value") or ""))[1]
         if len(kinds) != 1:
             faults.append("{} needs exactly one of {} (has {})".format(
                 label, " / ".join(ROW_KINDS), ", ".join(kinds) or "none"))
             continue
-        if rp is None and not rdate:
+        if not rp and not rdate:
             faults.append("{} `value` must be the figure as the slide writes it".format(label))
             continue
         if _row_slides(r) is None:
@@ -766,8 +818,8 @@ def trace(pptx, source_paths, rows=(), web_claims=(), base=None):
         """Check a row against the slide's figure; returns a fault string or None."""
         label = "content.numbers[{}] ({} on slide {})".format(i, r.get("value"), r.get("slide"))
         if kind == "source_value":
-            sp = parse_number(r["source_value"])
-            if sp is None:
+            sps = _readings(r["source_value"])
+            if not sps:
                 return "{}: source_value holds no number".format(label)
             unit = str(r.get("unit") or "").strip()
             if unit:
@@ -776,22 +828,30 @@ def trace(pptx, source_paths, rows=(), web_claims=(), base=None):
                 if slide_p["scale"] != 1.0:
                     return "{}: the slide already writes its unit ({}) — drop `unit`".format(label, slide_p["token"])
                 slide_p = dict(slide_p, scale=SCALE[unit], unit=unit, value=slide_p["mantissa"] * SCALE[unit])
-            if not _found(sp["value"], vals) and not (sp["scale"] != 1 and _found(sp["mantissa"], vals)):
+            sps = [sp for sp in sps if _found(sp["value"], vals) or sp["scale"] != 1 and _found(sp["mantissa"], vals)]
+            if not sps:
                 return "{}: source_value {} is not in the source files — copy it exactly as the " \
                        "file writes it".format(label, r["source_value"])
-            if not _rounds_to(sp["value"], slide_p):
+            if not any(_rounds_to(sp["value"], slide_p) for sp in sps):
                 return "{}: {} does not round to {} (at the slide's unit and precision)".format(
                     label, r["source_value"], slide_p["token"])
             return None
         if kind == "derived":
-            ev = _Expr()
-            try:
-                result = ev.run(r["derived"])
-            except Exception as exc:                                   # noqa: BLE001
-                return "{}: derived `{}` cannot be evaluated ({})".format(label, r["derived"], exc)
-            missing = [lit for lit in ev.literals
-                       if not _found(abs(lit), vals) and abs(lit) not in FREE_CONSTANTS
-                       and not (float(lit).is_integer() and abs(lit) <= SMALL_INT)]
+            # "(21,2 - 15,0) / 21,2" is written as its deck or its file writes numbers: the reading whose inputs are in the files
+            ev, missing, bad = _Expr(), None, None
+            for text in (str(r["derived"]), dv.dot_notation(r["derived"], True)):
+                try:
+                    res = ev.run(text)
+                except Exception as exc:                               # noqa: BLE001
+                    bad = bad or exc
+                    continue
+                gone = [lit for lit in ev.literals
+                        if not _found(abs(lit), vals) and abs(lit) not in FREE_CONSTANTS
+                        and not (float(lit).is_integer() and abs(lit) <= SMALL_INT)]
+                if missing is None or len(gone) < len(missing):
+                    result, missing = res, gone
+            if missing is None:
+                return "{}: derived `{}` cannot be evaluated ({})".format(label, r["derived"], bad)
             if missing:
                 return "{}: derived uses {} — not in the source files (every input must be a " \
                        "figure the files state)".format(label, ", ".join(_fmt(m) for m in missing))
@@ -830,7 +890,7 @@ def trace(pptx, source_paths, rows=(), web_claims=(), base=None):
                 if rdate == p["date"]:
                     match = (i, r, kind, rp)
                     break
-            elif rp is not None and _same(rp["value"], p["value"]) and rp["pct"] == p["pct"]:
+            elif any(_same(q["value"], p["value"]) and q["pct"] == p["pct"] for q in rp):
                 match = (i, r, kind, rp)
                 break
         if match:
@@ -976,7 +1036,7 @@ def _cell_number(cell):
     t = unicodedata.normalize("NFKC", str(cell or "")).strip()
     if not t or not re.search(r"\d", t):
         return None
-    if not re.fullmatch(r"[+\-−]?[$€£¥]?\s*\d[\d,]*(?:\.\d+)?\s*(%|万|亿|千|k|K|M|B|bn|元|人|册|次|场|个|件|份)?", t):
+    if not re.fullmatch(r"[+\-−]?[$€£¥]?\s*\d[\d,]*(?:\.\d+)?\s*(%|€|£|EUR|USD|CHF|万|亿|千|k|K|M|B|bn|元|人|册|次|场|个|件|份)?", t):
         return None
     p = parse_number(t)
     if p is None:
@@ -1126,6 +1186,8 @@ def material(source_paths, base=None):
                 else:
                     continue
                 s = sum(c["value"] for c in cells)
+                if not 0.8 * whole <= s <= 1.25 * whole:                  # four answers to four questions, not the parts of one whole
+                    continue
                 slack = max(_tol(cells), 0.5 * len(cells) if unit and all(c["decimals"] == 0 for c in cells) else 0)
                 if abs(s - whole) > slack:
                     findings.append({

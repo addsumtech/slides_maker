@@ -165,6 +165,11 @@ def check(pptx, purpose_text, *, extra_terms=None, waive=None):
     blob = deck_text(prs)
     more = {str(k).lower(): list(v) for k, v in (extra_terms or {}).items()}
     problems = []
+    known = [lbl for lbl, _t in p.required_sections]
+    for k in more:                       # a name nothing reads looked accepted and changed nothing (audit 2026-12-29)
+        if k not in [lbl.lower() for lbl in known] and not waive:
+            problems.append(("UNKNOWN SECTION NAME", "`purpose_section_terms` names %r, which is no section of this genre. Its "
+                                                     "sections: %s" % (k, ", ".join(repr(lbl) for lbl in known))))
     facts = {"purpose": p.name, "label": p.label, "fidelity": p.fidelity,
              "sections": [lbl for lbl, _t in p.required_sections], "missing": [],
              "slides": len(prs.slides._sldIdLst)}
@@ -180,9 +185,9 @@ def check(pptx, purpose_text, *, extra_terms=None, waive=None):
                 "nothing in this %s names %s (looked for: %s). This genre's audience is asked to "
                 "judge against that section, so a deck without it is not a lean deck — it is a "
                 "deck missing something the room needs. If it IS there under a word this list does "
-                "not know (another language, a field's own term), add it to "
-                "`design_plan.purpose_section_terms` rather than waiving the check."
-                % (p.label, label, ", ".join(keys[:4]))))
+                "not know (another language, a field's own term), name that word instead of waiving "
+                "the check: `\"purpose_section_terms\": {%s: [\"<the word on the slide>\"]}` in `design_plan`."
+                % (p.label, label, ", ".join(keys[:4]), json.dumps(label))))
     return problems, facts
 
 
@@ -295,7 +300,7 @@ def main(argv=None):
         from pathlib import Path
         rec = Path(a.pptx).resolve().parent / ".deck-gates.json"
         try:
-            text = recorded_purpose(json.loads(rec.read_text()))
+            text = recorded_purpose(json.loads(rec.read_text(encoding="utf-8")))
         except Exception as exc:
             # 🔴 "no purpose recorded" and "could not READ the record" are different claims and
             # this used to print the first for both. Measured: macOS withdrew read access to

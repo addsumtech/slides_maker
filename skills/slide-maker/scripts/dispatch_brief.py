@@ -171,7 +171,8 @@ ROLE_PROMPTS = {
         "THE THREAD: read the takeaways in order as one paragraph. Where a page does not follow from the one before, "
         "carry the link on the page itself (repeat the term, answer its question, keep its colour or object) — do not "
         "reorder an approved plan; name the gap in your return.\n"
-        "🔴 BEFORE writing the plan, build the MATERIAL PROBE yourself (slide-design.md §8): the signature page "
+        "🔴 BEFORE writing the plan, build the MATERIAL PROBE yourself (slide-design.md §8; not on a registered or provided "
+        "template, a copied example or a 1-2 slide job: record that as its waiver): the signature page "
         "in the deck's `build_<deck>.py`, rendered and looked at; the plan's `material probe:` line carries its PNG "
         "and the safe-version sentence. Keep its code — it becomes the anchor proof's `signature` slide.\n"
         "Return the Design plan with every required field, including the gate line, as markdown in "
@@ -251,8 +252,11 @@ def _plans(path):
     out = {k: None for k in PLAN_KEYS}
     for k in PLAN_KEYS:
         hit = re.search(r"^\s*[-*]?\s*" + k + r"\s*[:：]\s*(.+?)\s*$", m.group(1) if m else "", re.M | re.I)
-        if hit:
-            out[k] = hit.group(1).strip().strip("`")
+        if hit:                         # `/path/plan.md` (approved 14:20) — the path is what is read, whatever is said after it
+            v = hit.group(1).strip()
+            ticked = re.match(r"`([^`]+)`", v)
+            cut = re.match(r"(.+?\.(?:md|txt|json))(?=$|[\s,;(（—–])", v, re.I)
+            out[k] = ticked.group(1) if ticked else v if os.path.isfile(os.path.expanduser(v)) else cut.group(1) if cut else v
     return out
 
 

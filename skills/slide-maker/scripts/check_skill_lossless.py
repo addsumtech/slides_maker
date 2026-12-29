@@ -100,7 +100,7 @@ def read_baseline(spec: str, repo: Path) -> str:
         ref, _, path = spec.partition(":")
         out = subprocess.run(
             ["git", "show", f"{ref}:{path}"],
-            cwd=repo, capture_output=True, text=True,
+            cwd=repo, capture_output=True, text=True, encoding="utf-8", errors="replace",
         )
         if out.returncode != 0:
             sys.exit(f"cannot read baseline {spec!r}: {out.stderr.strip()}")

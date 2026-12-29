@@ -355,7 +355,7 @@ def default_side(f, kind):
 def draw_chart(k, slide, rect, f, *, label_size=15.0, cat_size=14.0, gap_width=55):
     """A native, editable chart at the page's own type size: values on the marks and no value axis where there are few
     marks, a line named at its end instead of in a legend."""
-    from pptx.enum.chart import XL_LABEL_POSITION, XL_TICK_LABEL_POSITION
+    from pptx.enum.chart import XL_LABEL_POSITION
     from pptx.util import Pt
     W, H, s, o = ctx(k)
     cats, series, lead = f["categories"], f["series"], f.get("lead")
@@ -373,11 +373,6 @@ def draw_chart(k, slide, rect, f, *, label_size=15.0, cat_size=14.0, gap_width=5
     for ln in said.getvalue().splitlines():
         if "equal strength" not in ln:                        # that hint is this page's own, below
             print(ln)
-    if any(v is not None and float(v) < 0 for _n, vs in series for v in vs):
-        ch.category_axis.tick_label_position = XL_TICK_LABEL_POSITION.LOW      # not across the bars under zero
-        if bars:
-            print("[visual_languages] {}.chart: the LibreOffice render draws the bars under zero UPWARD; the .pptx is right in "
-                  "PowerPoint and Keynote — say so to whoever reviews the render".format(k.name))
     if many and lead is None:
         print("[{}] {}.chart: {} series at equal strength — pass lead=<index of the one the title is about>".format(
             "visual_languages", k.name, len(series)))
@@ -505,7 +500,7 @@ def _shown(v, fmt):
     f = re.sub(r'"([^"]*)"|\\(.)', lambda m: words.append(m.group(1) or m.group(2) or "") or "\0", f)
     m = re.search(r"[#0][#0,.]*", f)
     if not m:
-        return "{:g}".format(v)
+        return "{:.10g}".format(v)
     core = m.group(0).rstrip(",")
     v = v * (100 if "%" in f else 1) / 1000.0 ** (len(m.group(0)) - len(core))
     out = f[:m.start()] + "{:{}.{}f}".format(v, "," if "," in core else "", len(core.partition(".")[2])) + f[m.end():]

@@ -265,4 +265,6 @@ def _main(argv):
 
 
 if __name__ == "__main__":
+    from _console import helped
+    helped(__doc__)
     sys.exit(_main(sys.argv))

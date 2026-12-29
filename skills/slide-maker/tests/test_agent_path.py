@@ -1,0 +1,409 @@
+"""What stopped real runs, or let a fault through until after the reviews: three audited runs with different briefs, 2026-12-29.
+
+Every case is one an agent met: a page fault first named at hand-off, a one-slide request asked for eight records, a plan sent
+back for its asterisks, a tool that took `--help` for a file name. Each is checked on inputs the fix was not written from."""
+import contextlib
+import io
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS = ROOT / "scripts"
+sys.path[:0] = [str(ROOT / "tests"), str(SCRIPTS)]
+import _hermetic  # noqa: E402,F401
+import blind_read  # noqa: E402,F401
+import check_purpose  # noqa: E402
+import composition_probe  # noqa: E402
+import deck_gates  # noqa: E402
+import deck_versions  # noqa: E402
+import deckkit as dk  # noqa: E402
+import design_plan_record as dpr  # noqa: E402
+import dispatch_brief  # noqa: E402
+import fetch_images  # noqa: E402
+import lint_deck  # noqa: E402
+import render_deck  # noqa: E402
+import written_reason  # noqa: E402
+from pptx.chart.data import CategoryChartData  # noqa: E402
+from pptx.enum.chart import XL_CHART_TYPE  # noqa: E402
+from pptx.util import Inches  # noqa: E402
+
+TMP = Path(tempfile.mkdtemp(prefix="agent-path-"))
+PASS, FAIL = [], []
+
+
+def check(ok, name, got=""):
+    (PASS if ok else FAIL).append(name)
+    print("  {} {}{}".format("ok  " if ok else "FAIL", name, "" if ok else "  <- {}".format(str(got)[:300])))
+
+
+def case(name):
+    """A case whose code is missing or crashes is a failure, not the end of the run."""
+    def run(fn):
+        try:
+            fn()
+        except Exception as exc:                                       # noqa: BLE001
+            check(False, name, "{}: {}".format(type(exc).__name__, exc))
+    return run
+
+
+def tool(script, *args):
+    r = subprocess.run([sys.executable, str(SCRIPTS / script), *map(str, args)], capture_output=True, text=True, encoding="utf-8", errors="replace",
+                       cwd=TMP, stdin=subprocess.DEVNULL, env=dict(os.environ, PYTHONIOENCODING="utf-8"))
+    return r.returncode, r.stdout + r.stderr
+
+
+def linted(prs, name="x"):
+    path = TMP / (name + ".pptx")
+    prs.save(str(path))
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        lint_deck.lint(str(path), notes_ok=True)
+    return out.getvalue()
+
+
+# ─────────────────────────────────────────────── said with the render, not after the reviews
+def pages(folder, titles, record):
+    """A deck of plain pages with the look the record promises missing from every one of them."""
+    folder.mkdir(parents=True, exist_ok=True)
+    prs = dk.blank_deck(13.333, 7.5)
+    for t in titles:
+        s = dk.add_slide(prs)
+        dk.text(s, 0.7, 0.5, 11, 0.8, [[(t, 28, dk.DEEP, True, False)]])
+        dk.text(s, 0.7, 2, 11, 1, [[("One short sentence that explains the page.", 18, dk.DEEP, False, False)]])
+    path = folder / "deck.pptx"
+    prs.save(str(path))
+    if record is not None:
+        (folder / ".deck-gates.json").write_text(json.dumps(record), encoding="utf-8")
+    return str(path)
+
+
+PLAN = {"grounds": {"flips": [3, 5]}, "hero": {"slide": 4}, "file": "design_plan.md"}
+TITLES = ["Overview", "Method", "Results", "Peak", "Costs", "Outlook"]
+
+
+@case("page faults are named with the render")
+def _():
+    path = pages(TMP / "early", TITLES, {"delivery": "presented", "design_plan": {"boldness": "bold", "plan_file": PLAN}})
+    from PIL import Image
+    (TMP / "early" / "render").mkdir()
+    for i in range(1, 7):                                              # what the render leaves: six pages on one white ground
+        Image.new("RGB", (640, 360), "white").save(TMP / "early" / "render" / "slide{:02d}.png".format(i))
+    got = " | ".join(m for _s, m in render_deck.early_page_faults(path))
+    check("hero page (slide 4)" in got and "planned flip on slide 3" in got and "planned flip on slide 5" in got,
+          "a small hero and both unpainted grounds are named together, in one go", got)
+
+
+@case("no record, no complaint")
+def _():
+    check(render_deck.early_page_faults(pages(TMP / "bare", TITLES, None)) == [], "a deck that is no run of this skill is left alone")
+    (TMP / "bare" / ".deck-gates.json").write_text("{not json", encoding="utf-8")
+    check(render_deck.early_page_faults(str(TMP / "bare" / "deck.pptx")) == [], "a broken record does not break the render")
+
+
+# ─────────────────────────────────────────────── a job of one page
+@case("a one-slide job")
+def _():
+    for n in (1, 2):
+        d = TMP / "job{}".format(n)
+        d.mkdir()
+        rc, out = tool("deck_gates.py", "init", d, "--slides", n)
+        g = json.loads((d / ".deck-gates.json").read_text(encoding="utf-8"))
+        waived = [k for k in ("design_plan", "blind_read") if (g.get(k) or {}).get("waived_category") == "tiny-ask"]
+        check(rc == 0 and waived == ["design_plan", "blind_read"] and "critic" in g and len(g["content"]["slides"]) == n,
+              "{} slide(s): plan and blind read are waived, sources and critic stay".format(n), (rc, waived, sorted(g)))
+    d = TMP / "job9"
+    d.mkdir()
+    tool("deck_gates.py", "init", d, "--slides", 9)
+    check("waived" not in json.loads((d / ".deck-gates.json").read_text(encoding="utf-8"))["design_plan"], "nine slides get the full record")
+    small = {"design_plan": {"waived": "one page", "waived_category": "tiny-ask"}}
+    check([bool(written_reason.small_job_fault(small, n)) for n in (1, 3, 4, 20)] == [False, False, True, True],
+          "the small-job waiver is refused on a deck of more than three slides")
+    rc, out = tool("deck_gates.py", "check", TMP / "job1")
+    check(rc != 0 and "<" in out, "template text nobody replaced is listed", out)
+
+
+# ─────────────────────────────────────────────── plans as people write them
+@case("a dressed plan")
+def _():
+    for text in ("**grounds:** flips 4, 8 — the peak and the ask", "`grounds: flips 4, 8 — the peak and the ask`",
+                 "| grounds | flips 4, 8 — the peak and the ask |", "grounds: flips 4, 8 — the peak and the ask"):
+        got = dpr.parse_grounds(text)
+        check(sorted((got or {}).get("flips") or []) == [4, 8], "read: " + text[:34], got)
+    for text, want in (("hero: slide 6 — 72 %", 6), ("**hero:** Folie 6 — 72 %", 6), ("hero: 第 6 页 — 72 %", 6), ("hero: diapositive 6 — 72 %", 6)):
+        check((dpr.parse_hero(text) or {}).get("slide") == want, "read: " + text, dpr.parse_hero(text))
+    letters = "abcdefghijklmnopqrs"
+    check(dpr._checks_answered("## Self-verify\n" + " · ".join(c + " pass" for c in letters)) == set(letters), "all checks answered on one line")
+    check(dpr._checks_answered("## Notes\na pass is needed at the door") == set(), "a sentence is not an answered check")
+
+
+@case("a path with a note")
+def _():
+    plan = TMP / "content plan.md"
+    plan.write_text("# plan", encoding="utf-8")
+    for line in ("- content plan: `{}` (approved 14:20)", "- content plan: {} (approved 14:20)", "- content plan: {}"):
+        brief = TMP / "brief.md"
+        brief.write_text("# Brief\n\n## Approved plans\n" + line.format(plan) + "\n", encoding="utf-8")
+        got = [v for v in dispatch_brief._plans(str(brief)).values() if v]
+        check(got == [str(plan)], "read: " + line, got)
+
+
+@case("any language")
+def _():
+    for code in ("de", "pt-BR", "zh-Hans", "sw", "EN_us"):
+        rc, out = tool("deck_gates.py", "interview", TMP / "iv", "--lang", code)
+        check(out.count("?") + out.count("？") >= 3 and "invalid choice" not in out, "the interview in " + code, out[:200])
+
+
+@case("purpose words")
+def _():
+    path = pages(TMP / "purpose", ["Aims", "Practice", "Close"], None)
+    got = check_purpose.check(path, "thesis defense", extra_terms={"no such section": ["x"]})[0]
+    check("no such section" in str(got) and "UNKNOWN SECTION NAME" in str(got), "a section name nothing reads is named, with the ones that exist", got)
+
+
+@case("measured versions of a page")
+def _():
+    prs = dk.blank_deck(13.333, 7.5)
+    for blocks in (((1, 1, 11, 5),), ((1, 1, 3, 2), (5, 1, 3, 2), (9, 1, 3, 2)), ((1, 1, 2, 6), (4, 5, 8, 2))):
+        s = dk.add_slide(prs)
+        for x, y, w, h in blocks:
+            dk.box(s, x, y, w, h, fill=dk.BLUE)
+    prs.save(str(TMP / "probe.pptx"))
+    d = TMP / "comp"
+    d.mkdir()
+    (d / ".deck-gates.json").write_text("{}", encoding="utf-8")
+    rc, out = tool("composition_probe.py", "compare", TMP / "probe.pptx", "--slides", "1,2,3", "--record", d)
+    rec = json.loads((d / ".deck-gates.json").read_text(encoding="utf-8")).get("design_plan", {}).get("composition", {})
+    check(rc == 0 and [v["label"] for v in rec.get("variants", [])] == ["A", "B", "C"], "the measurements are written by the tool that made them", (rc, out[-200:]))
+    try:
+        composition_probe.signature(str(TMP / "probe.pptx"), -1)
+        check(False, "slide 0 is refused")
+    except SystemExit as exc:
+        check("from 1" in str(exc), "slide 0 is refused in words", exc)
+
+
+# ─────────────────────────────────────────────── drawing part of a deck
+@case("numbered pages")
+def _():
+    prs = dk.blank_deck(13.333, 7.5)
+    from lxml import etree
+    for i in range(3):
+        s = dk.add_slide(prs)
+        dk.text(s, 0.7, 0.5, 11, 0.8, [[("Page about topic {}".format(i + 1), 28, dk.DEEP, True, False)]])
+        box = dk.text(s, 12, 6.9, 1, 0.4, [[("0", 12, dk.DEEP, False, False)]])
+        box = box if hasattr(box, "_element") else s.shapes[-1]
+        r = box._element.find(".//{http://schemas.openxmlformats.org/drawingml/2006/main}r")
+        r.tag = "{http://schemas.openxmlformats.org/drawingml/2006/main}fld"
+        r.set("id", "{B6F15528-21DE-4FAA-801E-634DDDAF4B2B}")
+        r.set("type", "slidenum")
+    d = TMP / "numbered"
+    d.mkdir()
+    prs.save(str(d / "deck.pptx"))
+    if render_deck.find_soffice():
+        rc, out = tool("render_deck.py", d / "deck.pptx", "--slides", "2")
+        made = sorted(p.name for p in (d / "render").glob("slide*.png"))
+        check(rc == 0 and made == ["slide02.png"], "one page of a deck with slide numbers is drawn on its own", (rc, made, out[-200:]))
+    else:
+        print("  skip  no LibreOffice here")
+
+
+@case("the build script")
+def _():
+    d = TMP / "script"
+    (d / "sub").mkdir(parents=True)
+    (d / "make_it.py").write_text("print(1)", encoding="utf-8")
+    was = os.getcwd()
+    os.chdir(TMP)
+    try:
+        got = render_deck._find_build_script(str(d / "deck.pptx"), {"build_script": "make_it.py"})
+    finally:
+        os.chdir(was)
+    got = got[0] if isinstance(got, tuple) else got
+    check(got and os.path.realpath(str(got)) == os.path.realpath(str(d / "make_it.py")), "a relative script name is looked up beside the deck", got)
+
+
+# ─────────────────────────────────────────────── files made without the kit
+def chart(vals, invert=None, low=None, kind=XL_CHART_TYPE.COLUMN_CLUSTERED):
+    prs = dk.blank_deck(13.333, 7.5)
+    data = CategoryChartData()
+    data.categories = ["a", "b", "c"]
+    data.add_series("x", vals)
+    c = dk.add_slide(prs).shapes.add_chart(kind, Inches(1), Inches(1), Inches(8), Inches(5), data).chart
+    for e in list(c._chartSpace.iter("{http://schemas.openxmlformats.org/drawingml/2006/chart}invertIfNegative")):
+        e.getparent().remove(e)
+    if invert is not None:
+        c.plots[0].series[0].invert_if_negative = invert
+    if low is not None:
+        c.value_axis.minimum_scale = low
+    return linted(prs)
+
+
+@case("charts made by hand")
+def _():
+    check("HOLLOW NEGATIVE BARS" in chart([4, -2, 3]), "bars PowerPoint would draw white are named")
+    check("HOLLOW" not in chart([4, -2, 3], invert=False) + chart([4, 2, 3]), "bars that are right are not")
+    check("CUT BAR AXIS" in chart([90, 95, 98], low=80), "a bar axis that does not start at zero is named")
+    check("CUT BAR AXIS" not in chart([90, 95, 98], low=0) + chart([90, 95, 98], low=80, kind=XL_CHART_TYPE.LINE_MARKERS), "a whole axis or a line chart is not")
+
+
+@case("sideways photos")
+def _():
+    from PIL import Image
+    im = Image.new("RGB", (400, 300), "red")
+    for turn, angle in ((6, 90), (3, 180), (1, 0)):
+        ex = im.getexif()
+        ex[274] = turn
+        im.save(TMP / "side.jpg", exif=ex)
+        said = []
+        for rot in (0, angle):
+            prs = dk.blank_deck(13.333, 7.5)
+            p = dk.add_slide(prs).shapes.add_picture(str(TMP / "side.jpg"), Inches(1), Inches(1), Inches(4))
+            p.rotation = rot
+            said.append("SIDEWAYS PHOTO" in linted(prs))
+        check(said == [turn != 1, False], "camera turn {}: named unless the slide turns it back".format(turn), said)
+
+
+@case("layout lint on ordinary drawings")
+def _():
+    prs = dk.blank_deck(13.333, 7.5)
+    s = dk.add_slide(prs)
+    dk.title_bar(s, "Three steps lead from the order to the door")
+    from pptx.enum.shapes import MSO_SHAPE
+    for i in range(3):
+        a = s.shapes.add_shape(MSO_SHAPE.RIGHT_ARROW, Inches(1 + 4 * i), Inches(3), Inches(1), Inches(0.6))
+        a.fill.solid()
+        a.fill.fore_color.rgb = dk.BLUE
+    with contextlib.redirect_stdout(io.StringIO()):
+        got = [g for g in dk.lint_layout(prs) or [] if g[2] == "UNNAMED_REPEATED_MARK"]
+    check(got == [], "a row of arrows says what it is", got)
+    hits = {}
+    import structured_pages as sp
+    import test_structured_pages as forms
+    for f in sp.FORMS:
+        for size in ((13.333, 7.5), (7.5, 13.333)):
+            with contextlib.redirect_stdout(io.StringIO()):
+                d, w = forms.plain(f)[0], forms.EN
+                prs = dk.blank_deck(*size)
+                k = sp.use(d, prs, w)
+                k.cover(w)
+                k.points(w["points"])
+                k.steps(w["steps"])
+                bad = [g[2] for g in dk.lint_layout(prs) or [] if g[1] == "CRITICAL"]
+            if bad:
+                hits[f, size[0]] = bad
+    check(not hits, "no form of the structured option is refused by the layout lint, wide or tall", hits)
+
+
+# ─────────────────────────────────────────────── numbers, words, files
+@case("versions of a German deck")
+def _():
+    def deck(name, line):
+        prs = dk.blank_deck(13.333, 7.5)
+        s = dk.add_slide(prs)
+        dk.text(s, 1, 1, 10, 1, [[("Der Anteil stieg", 28, dk.DEEP, True, False)]])
+        dk.text(s, 1, 3, 10, 1, [[(line, 18, dk.DEEP, False, False)]])
+        prs.save(str(TMP / name))
+        return deck_versions.read_deck(TMP / name)[0]
+    a, b = deck("v1.pptx", "Anteil 3,5 % bei 1.234,5 Mio. €"), deck("v2.pptx", "Anteil 3,7 % bei 1.234,5 Mio. €")
+    check(a["numbers"] == ["3,5%", "1.234,5"], "3,5 % is one number", a["numbers"])
+    got = deck_versions.compare(a, b)
+    check([c[:2] for c in got["num_changed"]] == [("3,5%", "3,7%")] and not got["num_added"] + got["num_removed"], "and its change is one change", got)
+
+
+@case("a short deck")
+def _():
+    prs = dk.blank_deck(13.333, 7.5)
+    dk.text(dk.add_slide(prs), 1, 1, 10, 1, [[("A page with few words", 28, dk.DEEP, True, False)]])
+    got = " ".join(lint_deck.scale_drift(prs, {"body": 18}))
+    check(not re.search(r"only (\d+) of \1 ", got), "a short deck is not told that 21 of 21 characters are too few", got)
+
+
+@case("no page of a private network is fetched")
+def _():
+    import urllib.error
+    ask = getattr(fetch_images, "_check_public")
+    for url in ("file:///etc/hosts", "http://127.0.0.1/a.jpg", "http://169.254.169.254/latest", "http://[::ffff:10.0.0.1]/a", "http://printer.local/a"):
+        try:
+            ask(url)
+            check(False, "refused: " + url)
+        except urllib.error.URLError:
+            check(True, "refused: " + url)
+    ask("https://8.8.8.8/a.jpg")
+    was = fetch_images._TRANSPORT
+    try:
+        fetch_images._TRANSPORT = lambda url, timeout=0, binary=False: b"<!DOCTYPE html><title>404</title>"
+        fetch_images._download("https://example.org/a.jpg", TMP / "a.jpg")
+        check(False, "a web page is not saved as a photo")
+    except urllib.error.URLError:
+        check(not (TMP / "a.jpg").exists(), "a web page is not saved as a photo")
+    finally:
+        fetch_images._TRANSPORT = was
+
+
+@case("the drawing starter")
+def _():
+    import scene
+    for args in ((), ("--on", "editorial")):
+        d = TMP / ("new" + "".join(args))
+        d.mkdir()
+        rc, out = tool("option_pages.py", d, "--new", "My Look", *args)
+        src = "".join(f.read_text(encoding="utf-8") for f in d.glob("*.py"))
+        w = scene.World()
+        shown = re.findall(r"w\.(poly|rect|disc|line)\(((?:[^()]|\([^()]*\))*)\)", src)
+        names = dict(x=1, y=1, wide=2, high=2, left=1, top=1, across=2, lead="112233", ink="112233")
+        bad = []
+        for fn, given in shown:
+            given = re.sub(r"\"RRGGBB\"", "'112233'", given).replace("[(x, y), ...]", "[(0, 0), (1, 0), (1, 1)]").replace("fill=...", "fill='112233'")
+            try:
+                eval("w.{}({})".format(fn, given), {"w": w}, names)
+            except Exception as exc:                                   # noqa: BLE001
+                bad.append((fn, given, str(exc)))
+        check(rc == 0 and {f for f, _g in shown} == {"poly", "rect", "disc", "line"} and not bad, "the calls it shows run as shown " + " ".join(args), (rc, out[-200:], shown, bad))
+
+
+@case("every text file is read as UTF-8")
+def _():
+    import ast
+    loose = []
+    for f in sorted(SCRIPTS.glob("*.py")):
+        for n in ast.walk(ast.parse(f.read_text(encoding="utf-8"))):
+            if not isinstance(n, ast.Call):
+                continue
+            kw = {k.arg for k in n.keywords}
+            name = getattr(n.func, "attr", getattr(n.func, "id", ""))
+            owner = getattr(getattr(n.func, "value", None), "id", "")
+            text = (name == "read_text" and not n.args) or (name == "write_text" and len(n.args) < 2) \
+                or (owner == "subprocess" and {"text", "universal_newlines"} & kw)
+            if name == "open" and isinstance(n.func, ast.Name) and None not in kw:
+                mode = n.args[1] if len(n.args) > 1 else next((k.value for k in n.keywords if k.arg == "mode"), None)
+                text = "b" not in str(getattr(mode, "value", "r"))
+            if text and "encoding" not in kw:
+                loose.append("{}:{}".format(f.name, n.lineno))
+    check(not loose, "no script reads a file or a program in the machine's own code page (a Chinese Windows reads GBK)", loose)
+
+
+@case("--help")
+def _():
+    from concurrent.futures import ThreadPoolExecutor
+    empty = TMP / "help"
+    empty.mkdir()
+    names = [f.name for f in sorted(SCRIPTS.glob("*.py")) if re.search(r"^if __name__ == .__main__.", f.read_text(encoding="utf-8"), re.M)]
+
+    def ask(n):
+        r = subprocess.run([sys.executable, str(SCRIPTS / n), "--help"], capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=empty,
+                           stdin=subprocess.DEVNULL, timeout=120)
+        return n, r.returncode, len(r.stdout)
+    with ThreadPoolExecutor(4) as pool:
+        bad = [g for g in pool.map(ask, names) if g[1] != 0 or g[2] < 40]
+    check(not bad and not list(empty.iterdir()), "all {} scripts answer --help and do nothing else".format(len(names)), bad)
+
+
+shutil.rmtree(TMP, ignore_errors=True)
+print("\n{} passed, {} failed".format(len(PASS), len(FAIL)))
+sys.exit(1 if FAIL else 0)

@@ -31,6 +31,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shlex
 import subprocess
 import sys
@@ -57,6 +58,7 @@ _TEXT = {
         "done": "最终检查已全部通过，可以交付。",
         "eta": "按以往实测，{size}页左右的 deck 从这里到交付大约还要 {lo}–{hi} 分钟{more}。",
         "more": "；页数更多会更久",
+        "less": "；这份页数更少，会快一些",
         "size": "{n} ",
     },
     "en": {
@@ -73,6 +75,7 @@ _TEXT = {
         "eta": "From past measured runs, a deck of about {size}slides takes roughly {lo}–{hi} more minutes "
                "from here{more}.",
         "more": "; more slides take longer",
+        "less": "; a shorter one like this takes less",
         "size": "{n} ",
     },
 }
@@ -96,6 +99,20 @@ def _lang(deck_dir):
     if v.startswith("zh") or "中" in v or "chinese" in v or "汉" in v:
         return "zh"
     return "en"
+
+
+def _asked_slides(deck_dir):
+    """The number of slides the interview recorded (the top of a range), or None."""
+    for name in RECORDS:
+        try:
+            iv = json.loads((Path(deck_dir) / name).read_text(encoding="utf-8")).get("interview")
+        except (OSError, ValueError, AttributeError):
+            continue
+        said = str((iv or {}).get("length") or "") if isinstance(iv, dict) else ""
+        n = [int(v) for v in re.findall(r"\d+", said)] if not re.search(r"min|分", said, re.I) else []
+        if n:
+            return max(n)
+    return None
 
 
 def _state_path(deck_dir):
@@ -171,7 +188,9 @@ def announce(deck_dir, stage, *, slides=None, contact=None, once=True, out=None)
             n = slides if isinstance(slides, int) and slides > 0 else None
             if n is None:
                 n = state.get("slides") if isinstance(state.get("slides"), int) else None
-            more = t["more"] if n and n > _MEASURED_SLIDES + 2 else ""
+            if n is None:                                       # the length the user was asked about, when no slide exists yet
+                n = _asked_slides(deck_dir)
+            more = "" if not n else t["more"] if n > _MEASURED_SLIDES + 2 else t["less"] if n < _MEASURED_SLIDES - 1 else ""
             lines.append("  " + t["eta"].format(size=t["size"].format(n=_MEASURED_SLIDES), lo=lo, hi=hi,
                                                   more=more))
         text = "\n".join(lines)
@@ -218,4 +237,6 @@ except Exception:
 
 
 if __name__ == "__main__":
+    from _console import helped
+    helped(__doc__)
     sys.exit(main())

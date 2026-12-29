@@ -66,7 +66,7 @@ def _lint(pptx_path, render_dir=None):
         cmd = [sys.executable, str(HERE / "lint_deck.py"), str(pptx_path), "--json", out]
         if render_dir:
             cmd += ["--renders", str(render_dir)]
-        subprocess.run(cmd, capture_output=True, text=True)
+        subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", env=dict(os.environ, PYTHONIOENCODING="utf-8"))
         try:
             with open(out, encoding="utf-8") as f:
                 return json.load(f)

@@ -91,6 +91,110 @@ def _claim_re():
 _NUM = re.compile(r"(?<![A-Za-z_\d.])[+\-−]?[$€£¥]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?")
 
 
+# How a text writes its numbers. "3,5" is three and a half in most of Europe and Latin America, and "1.860" there is what
+# "1,860" is elsewhere, so one token cannot say which it is: the whole text does. Every reader asks decimal_comma() of a
+# document and then reads dot_notation() of its lines, so the rest of the toolchain knows one notation only.
+_UNIT = (r"(?:%|‰|°|[$€£¥]|(?:EUR|USD|CHF|GBP|SEK|NOK|DKK|PLN|CZK|BRL|TRY|RUB|Euro|Mio|Mrd|Tsd|Mill|million|milliard|millón|milhões|milioni|"
+         r"miljoen|miljard|mln|mld|Stunden|Prozent|percent|procent|млн|млрд|тыс|руб|kg|km|cm|mm|ml|ms|kWh|MWh|GWh|MW|GB|TB)\b)")
+_GAP = r"[ \u00a0\u202f\u2009]"
+_COMMA_SURE = re.compile(r"(?<![\d.,])\d{1,3}(?:(?:\.|[\u00a0\u202f\u2009'’])\d{3})+,\d+(?![\d,])|(?<![\d.,])\d{1,3}(?:\.\d{3}){2,}(?![\d.,])|"
+                         r"(?<![\d.,])\d+,(?!\d{3}(?!\d))\d+(?=" + _GAP + "?" + _UNIT + r")|(?<![\d.,])0,\d+(?![\d,])|"
+                         r"[$€£¥]" + _GAP + r"?\d+,\d{1,2}(?![\d,])", re.I)
+_COMMA_MAYBE = re.compile(r"(?<![\d.,])\d+,\d{1,2}(?![\d,])|(?<![\d.,])[1-9]\d{0,2}(?:\.000)(?![\d.,])")
+_DOT_SURE = re.compile(r"(?<![\d.,])\d{1,3}(?:,\d{3})+\.\d+|(?<![\d.,])\d{1,3}(?:,\d{3}){2,}(?![\d,])|(?<![\d.,])\d+\.(?!\d{3}(?!\d))\d+(?=" + _GAP + "?" +
+                       _UNIT + r")|(?<![\d.,])0\.\d+(?![\d.])|[$€£¥]" + _GAP + r"?\d+\.\d{1,2}(?![\d.])", re.I)
+_DOT_MAYBE = re.compile(r"(?<![\d.,])\d+\.\d{1,2}(?![\d.])|(?<![\d.,])[1-9]\d{0,2},\d{3}(?![\d,])")
+_COMMA_NUMBER = re.compile(r"(?<![\w.,])(\d{1,3}(?:(?:\.|[ \u00a0\u202f\u2009'’])\d{3})+|\d+),(\d+)(?![\d,])")
+_DOT_GROUPS = re.compile(r"(?<![\w.,])[1-9]\d{0,2}(?:\.\d{3})+(?![\d,]|\.\d)")
+_SPACE_GROUPS = re.compile(r"(?<![\w.,\u00a0\u202f\u2009'’])[1-9]\d{0,2}(?:[\u00a0\u202f\u2009'’]\d{3})+(?!\d)")
+_PLAIN_GROUPS = re.compile(r"(?<![\w.,] )(?<![\w.,])[1-9]\d{0,2}(?: \d{3})+(?![\w.,])")
+_LAKH = re.compile(r"(?<![\d.,])\d{1,2}(?:,\d{2})+,\d{3}(?![\d,])")
+
+
+def decimal_comma(text):
+    """Does this text write its decimals with a comma (3,5 % · 1.234,5 · 48.000 €)? True, False, or None when nothing in it tells.
+
+    Ask it of a whole document, not of one number. A number that can be read one way only weighs three, one that could also
+    be a list ("tables 3,4") or a section number weighs one, and a single one of those says nothing."""
+    t = str(text or "")
+    c = 3 * len(_COMMA_SURE.findall(t)) + len(_COMMA_MAYBE.findall(t))
+    d = 3 * len(_DOT_SURE.findall(t)) + len(_DOT_MAYBE.findall(t))
+    return None if c == d or max(c, d) < 2 else c > d
+
+
+def cells_comma(cells):
+    """decimal_comma() for the cells of ONE column. Each holds one number, so "3,5" is no list there and settles it alone."""
+    t = [re.sub(r"[^\d.,]", "", str(c or "")) for c in cells]
+    c = sum(bool(re.fullmatch(r"\d*,(?!\d{3}$)\d+|0,\d+|\d{1,3}(?:\.\d{3})+,\d+|\d{1,3}(?:\.\d{3}){2,}", x)) for x in t)
+    d = sum(bool(re.fullmatch(r"\d*\.(?!\d{3}$)\d+|0\.\d+|\d{1,3}(?:,\d{3})+\.\d+|\d{1,3}(?:,\d{3}){2,}", x)) for x in t)
+    return None if c == d else c > d
+
+
+def dot_notation(text, comma):
+    """`text` with its numbers as 1,234.5, whichever way it writes them. `comma` is decimal_comma() of the document it is from."""
+    t = str(text or "")
+    if comma:
+        t = _COMMA_NUMBER.sub(lambda m: re.sub(r"\D", ",", m.group(1)) + "." + m.group(2), t)
+        t = _DOT_GROUPS.sub(lambda m: m.group(0).replace(".", ","), t)
+        t = _PLAIN_GROUPS.sub(lambda m: m.group(0).replace(" ", ","), t)
+    t = _LAKH.sub(lambda m: "{:,}".format(int(m.group(0).replace(",", ""))), t)                 # 12,34,567 in India
+    return _SPACE_GROUPS.sub(lambda m: re.sub(r"\D", ",", m.group(0)), t)                      # 48 000 · 48'000
+
+
+def cell_number(cell, comma=False):
+    """The number a spreadsheet or csv cell holds: 3,5 · (300) · −2% · 12 € · 1 234,5. None for an empty one, ValueError for words."""
+    t = unicodedata.normalize("NFKC", str(cell if cell is not None else "")).strip()
+    if t.lower() in ("", "-", "–", "—", "−", "/", ".", "..", "...", "n/a", "na", "n.a.", "n. a.", "k.a.", "k. a.", "s/d", "nd", "none",
+                     "null", "nan", "#n/a", "#div/0!", "#value!", "#ref!"):
+        return None
+    s = dot_notation(t, comma)
+    neg = bool(re.fullmatch(r"\(.*\)", s)) or bool(re.match(r"\W*[-−–]", s))
+    s = re.sub(r"^[\s(+\-−–]*(?:[A-Z]{3}\b|[$€£¥₹₩₽₺])?[\s+\-−–]*|\s*(?:%|[$€£¥₹₩₽₺元円]|[A-Z]{3}\b)?[\s)]*$", "", s)
+    if not re.fullmatch(r"(?:\d{1,3}(?:,\d{3})+|\d+)?(?:\.\d*)?(?:[eE][+\-]?\d+)?", s) or not re.search(r"\d", s):
+        raise ValueError("{!r} is not a number".format(str(cell)))
+    v = float(s.replace(",", ""))
+    return -v if neg else v
+
+
+def file_text(path):
+    """Text of a file somebody exported: UTF-8 (with or without BOM), UTF-16, or what Excel saves on a Chinese (GB18030) or a
+    Western Windows (cp1252). Never a crash."""
+    b = Path(path).read_bytes()
+    if b[:2] in (b"\xff\xfe", b"\xfe\xff"):
+        return b.decode("utf-16", errors="replace")
+    try:
+        return b.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        pass
+    try:
+        t = b.decode("gb18030")
+    except UnicodeDecodeError:
+        return b.decode("cp1252", errors="replace")
+    # GB18030 swallows "Maßnahme" as well, as one stray character inside a Latin word
+    stray = len(re.findall(r"[A-Za-z][\u3400-\u9fff\ue000-\uf8ff](?![\u3400-\u9fff])", t))
+    return t if stray <= len(re.findall(r"[\u3400-\u9fff]{2,}", t)) else b.decode("cp1252", errors="replace")
+
+
+def csv_rows(text, delimiter=None):
+    """The rows of a csv, tsv or semicolon file. The separator is the one that cuts the most lines into as many cells as the header."""
+    import csv                                                         # noqa: PLC0415
+    import io                                                          # noqa: PLC0415
+
+    def cut(d):
+        return [r for r in csv.reader(io.StringIO(text), delimiter=d) if any(c.strip() for c in r)]
+
+    if delimiter:
+        return cut(delimiter)
+    best, rows = (0, 0), None
+    for d in ("\t", ";", ",", "|"):
+        got = cut(d)
+        n = len(got[0]) if got else 0
+        score = (sum(1 for r in got if len(r) == n) / len(got), n) if n > 1 else (0, 0)
+        if score > best:
+            best, rows = score, got
+    return rows if rows is not None else cut(",")
+
+
 def numbers_in(text):
     """Every number in `text`, as written: 1,350 · 12% · 9.8万 · −3.5% · 2026.
 
@@ -112,6 +216,12 @@ def numbers_in(text):
 # ───────────────────────────────────────────── reading a deck
 _PAGE_ONLY = re.compile(r"^\s*(?:(?:page|slide|p\.)\s*)?\d{1,3}\s*(?:(?:/|／|of|\|)\s*\d{1,3})?\s*$|^\s*第\s*\d{1,3}\s*页",
                         re.I)
+
+
+def _written(text, comma):
+    """numbers_in() for a deck whose decimals may be commas: 3,5 % is one number, and is shown the way the deck writes it."""
+    got = numbers_in(dot_notation(unicodedata.normalize("NFKC", text or ""), comma))
+    return [n.translate(str.maketrans(",.", ".,")) for n in got] if comma else got
 
 
 def _fmt_val(v):
@@ -213,8 +323,10 @@ def read_deck(pptx):
                        "text_lines": lines, "geometry": geo,
                        "notes_sha": hashlib.sha256(notes.strip().encode("utf-8")).hexdigest()[:16]})
     _split_chrome(slides)
+    comma = decimal_comma("\n".join(ln for s in slides for ln in s["text_lines"]))
     for s in slides:
-        s["numbers"] = [n for ln in s["text_lines"] for n in numbers_in(ln)]
+        s["comma"] = comma
+        s["numbers"] = [n for ln in s["text_lines"] for n in _written(ln, comma)]
     for s, slide in zip(slides, prs.slides):
         s["fingerprint"] = _slide_hash(slide)
     return slides
@@ -696,8 +808,8 @@ def compare(a, b, pa=None, pb=None):
     new = Counter(b["numbers"]) - Counter(a["numbers"])
     changed = []
     for la, lb in line_pairs:
-        xs = [x for x in numbers_in(la) if gone[x] > 0]
-        ys = [y for y in numbers_in(lb) if new[y] > 0]
+        xs = [x for x in _written(la, a.get("comma")) if gone[x] > 0]
+        ys = [y for y in _written(lb, b.get("comma")) if new[y] > 0]
         for x, y in zip(xs, ys):
             if gone[x] > 0 and new[y] > 0:
                 gone[x] -= 1

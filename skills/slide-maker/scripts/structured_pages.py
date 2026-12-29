@@ -876,6 +876,9 @@ class _Form(Structured):
 
     def disc(self, s, cx, cy, r, colour, why, **kw):
         """A disc other things sit on or that runs off the page, said to the checks as what it is."""
+        if max(r - cx, r - cy, cx + r - self.W, cy + r - self.H) > self.dk.BLEED_MAX_IN:
+            # A whole circle that far off the page opens in PowerPoint as a drawing larger than the slide: only what is on the page.
+            return self.shape(s, [(cx + r * math.sin(math.radians(a)), cy - r * math.cos(math.radians(a))) for a in range(360)], colour, why)
         d = self.dk.overlap_intent(self.dk.disc(s, cx - r, cy - r, 2 * r, fill=colour, **kw), why)
         if cx - r < 0 or cy - r < 0 or cx + r > self.W or cy + r > self.H:
             self.dk.bleed_intent(d, why)
@@ -1565,7 +1568,7 @@ class _Table(_Form):
         row = min(0.5 * u, (h - 0.4 * u - low) / (len(cats) + 1))
         first = min(0.42 * tw, max(0.9 * u, max(self.wide_as(str(c), 15) for c in cats) + 0.25 * u))
         rows = [[""] + [str(name) for name, _v in series]] + [
-            [str(c)] + [format(v[i], ",.0f") if fmt else "{:g}".format(v[i]) for _n, v in series] for i, c in enumerate(cats)]
+            [str(c)] + ["–" if v[i] is None else format(v[i], ",.0f") if fmt else dk._fmt_value("{:g}", v[i]) for _n, v in series] for i, c in enumerate(cats)]
         z = next((z for z in (15, 14, 12) if all(self.wide_as(str(n), z) < (tw - first) / len(series) - 0.25 * u for n, _v in series)), 11)
         dk.table(s, tx, y + 0.2 * u, tw, rows, col_w=[first] + [(tw - first) / len(series)] * len(series), numeric_cols=range(1, len(series) + 1),
                  size=z * u, row_h=row, head_c=dk.DEEP, body_c=dk.DEEP, rule_c=dk._as_rgb(self.sch["line"]))

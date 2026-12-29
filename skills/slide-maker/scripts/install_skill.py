@@ -225,7 +225,7 @@ def main():
         status = "ok" if ok else f"missing: {', '.join(missing)}"
         # Print the version that landed. Drift between roots is the failure this script exists
         # to prevent, and a number beside each destination is what makes it visible in one look.
-        ver = (dest / "VERSION").read_text().strip() if (dest / "VERSION").exists() else "?"
+        ver = (dest / "VERSION").read_text(encoding="utf-8").strip() if (dest / "VERSION").exists() else "?"
         what = "already current" if n is None else f"installed {n} files"
         print(f"{name}: {what} (v{ver}) -> {dest} ({status})")
 

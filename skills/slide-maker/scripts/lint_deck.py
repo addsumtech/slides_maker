@@ -1057,7 +1057,13 @@ def _walk_runs(shapes):
 # 4 of 20 slides of a professionally-made deck.
 _CLAIM_NUM = re.compile(r"[+\-−]?\$?\d[\d,\.]*\s*(?:%|pt\b|bn\b|[BMT]\b|万|亿|兆|"
                         r"个百分点|百分点|倍|[xX]\b|美元|元)")
-# Provenance vocabulary, deliberately GENEROUS in both languages. A missed source phrase costs a
+# The word a source line opens with, in the languages decks are written in. source_check reads the same list, so a line that
+# names a source for one check names it for the other.
+_SRC_WORD = (r"资料来源|資料來源|数据来源|數據來源|来源|來源|出处|出處|出典|出所|출처|자료|sources?|references?|quellen?(?:angabe)?|bron(?:nen)?|"
+             r"fuentes?|fontes?|font[ei]|källa|källor|kilder?|lähteet?|źródł[oa]|zdroje?|forrás(?:ok)?|kaynak(?:lar|ça)?|surse?|izvori?|nguồn|sumber|"
+             r"источники?|джерел[оа]|πηγ(?:ή|ές)|المصدر|المصادر|מקור(?:ות)?|स्रोत|ที่มา|แหล่งที่มา")
+_SRC_HEAD = re.compile(r"^\W*(?:" + _SRC_WORD + r")\s*[:：]", re.I)
+# Provenance vocabulary, deliberately GENEROUS in every language it knows. A missed source phrase costs a
 # false alarm on an honest slide; an over-tight list is the failure mode that trains authors to
 # ignore the tool. Prose attributions count ("这是 README 举的例子", "per Crunchbase (2026)").
 _SRC_PHRASE = re.compile(
@@ -1065,7 +1071,9 @@ _SRC_PHRASE = re.compile(
     r"研究|调查|調查|统计|統計|年报|年報|财报|財報|文档|文檔|官方|README|"
     r"source[s]?\s*[:：]|sourced\s+from|\bvia\b|\bper\b\s+\S|\bcf\.|\bibid\b|"
     r"n\s*=\s*\d|as\s+of\s|report|filing|survey|dataset|docs?\b|\(20\d\d\)|"
-    r"\bet\s+al\b|https?://|doi[:\s]", re.I)
+    r"\bet\s+al\b|https?://|doi[:\s]|(?<!\w)(?:" + _SRC_WORD + r")\s*[:：]|"
+    r"\b(?:laut|gemäß|studie|umfrage|befragung|erhebung|bericht|selon|d.après|enquête|étude|rapport|según|encuesta|estudio|informe|"
+    r"segundo|pesquisa|relatório|secondo|indagine|sondaggio|volgens|onderzoek|enligt|undersökning|według|badani[ea]|согласно|опрос)\b", re.I)
 
 
 def _slide_provenance(slide):
@@ -2910,7 +2918,10 @@ def scale_drift(prs, declared, tol=1.0):
     measured = sum(vol.values())
     # Refuse to judge from a thin sample. Below this the dominant size is as likely to be a caption
     # as the body, and a confident wrong finding is worse than none — the author stops reading them.
-    if measured < 200 or not all_chars or measured < 0.60 * all_chars:
+    if all_chars and measured < 200 and measured >= 0.60 * all_chars:
+        return ["SCALE DRIFT NOT CHECKED: the deck has only {} characters of text, too few to say which size is the body — "
+                "read the type scale by eye".format(all_chars)]
+    if not all_chars or measured < 0.60 * all_chars:
         return ["SCALE DRIFT NOT CHECKED: only {} of {} characters carry an explicit size (the rest "
                 "inherit from the layout/theme), which is too thin a sample to say which size is the "
                 "body — set sizes on the runs, or read the type scale by eye"
@@ -3161,8 +3172,17 @@ def _declared_boldness(deck_path, gates_path=None):
     return None
 
 
+def _planned_flips(deck_path, gates_path=None):
+    """The slides the recorded design plan flips against the deck's ground on purpose, its hero page included."""
+    try:
+        pf = ((_gates_blob(deck_path, gates_path)[0] or {}).get("design_plan") or {}).get("plan_file") or {}
+        return set((pf.get("grounds") or {}).get("flips") or []) | {(pf.get("hero") or {}).get("slide")} - {None}
+    except (AttributeError, TypeError):
+        return set()
+
+
 def _print_stats(rows, mode, sw, sh, lums=None, static_ok=False, icon_ev=None, boldness=None,
-                 notes_ok=False):
+                 notes_ok=False, planned_flips=()):
     if not rows:
         return {}
     n = len(rows)
@@ -3694,7 +3714,7 @@ def _print_stats(rows, mode, sw, sh, lums=None, static_ok=False, icon_ev=None, b
         L = [x[0] for x in lums]
         med = sorted(L)[len(L) // 2]
         outliers = [i for i in range(1, n - 1) if abs(L[i] - med) > 0.22]
-        if len(outliers) == 1:
+        if len(outliers) == 1 and outliers[0] + 1 not in planned_flips:
             i = outliers[0]
             warns.append(f"ONE-OFF CANVAS FLIP: slide {i+1} is the only interior slide whose canvas value "
                          f"(lum {L[i]:.2f}) departs sharply from the deck median ({med:.2f}) — a lone flipped "
@@ -3804,6 +3824,82 @@ def _print_stats(rows, mode, sw, sh, lums=None, static_ok=False, icon_ev=None, b
             "timidity_codes": list(timidity_codes(warns))}
 
 
+def _hand_made_faults(prs):
+    """[(slide, hard, message)]: what the kit's own charts and pictures get right by themselves and a file made any other way may not:
+    a deck an agent wrote with python-pptx directly, one from another tool, one being redesigned."""
+    from pptx.oxml.ns import qn
+    out = []
+
+    def num(node, tag):
+        el = node.find(qn(tag)) if node is not None else None
+        try:
+            return float(el.get("val"))
+        except (AttributeError, TypeError, ValueError):
+            return None
+
+    def walk(shapes):
+        for sh in shapes:
+            if getattr(sh, "shape_type", None) == 6:
+                yield from walk(sh.shapes)
+            else:
+                yield sh
+    for n, slide in enumerate(prs.slides, 1):
+        for sh in walk(slide.shapes):
+            if getattr(sh, "has_chart", False) and sh.has_chart:
+                space = sh.chart._chartSpace
+                for plot in space.iter(qn("c:barChart")):
+                    vals = []
+                    for ser in plot.findall(qn("c:ser")):
+                        got = []
+                        for v in ser.iterfind(".//" + qn("c:val") + "//" + qn("c:v")):
+                            try:
+                                got.append(float(v.text))
+                            except (TypeError, ValueError):
+                                pass
+                        vals += got
+                        inv = ser.find(qn("c:invertIfNegative"))
+                        if min(got or [0]) < 0 and (inv is None or inv.get("val") not in ("0", "false")):
+                            out.append((n, False, "HOLLOW NEGATIVE BARS: a bar chart has values under zero and PowerPoint will draw those "
+                                                  "bars WHITE, whatever colour the series has (this render cannot show it). Set "
+                                                  "`plot.series[i].invert_if_negative = False`; `dk.native_chart` does"))
+                            break
+                    ids = {a.get("val") for a in plot.findall(qn("c:axId"))}
+                    for ax in space.iter(qn("c:valAx")):
+                        scale, me = ax.find(qn("c:scaling")), ax.find(qn("c:axId"))
+                        if me is None or me.get("val") not in ids or scale is None or scale.find(qn("c:logBase")) is not None:
+                            continue
+                        lo, hi = num(scale, "c:min"), num(scale, "c:max")
+                        cut = lo if lo is not None and lo > 0 else hi if hi is not None and hi < 0 else None
+                        if cut is not None and vals:
+                            a, b = max(vals, key=abs), min((v for v in vals if v), key=abs, default=None)
+                            shown = " ({:g} is drawn {:.1f}x as long as {:g} and is {:.1f}x as much)".format(
+                                a, (a - cut) / (b - cut), b, a / b) if b and (b - cut) * (a - cut) > 0 and a != b else ""
+                            out.append((n, True, "CUT BAR AXIS: the bars start at {:g}, not at zero, so their lengths do not show their "
+                                                 "values{}. Start the axis at 0, or show the change as a line or dot chart".format(cut, shown)))
+            elif getattr(sh, "shape_type", None) == 13:
+                try:
+                    import io
+                    from PIL import Image
+                    blob = sh.image.blob
+                    turn = Image.open(io.BytesIO(blob)).getexif().get(274, 1) if blob[:2] == b"\xff\xd8" else 1
+                except Exception:                                      # noqa: BLE001 — a format PIL does not read has no such tag
+                    turn = 1
+                if turn in (3, 6, 8) and round(sh.rotation) % 360 != {3: 180, 6: 90, 8: 270}[turn]:
+                    out.append((n, False, "SIDEWAYS PHOTO: '{}' carries a camera turn that slides ignore, so it stands {} here though a photo "
+                                          "viewer shows it upright. Bake the turn in (`python3 scripts/image_qc.py`, or place it with "
+                                          "`dk.picture`)".format(sh.name[:40], "upside down" if turn == 3 else "on its side")))
+    try:
+        import component_audit
+        for c in component_audit.drawn_charts(prs):
+            out.append((c["slide"], False, "DRAWN CHART: the {} ({}) is put together from rectangles, so nobody can open its data and correct a "
+                                           "figure. `dk.native_chart(..., value_labels=True)` draws the same bars from the numbers; at "
+                                           "hand-off a drawn one needs a written reason (design_plan.form_reach.waived)".format(
+                                               c["kind"], ", ".join("{:g}".format(v) for v in c["values"][:5]))))
+    except Exception as exc:                                           # noqa: BLE001 — said, never silent
+        print("  [skipped] DRAWN CHART not checked: {}: {}".format(type(exc).__name__, exc))
+    return out
+
+
 def lint(path, mode="presented", json_out=None, renders_dir=None, static_ok=False,
          gates_path=None, stats_out=None, notes_ok=False):
     """Lint a deck. Returns the count of HARD layout findings (the exit code's source).
@@ -3857,6 +3953,9 @@ def lint(path, mode="presented", json_out=None, renders_dir=None, static_ok=Fals
               f"{type(_exc).__name__}: {_exc}")
     for _sn, _msg in _svg_blank_faults(prs, pngs):
         _early.setdefault(_sn, []).append(_msg)
+    _early_warns = {}
+    for _sn, _hard, _msg in _hand_made_faults(prs):
+        (_early if _hard else _early_warns).setdefault(_sn, []).append(_msg)
     _slide_bx = []                                       # every slide's _boxes records, in order (read-only after the loop)
     titles = []                                          # (slide#, normalized title, display snip)
     prov = []                                            # (slide#, claim numbers, sourced?)
@@ -3884,7 +3983,7 @@ def lint(path, mode="presented", json_out=None, renders_dir=None, static_ok=Fals
             # "0 findings, and here is what did not run" are different sentences.
             _STATS_ERR.append((si + 1, "%s: %s" % (type(exc).__name__, exc)))
         finds = list(_early.get(si + 1, []))          # build-time checks, replayed here
-        warns = []
+        warns = list(_early_warns.get(si + 1, []))
         # 1) overflow
         for s in bx:
             if s["bg"]:
@@ -4763,7 +4862,8 @@ def lint(path, mode="presented", json_out=None, renders_dir=None, static_ok=Fals
         _icon_ev = None
     deck_stats = _print_stats(stats_rows, mode, sw, sh, lums=lums, static_ok=static_ok,
                               notes_ok=notes_ok,
-                              icon_ev=_icon_ev, boldness=_declared_boldness(path, gates_path))
+                              icon_ev=_icon_ev, boldness=_declared_boldness(path, gates_path),
+                              planned_flips=_planned_flips(path, gates_path))
     # copy tells (on-slide self-reference, repeated not-X-but-Y, English caps kickers in a Chinese
     # deck): defined ONCE in preflight_check and printed here too, because this lint runs after
     # every render and PRE-FLIGHT is a step a run can skip. Advisory; it never adds a finding.

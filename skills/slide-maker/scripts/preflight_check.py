@@ -1023,7 +1023,7 @@ def check_bar_of_means(build_path):
     if not build_path:
         return "NOT CHECKABLE", "no --build script given"
     try:
-        src = Path(build_path).read_text()
+        src = Path(build_path).read_text(encoding="utf-8")
         tree = ast.parse(src)
     except (OSError, SyntaxError) as e:
         return "NOT CHECKABLE", f"build script unreadable ({type(e).__name__})"
@@ -1143,7 +1143,9 @@ def check_handrolled_pitch(build_path):
                 seen.add(h[:1] + h[2:])
                 uniq.append(h)
         detail = " · ".join(f"{f}():{ln} `{expr}`" for f, ln, expr in uniq[:4])
-        return "FAIL", (f"{len(uniq)} hand-picked stride constant(s) in placement loops — derive the "
+        # A short fixed row (three dots, two icons) in a script that derives its stacks elsewhere is a choice, not the habit:
+        # what the pages came to is measured on the file itself by lint_layout.
+        return "FAIL" if not used or len(uniq) > 3 else "ADVISORY", (f"{len(uniq)} hand-picked stride constant(s) in placement loops — derive the "
                         f"pitch from the region instead ({', '.join(DERIVERS[:4])}…); "
                         f"used here: {sorted(used) or 'NONE of them'} — " + detail)
     return "PASS", (f"no literal stride constants in placement loops"

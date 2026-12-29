@@ -136,6 +136,8 @@ except Exception:
 
 
 if __name__ == "__main__":
+    from _console import helped
+    helped(__doc__)
     # tiny CLI: assemble.py OUT.pptx section_a.py section_b.py ...
     if len(sys.argv) < 3:
         print("usage: python3 assemble.py OUT.pptx section_1.py [section_2.py ...]")

@@ -76,6 +76,8 @@ except Exception:
 
 
 if __name__ == "__main__":
+    from _console import helped
+    helped(__doc__)
     if len(sys.argv) < 2:
         print("usage: python3 export_notes.py deck.pptx [notes.txt]")
         raise SystemExit(2)

@@ -26,6 +26,7 @@ from __future__ import annotations
 import argparse
 import datetime as _dt
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -254,7 +255,7 @@ def _render(name, ground, lang_dir, scratch):
     deck = demo_deck(name, ground, scratch / "{}-{}.pptx".format(name, ground))
     out = scratch / "render-{}-{}".format(name, ground)
     r = subprocess.run([sys.executable, str(HERE / "render_deck.py"), str(deck), str(out)],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, encoding="utf-8", errors="replace", env=dict(os.environ, PYTHONIOENCODING="utf-8"))
     pngs = [out / "slide{:02d}.png".format(i) for i in range(1, len(PAGES) + 1)]
     missing = [p.name for p in pngs if not p.is_file()]
     if missing:

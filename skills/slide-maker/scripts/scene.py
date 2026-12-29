@@ -174,7 +174,7 @@ class World:
                 shp = na.poly(slide, pts, fill=a["fill"], line=a["line"], line_w=a["lw"] * min(max(s, 1.0), 3.0))
             elif kind == "pic":
                 cx0, cy0, cx1, cy1 = max(X, L), max(Y, U), min(X + ww, R), min(Y + hh, B)
-                shp = slide.shapes.add_picture(a["path"], Inches(cx0), Inches(cy0), Inches(cx1 - cx0),
+                shp = slide.shapes.add_picture(dk._upright(a["path"]), Inches(cx0), Inches(cy0), Inches(cx1 - cx0),
                                                Inches(cy1 - cy0))
                 shp.crop_left, shp.crop_top = (cx0 - X) / ww, (cy0 - Y) / hh
                 shp.crop_right, shp.crop_bottom = (X + ww - cx1) / ww, (Y + hh - cy1) / hh

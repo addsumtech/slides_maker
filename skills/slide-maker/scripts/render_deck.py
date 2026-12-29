@@ -386,9 +386,13 @@ def _report_form_reach(pptx_path):
     itself "the correct, reusable form of the hand-built 'track + fill + number' row".
 
     Bespoke composition is NOT the failure — a Mondrian page and a tessellation cannot come from a
-    catalogue, and forcing components onto them would make the deck worse. The failure is never
-    having LOOKED, which is invisible unless somebody prints the number. So this prints it and
-    names the one command that answers it, and never blocks.
+    catalogue, and forcing components onto them would make the deck worse. So the number is printed
+    and never asked about: while the gate wanted a written reason for it, every real run typed one
+    (3 of 3, 2026-12-29) and changed nothing.
+
+    What it returns is the part a reader pays for: CHARTS DRAWN FROM RECTANGLES. The skill promises
+    that a chart's data can be edited in PowerPoint; those three decks held 0 native charts and five
+    drawn ones, with no gate that could see it. None = nothing to answer.
     """
     try:
         here = Path(__file__).resolve().parent
@@ -405,16 +409,33 @@ def _report_form_reach(pptx_path):
     prims = sum(1 for n in ("box", "text") if n in called)
     if len(forms) >= 3 or not prims:
         print(f"[gates] form reach: {len(forms)} named component(s) — {', '.join(forms) or 'none'}")
-        return None
+        return _drawn_charts(pptx_path)
     print(f"[gates] form reach: {len(forms)} of {len(_ca.FORM_GUARANTEE)} named components "
           f"({', '.join(forms) or 'none'}); the rest of {cands[0].name} is raw box/text.")
     print("        Bespoke composition is legitimate and often right — but confirm it was CHOSEN, "
           "not defaulted to: `python3 scripts/sigs.py --list` (or --search <shape>) is one call and "
           "answers it. Measured cost of skipping it once: a meter_bar rebuilt out of two boxes.")
-    # Returning the count is what turns this from a line nobody reads into a question somebody
-    # answers. It still never blocks on the NUMBER — only on the absence of a decision. See the
-    # `form_reach` waiver in the gate below.
-    return {"forms": forms, "total": len(_ca.FORM_GUARANTEE), "script": cands[0].name}
+    return _drawn_charts(pptx_path)
+
+
+def _drawn_charts(pptx_path):
+    """component_audit.drawn_charts of a finished deck, or None."""
+    import component_audit as _ca
+    from pptx import Presentation
+    return _ca.drawn_charts(Presentation(str(pptx_path))) or None
+
+
+def drawn_chart_fault(charts, why):
+    """What the hand-off says about them, one text for every host. Empty when there are none, or a reason is on record."""
+    if not charts or reason_width(str(why or "").strip()) >= 24:
+        return ""
+    where = "; ".join("slide {} ({} {}s: {})".format(c["slide"], len(c["values"]), c["kind"],
+                                                     ", ".join("{:g}".format(v) for v in c["values"][:4])) for c in charts)
+    return ("DRAWN CHART — {} chart(s) are put together from rectangles, so whoever gets this deck cannot open the data and "
+            "correct a figure: {}. Use dk.native_chart(s, x, y, w, h, names, [(\"\", values)], kind=\"bar\"|\"column\", "
+            "value_labels=True, emphasize=<index>): the same bars with their numbers on them, editable. Where the drawing shows "
+            "something a chart cannot, keep it and say so in the record: design_plan.form_reach = {{\"waived\": \"<what the "
+            "drawing shows that a chart cannot>\"}} (Codex: design.form_reach)".format(len(charts), where))
 
 
 def _report_plan_files(pptx_path):
@@ -630,7 +651,11 @@ def _icon_none_category_holds(cat, pptx_path, flagged):
             names = {str(getattr(l, "name", "")) for l in prs.slide_layouts}
         except Exception:
             names = set()
-        if names and not (names - STOCK):
+        def _art(part):                            # PowerPoint's own blank template has these names too: a company one is told by what it draws
+            return any(not s.is_placeholder for s in part.shapes) or part._element.find(
+                ".//{http://schemas.openxmlformats.org/presentationml/2006/main}bgPr/"
+                "{http://schemas.openxmlformats.org/drawingml/2006/main}blipFill") is not None
+        if names and not (names - STOCK) and not any(_art(q) for m in prs.slide_masters for q in [m, *m.slide_layouts]):
             return False, ("category 'template-locked' but the deck carries only python-pptx's "
                            "stock layouts — it is a blank deck, and there is no template to be "
                            "locked by. `deckkit.open_template()` is what makes this class true")
@@ -900,6 +925,9 @@ def _rels_targets(xml_bytes, base_dir):
     return out
 
 
+_AUTO_NUMBERS = "deck uses auto slide-number fields"
+
+
 def _slide_fingerprints(pptx):
     """One content hash per slide, in deck order, plus any reason the deck cannot be diffed.
 
@@ -979,7 +1007,7 @@ def _slide_fingerprints(pptx):
             h.update(body)
             if b'type="slidenum"' in body:
                 # An auto slide-number field renumbers itself inside a subset.
-                blockers.append("deck uses auto slide-number fields")
+                blockers.append(_AUTO_NUMBERS)
             if re.search(rb'<p:sld\b[^>]*\bshow="0"', body):
                 # LibreOffice DROPS hidden slides from the PDF, so PDF page N is no longer deck
                 # slide N — on the full path too. Verified with a 4-slide deck: one hidden slide
@@ -1108,7 +1136,7 @@ def _acquire_profile():
             os.makedirs(slot, exist_ok=True)
             # The lock file lives BESIDE the slot, not inside it: `release(discard=True)` deletes
             # the slot tree, and unlinking the file we hold the lock on would drop the lock.
-            fh = open(os.path.join(root, "slot{:02d}.lock".format(i)), "a+")
+            fh = open(os.path.join(root, "slot{:02d}.lock".format(i)), "a+", encoding="utf-8")
             try:
                 fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
             except OSError:
@@ -1162,7 +1190,7 @@ def render_accessible_pdf(soffice, src, dest):
                "--headless", "--convert-to", PDF_UA_FILTER, "--outdir", out, src]
         try:
             r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                               text=True, timeout=300)
+                               text=True, encoding="utf-8", errors="replace", timeout=300)
         except (subprocess.TimeoutExpired, OSError) as exc:
             # OSError too: a missing or unrunnable soffice must come back as "no accessible copy",
             # not as a traceback out of a public function an agent may call directly.
@@ -1215,7 +1243,7 @@ def render_notes_pdf(soffice, src, dest):
                "--headless", "--convert-to", NOTES_FILTER, "--outdir", out, src]
         try:
             r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                               text=True, timeout=300)
+                               text=True, encoding="utf-8", errors="replace", timeout=300)
         except (subprocess.TimeoutExpired, OSError) as exc:
             profile.release(discard=True)
             print("note: the speaker handout could not be rendered (%s); the deck itself is "
@@ -1253,7 +1281,7 @@ def _render_pdf(soffice, src, outdir):
                "--headless", "--convert-to", filt, "--outdir", outdir, src]
         try:
             result = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                    text=True, timeout=300)
+                                    text=True, encoding="utf-8", errors="replace", timeout=300)
         except subprocess.TimeoutExpired:
             profile.release(discard=True)
             die("LibreOffice render exceeded 300s and was killed — the .pptx may be malformed or "
@@ -1756,10 +1784,10 @@ def _find_build_script(pptx, design):
     block. Only a resolved script that contradicts the record does.
     """
     rec = design.get("build_script")
-    if rec:
-        p = Path(rec).expanduser()
-        return p if p.is_file() else None
     deck = Path(pptx)
+    if rec:
+        p = Path(rec).expanduser()                 # a relative path is written against the deck, like every other one in the record
+        return next((q for q in (deck.parent / p, Path.cwd() / p) if q.is_file()), None)
     for cand in (deck.parent / f"build_{deck.stem}.py",
                  Path.cwd() / f"build_{deck.stem}.py",
                  deck.parent / "build.py"):
@@ -2649,6 +2677,12 @@ def _handoff_gate_checks(pptx, mode="presented", gate_check=False):
               "disagree about which deck this is.".format(path, _recorded, mode))
     delivery = _recorded or mode          # one of _KNOWN_DELIVERY, un-aliased
 
+    with _gate_section('small_job'):
+        from written_reason import small_job_fault
+        _sj = small_job_fault(gates, _deck_slide_count(pptx))
+        if _sj:
+            die(_sj)
+
     with _gate_section('renders'):
         # the gates below read render/ beside the deck: renders of ANOTHER deck in the same folder are not this one's
         _rdir = os.path.join(os.path.dirname(os.path.abspath(pptx)), "render")
@@ -3206,48 +3240,6 @@ def _handoff_gate_checks(pptx, mode="presented", gate_check=False):
             _report_plan_files(pptx)
             _report_icon_waiver(pptx, design.get("icon_family"), gates, delivery)
             _low_reach = _report_form_reach(pptx)
-            # 🔴 THE MACHINE LOOK — fixed, or kept on purpose in writing. It was an advisory, and advisories
-            # ship: the 2026-12-09 bench's final journal-club deck kept an eyebrow over 10 of 13 titles, the
-            # exact habit the lint named (user: "AI味…根治"). Same shape as form reach: the deck is not judged
-            # by a number, but nobody ships a named tell without having decided to.
-            from preflight_check import check_design_tells as _cdt
-            from pptx import Presentation as _P
-            _ml_status, _ml_text = _cdt(_P(pptx))
-            if _ml_status != "PASS":
-                _ml = design.get("machine_look")
-                _ml_why = str((_ml or {}).get("kept") or "").strip() if isinstance(_ml, dict) else ""
-                if reason_width(_ml_why) < 24:
-                    die("MACHINE LOOK on the built deck — fix it on the slides, or keep it on purpose with a "
-                        "written reason in the record:\n  - " + _ml_text.replace(" · ", "\n  - ") +
-                        "\n    {\"design_plan\": {..., \"machine_look\": {\"kept\": \"<why this deck needs it>\"}}}")
-                print("[gates] machine look KEPT — %s" % _ml_why[:150])
-            # 🔴 A report that never asks for an answer is a line people learn to scroll past. This one
-            # printed `1 of 23 named components; the rest is raw box/text` on a delivered deck and let
-            # it through — and three of that deck's review findings were defects the unused components
-            # prevent by construction (a label grazing its bar, a value floating off a track's
-            # centreline, a reference line drawn three different ways).
-            #
-            # It still does NOT block on the number. Bespoke composition is legitimate and often the
-            # signature move itself; a Mondrian page cannot come from a catalogue. What it blocks on is
-            # the absence of a DECISION — the failure is never having looked, and `sigs.py --list` is
-            # one call. Same shape as the sameness waiver: a written reason, in the record.
-            if _low_reach is not None:
-                _fr = design.get("form_reach")
-                _why = str((_fr or {}).get("waived") or "").strip() if isinstance(_fr, dict) else ""
-                if reason_width(_why) < 24:
-                    die("form reach is {n} of {t} named components and the rest of {s} is raw "
-                        "box/text, with no recorded reason.\n"
-                        "  Look once — `python3 scripts/sigs.py --list` (or --search <shape>) — then "
-                        "either build the component, or record WHY the hand-rolled form is the right "
-                        "one for this deck:\n"
-                        '    {{"design_plan": {{..., "form_reach": {{"waived": "<why bespoke here — '
-                        'name the form and what a component would have cost it>"}}}}}}\n'
-                        "  This never blocks on the NUMBER; it blocks on there being no decision. "
-                        "Measured: a deck shipped at 1 of 23, and three of its review findings were "
-                        "defects the unused components prevent by construction."
-                        .format(n=len(_low_reach["forms"]), t=_low_reach["total"],
-                                s=_low_reach["script"]))
-                print("[gates] form reach WAIVED — %s" % _why[:150])
 
             # ART-DIRECTOR PLAN — the fields above can be typed by anyone; this asks for the artifact.
             # Measured 2026-11-07: eight real runs of the current skill, not one opened
@@ -3262,25 +3254,8 @@ def _handoff_gate_checks(pptx, mode="presented", gate_check=False):
             _dc = _dpr.dispatch_contradiction(_pf, (gates or {}).get("critic") if isinstance(gates, dict) else None)
             if _dc:
                 die(_dc)
-            # The ground plan, tested against the BUILT pages: a flip the plan promised and the deck does not
-            # carry is the "bookends dark, interior one quiet ground" deck the reviewers marked down.
-            _g = _pf.get("grounds") or {}
-            _gf = _dpr.ground_faults(_g, os.path.join(os.path.dirname(path) or ".", "render"))
-            if _gf:
-                die("the Design plan's light/dark pacing is not in the built deck:\n  - " + "\n  - ".join(_gf))
-            _h = _pf.get("hero") or {}
-            _hf = _dpr.hero_faults(_h, pptx) + _dpr.hero_colour_faults(
-                _h, os.path.join(os.path.dirname(path) or ".", "render"))
-            if _hf:
-                die("the Design plan's hero page does not carry the deck's peak:\n  - " + "\n  - ".join(_hf))
-            _hl = _pf.get("headlines") or {}
-            _hlf = _dpr.headline_faults(_hl, pptx)
-            if _hlf:
-                die("the Design plan's headline chassis is not in the built deck:\n  - " + "\n  - ".join(_hlf))
-            _w = _pf.get("world") or {}
-            _wf = _dpr.world_faults(_w, pptx)
-            if _wf:
-                die("the Design plan's world is not in the built deck:\n  - " + "\n  - ".join(_wf))
+            _g, _h, _hl, _w = (_pf.get(k) or {} for k in ("grounds", "hero", "headlines", "world"))
+            _plan_page_gates(pptx, design, os.path.join(os.path.dirname(path) or ".", "render"), _low_reach)
             if _w.get("slides"):
                 print("[gates] world: %s — cameras on slides %s" % (str(_w.get("what"))[:50],
                                                                    ", ".join(map(str, _w["slides"]))))
@@ -4046,6 +4021,91 @@ def _handoff_gate_checks(pptx, mode="presented", gate_check=False):
             print("[gates] no provenance record — fine for a deck built from the user's own material; "
                   "a research-sourced deck should carry one.")
 
+    _page_gates(pptx, delivery, gates)
+
+
+def _plan_page_gates(pptx, design, render_dir, drawn):
+    """What the finished pages owe their own design plan. Every fault of every kind, in one go: while each kind stopped the
+    section, a deck met its hero size, then its ground, then its headlines in three separate runs."""
+    # 🔴 THE MACHINE LOOK — fixed, or kept on purpose in writing. It was an advisory, and advisories
+    # ship: the 2026-12-09 bench's final journal-club deck kept an eyebrow over 10 of 13 titles, the
+    # exact habit the lint named (user: "AI味…根治"). The deck is not judged by a number, but nobody
+    # ships a named tell without having decided to.
+    import design_plan_record as _dpr
+    from preflight_check import check_design_tells
+    from pptx import Presentation
+    faults = []
+    status, tells = check_design_tells(Presentation(pptx))
+    if status != "PASS":
+        ml = design.get("machine_look")
+        why = str((ml or {}).get("kept") or "").strip() if isinstance(ml, dict) else ""
+        if reason_width(why) < 24:
+            faults.append("MACHINE LOOK on the built deck — fix it on the slides, or keep it on purpose with a "
+                          "written reason in the record:\n  - " + tells.replace(" · ", "\n  - ") +
+                          "\n    {\"design_plan\": {..., \"machine_look\": {\"kept\": \"<why this deck needs it>\"}}}")
+        else:
+            print("[gates] machine look KEPT — %s" % why[:150])
+    # A chart drawn from rectangles is asked about, because a reader loses something by it (the data cannot be
+    # edited). A low component count is only printed: bespoke composition is legitimate and often the signature move.
+    if drawn:
+        fr = design.get("form_reach")
+        why = str((fr or {}).get("waived") or "").strip() if isinstance(fr, dict) else ""
+        said = drawn_chart_fault(drawn, why)
+        if said:
+            faults.append(said)
+        else:
+            print("[gates] drawn chart KEPT — %s" % why[:150])
+    pf = design.get("plan_file") if isinstance(design.get("plan_file"), dict) else {}
+    # The plan, tested against the BUILT pages: a flip it promised and the deck does not carry is the
+    # "bookends dark, interior one quiet ground" deck the reviewers marked down.
+    h = pf.get("hero") or {}
+    for what, found in (
+            ("the Design plan's light/dark pacing is not in the built deck", _dpr.ground_faults(pf.get("grounds") or {}, render_dir)),
+            ("the Design plan's hero page does not carry the deck's peak", _dpr.hero_faults(h, pptx) + _dpr.hero_colour_faults(h, render_dir)),
+            ("the Design plan's headline chassis is not in the built deck", _dpr.headline_faults(pf.get("headlines") or {}, pptx)),
+            ("the Design plan's world is not in the built deck", _dpr.world_faults(pf.get("world") or {}, pptx))):
+        if found:
+            faults.append(what + ":\n  - " + "\n  - ".join(found))
+    for f in faults:
+        with _gate_step():
+            die(f)
+    if faults:
+        raise _GateStop
+
+
+def early_page_faults(pptx, mode="presented"):
+    """[(section, what)]: what the hand-off will refuse about these PAGES, whatever its records say, so that it is said with
+    the render that shows it. The hand-off measured hero size, ground flips, headline pages, alt text and contrast only after
+    the reviews had been paid for, and three audited runs rebuilt reviewed decks for them (2026-12-29)."""
+    folder = os.path.dirname(os.path.abspath(pptx))
+    try:
+        with open(os.path.join(folder, GATES_FILE), encoding="utf-8") as fh:
+            gates = json.load(fh)
+    except (OSError, ValueError):
+        return []                                            # no run of this skill: nothing was promised about these pages
+    if not isinstance(gates, dict):
+        return []
+    global _COLLECTED
+    design = gates.get("design_plan") if isinstance(gates.get("design_plan"), dict) else {}
+    delivery = str(gates.get("delivery") or "").strip() or mode
+    outer, _COLLECTED = _COLLECTED, []
+    was = list(_SECTIONS_RUN), list(_NOT_CHECKED)
+    import io
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            if not design.get("waived"):
+                with _gate_section("design_plan"):
+                    _plan_page_gates(pptx, design, os.path.join(folder, "render"), _drawn_charts(pptx))
+            if not os.path.isfile(os.path.join(folder, ".codex-deck-evidence.json")):   # Codex keeps its waivers there
+                _page_gates(pptx, delivery, gates)
+        return [(s, m) for s, m, _c in _COLLECTED]
+    finally:
+        _COLLECTED = outer
+        _SECTIONS_RUN[:], _NOT_CHECKED[:] = was
+
+
+def _page_gates(pptx, delivery, gates):
+    """Every hand-off gate that judges the finished pages and needs no record of a review."""
     with _gate_section('sameness'):
         # ── SAMENESS: the deck-level monotony the [stats] block measured and nobody read ──────────
         # Every deck-level "this deck is one page repeated" signal the linter computes is a
@@ -4216,7 +4276,29 @@ def _sameness_stats(pptx, delivery):
 
     `renders_dir=None` keeps lint's normal auto-discovery of ./render beside the deck, INCLUDING
     its staleness guard, so the gate inherits the same freshness rule the CLI has.
+
+    Three gates read this, so one state of the deck, its record and its pages is measured once.
     """
+    folder = os.path.dirname(os.path.abspath(pptx)) or "."
+    seen = [os.path.abspath(pptx), delivery]
+    for f in [pptx, os.path.join(folder, GATES_FILE)] + sorted(
+            str(p) for p in Path(folder, "render").glob("*.png")):
+        try:
+            st = os.stat(f)
+            seen.append((f, st.st_mtime_ns, st.st_size))
+        except OSError:
+            seen.append((f, None, None))
+    key = tuple(seen)
+    if key not in _STATS_SEEN:
+        _STATS_SEEN.clear()                      # one deck at a time: a long-lived process must not pile them up
+        _STATS_SEEN[key] = _measure_sameness(pptx, delivery)
+    return _STATS_SEEN[key]
+
+
+_STATS_SEEN = {}
+
+
+def _measure_sameness(pptx, delivery):
     import contextlib
     import io
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -4816,7 +4898,9 @@ def main(argv):
             "  Windows:       winget install TheDocumentFoundation.LibreOffice\n"
             "                 (or choco install libreoffice-fresh)\n"
             "  other:         https://www.libreoffice.org/download\n"
-            "  (or set the SOFFICE env var to the full path of the soffice binary)"
+            "  (or set the SOFFICE env var to the full path of the soffice binary)\n"
+            "  It cannot be installed here? The deck is handed over as UNSEEN: references/troubleshooting-faq.md, "
+            "\"If the user cannot install it\""
         )
 
     # Decide full vs incremental BEFORE spending anything on LibreOffice.
@@ -4881,8 +4965,9 @@ def main(argv):
         pptx_stat = (_st.st_mtime_ns, _st.st_size)
     except OSError:
         pptx_stat = None
+    whole_pdf = only is not None and blockers == [_AUTO_NUMBERS]     # exported whole, so that page 5 still says 5; only the named pages are drawn
     if only is not None:
-        if blockers:
+        if blockers and not whole_pdf:
             # The SAME correctness bar as --fast: anything that makes the slide->page mapping
             # uncertain (hidden slides, an unresolvable part, auto slide-number fields that
             # renumber inside a subset) must not be papered over just because the user named a page.
@@ -4917,7 +5002,9 @@ def main(argv):
     # throwaway `mkdtemp` whenever a slot is unavailable — see `_Profile` for the whole story.
     src_pptx, keep = pptx, None
     tmp_subset = tmp_dir = None
-    if incremental:
+    if incremental and whole_pdf:
+        keep = changed
+    elif incremental:
         keep = changed
         tmp_dir = tempfile.mkdtemp(prefix="lo_subset_")
         tmp_subset = os.path.join(tmp_dir, "subset.pptx")
@@ -5021,17 +5108,18 @@ def main(argv):
     if incremental:
         # PDF page k corresponds to deck slide keep[k] — write ONLY those PNGs and leave the
         # rest of render/ untouched.
-        if doc.page_count != len(keep):
+        pages_drawn = [doc[i] for i in keep] if whole_pdf and doc.page_count == len(fps) else list(doc)
+        if len(pages_drawn) != len(keep):
             die("incremental render produced {} page(s) for {} changed slide(s) — refusing to "
                 "write PNGs that may be mismatched; re-run without --fast".format(
                     doc.page_count, len(keep)))
-        for k, page in enumerate(doc):
+        for k, page in enumerate(pages_drawn):
             page.get_pixmap(matrix=fitz.Matrix(2, 2)).save(
                 os.path.join(out, "slide{:02d}.png".format(keep[k] + 1)))
         # thumbnails only matter when a bookend slide moved
         for name, idx in (("thumb_first", 0), ("thumb_last", len(fps) - 1)):
             if idx in keep:
-                page = doc[keep.index(idx)]
+                page = pages_drawn[keep.index(idx)]
                 zoom = 240.0 / max(1.0, page.rect.width)
                 page.get_pixmap(matrix=fitz.Matrix(zoom, zoom)).save(os.path.join(out, name + ".png"))
         n_pages = len(fps)
@@ -5180,6 +5268,18 @@ def main(argv):
         print("contact sheet -> {}  (DECK-LEVEL view only: rhythm, bookends, form variety, "
               "chrome repetition. Body text is ~8px here and unreadable — the per-slide visual "
               "read is still required and this does not replace it.)".format(", ".join(_cs)))
+    if not deliverables and not (only is not None and len(keep or ()) < len(fps)):
+        try:
+            _early = early_page_faults(pptx, mode)
+        except Exception as exc:                              # noqa: BLE001 — the render is done; say so and go on
+            _early = []
+            print("note: the hand-off's page checks did not run here ({}: {}); --gate-check runs them".format(type(exc).__name__, exc))
+        if _early:
+            print("\n[hand-off] {} thing(s) on these pages will be refused at hand-off. Change them in the build NOW, all at "
+                  "once, before anybody reviews the deck:".format(len(_early)))
+            for _s, _m in _early:
+                print("  - [{}] {}".format(_s, _m.replace("\n", "\n    ")))
+            print("")
     # Only a render of the WHOLE deck is the preview: a real run (2026-11-05) fired it on a 3-slide
     # `--slides` probe, which told the user "the first version is built, 3 slides" and, said once,
     # silenced the real first render that followed.
@@ -5187,7 +5287,7 @@ def main(argv):
         # The early preview (progress.py): the FIRST full render of a real run tells the user the
         # deck exists and can be steered now, instead of at hand-off 25-33 minutes later (measured).
         _announce("preview", os.path.dirname(os.path.abspath(pptx)), slides=n_pages,
-                  contact=os.path.abspath(os.path.join(out, _cs[0])))
+                  contact=os.path.abspath(_cs[0]))
     if not deliverables:
         print("pdf/viewer: not generated (deck still in progress) — at hand-off, once the user "
               "confirms the deck is final, re-run with --deliverables")

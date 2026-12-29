@@ -74,6 +74,89 @@ def probe(path):
     return 0
 
 
+_W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+_GONE = {_W + "del", _W + "moveFrom", _W + "txbxContent", "{http://schemas.openxmlformats.org/markup-compatibility/2006}Fallback"}
+
+
+def docx_blocks(path):
+    """Every word a reader of this Word file sees, in its order: [("p", text, is_heading) | ("table", rows)].
+
+    python-docx's `paragraph.text` leaves out what a colleague inserted with tracked changes, and its `doc.paragraphs` what
+    sits in a content control, so "a budget of 4.2 million" was read as "a budget of million" without a word. This walks the
+    file itself: insertions and controls are in, deletions are out, a text box and a note come after the body."""
+    import zipfile
+    from xml.etree import ElementTree as ET
+    with zipfile.ZipFile(str(path)) as z:
+        parts = {n: ET.fromstring(z.read(n)) for n in z.namelist() if n.startswith("word/") and n.endswith(".xml") and n.count("/") == 1}
+    names = {s.get(_W + "styleId"): (s.find(_W + "name").get(_W + "val") if s.find(_W + "name") is not None else "")
+             for s in parts.get("word/styles.xml", ET.Element("x")).iter(_W + "style")}
+
+    def words(el, top=True):
+        if el.tag in _GONE and not top:
+            return ""
+        if el.tag == _W + "t":
+            return el.text or ""
+        if el.tag in (_W + "tab", _W + "br", _W + "cr"):
+            return "\t" if el.tag.endswith("tab") else "\n"
+        if el.tag == _W + "noBreakHyphen":
+            return "-"
+        if el.tag in (_W + "pPr", _W + "rPr", _W + "tcPr"):
+            return ""
+        return "".join(words(c, False) + ("\n" if c.tag == _W + "p" else "") for c in el)
+
+    def inside(el, tag):
+        """The rows of a table, the cells of a row: also those in a content control or inserted with tracked changes."""
+        for c in el:
+            if c.tag == tag:
+                yield c
+            elif c.tag in (_W + "sdt", _W + "sdtContent", _W + "ins", _W + "moveTo", _W + "customXml"):
+                yield from inside(c, tag)
+
+    def table(el):
+        rows = []
+        for tr in inside(el, _W + "tr"):
+            if tr.find(_W + "trPr/" + _W + "del") is not None:
+                continue
+            row = []
+            for tc in inside(tr, _W + "tc"):
+                pr = tc.find(_W + "tcPr")
+                span = pr.find(_W + "gridSpan") if pr is not None else None
+                down = pr.find(_W + "vMerge") if pr is not None else None
+                text = words(tc).strip()
+                if down is not None and down.get(_W + "val") != "restart" and not text and rows and len(row) < len(rows[-1]):
+                    above = rows[-1][len(row)]                          # a name merged over several rows names each of them
+                    text = "" if above.replace(",", "").replace(".", "").strip(" %").isdigit() else above
+                row += [text] + [""] * (int(span.get(_W + "val") or 1) - 1 if span is not None else 0)
+            rows.append(row)
+        return rows
+
+    def walk(el):
+        for c in el:
+            if c.tag == _W + "p":
+                st = c.find(_W + "pPr/" + _W + "pStyle")
+                sid = st.get(_W + "val") if st is not None else ""
+                text = words(c).strip()
+                if text:
+                    yield ("p", text, (names.get(sid) or sid or "").lower().startswith("heading"))
+            elif c.tag == _W + "tbl":
+                yield ("table", table(c))
+            elif c.tag not in _GONE:
+                yield from walk(c)
+
+    root = parts["word/document.xml"]
+    out = list(walk(root.find(_W + "body")))
+    for box in root.iter(_W + "txbxContent"):
+        t = "\n".join(b[1] for b in walk(box) if b[0] == "p")
+        if t and ("box", t) not in out:                                  # Word keeps a second copy for old versions
+            out.append(("box", t))
+    for part, tag in (("word/footnotes.xml", "footnote"), ("word/endnotes.xml", "endnote")):
+        for note in parts.get(part, ET.Element("x")).iter(_W + tag):
+            t = " ".join(b[1] for b in walk(note) if b[0] == "p")
+            if t and not note.get(_W + "type"):
+                out.append((tag, t))
+    return out
+
+
 def doctext(path, out=None):
     if not os.path.exists(path):
         _die(f"no such file: {path}")
@@ -89,26 +172,16 @@ def doctext(path, out=None):
     except Exception as e:
         _die(f"can't open {path!r} as a .docx ({e.__class__.__name__}: {e}) — is it a real, "
              "non-corrupt Word file? (a renamed .doc won't work — use `office`.)")
-    lines = []
-    for p in d.paragraphs:
-        t = p.text.strip()
-        if not t:
-            continue
-        style = (p.style.name if p.style else "") or ""
-        lines.append(f"## {t}" if style.lower().startswith("heading") else t)
-    for i, tbl in enumerate(d.tables, 1):
-        lines.append(f"\n[TABLE {i}]")
-        for row in tbl.rows:
-            lines.append(" | ".join(c.text.strip() for c in row.cells))
-    # textboxes/callouts — python-docx paragraphs can't see them, but the XML can; a load-bearing
-    # number in a callout must not vanish silently
-    try:
-        tb_texts = [t.text for t in d.element.body.xpath(".//w:txbxContent//w:t") if t.text]
-        if tb_texts:
-            lines.append("\n[TEXTBOXES]")
-            lines.append(" ".join(tb_texts))
-    except Exception:
-        pass
+    lines, n_tables = [], 0
+    for block in docx_blocks(path):
+        if block[0] == "p":
+            lines.append(f"## {block[1]}" if block[2] else block[1])
+        elif block[0] == "table":
+            n_tables += 1
+            lines.append(f"\n[TABLE {n_tables}]")
+            lines += [" | ".join(" ".join(c.split()) for c in row) for row in block[1]] + [""]
+        else:
+            lines.append(f"[{'TEXTBOX' if block[0] == 'box' else block[0].upper()}] {block[1]}")
     # section headers/footers (skip empties)
     hf = []
     for sec in d.sections:
@@ -121,15 +194,6 @@ def doctext(path, out=None):
         lines.append("")
         lines.extend(dict.fromkeys(hf))          # dedupe repeated per-section chrome, keep order
     text = "\n".join(lines)
-    # honest limits: footnotes/endnotes + SDT content are still invisible to python-docx
-    try:
-        import zipfile
-        with zipfile.ZipFile(path) as z:
-            if any(n in z.namelist() for n in ("word/footnotes.xml", "word/endnotes.xml")):
-                print("⚠ this .docx has footnotes/endnotes — doctext does NOT extract them; "
-                      "use `office` -> PDF if they carry content.")
-    except Exception:
-        pass
     if not text.strip():
         print("⚠ no extractable text (empty, or text lives in images/scans python-docx can't see). "
               "If it's SCANNED, `office` -> PDF gives image PAGES you read with VISION — there is no "
@@ -138,7 +202,7 @@ def doctext(path, out=None):
     if out:
         with open(out, "w", encoding="utf-8") as f:
             f.write(text)
-        print(f"wrote {path} -> {out} ({len(text.split()):,} words, {len(d.tables)} tables)")
+        print(f"wrote {path} -> {out} ({len(text.split()):,} words, {n_tables} tables)")
     else:
         print(text)
     return 0
@@ -173,6 +237,7 @@ def sheet(path, out=None):
 
     for ws in wb.worksheets:
         buf.write(f"\n===== SHEET: {ws.title} =====\n")
+        ws.reset_dimensions()                     # the size a file states can be wrong, and only that much was read
         for row in ws.iter_rows(values_only=True):
             if any(c is not None for c in row):
                 blanks += sum(1 for c in row if c is None)
@@ -221,7 +286,7 @@ def office(path, outdir="."):
     cmd = [soffice, "--headless", f"-env:UserInstallation=file://{profile}",
            "--convert-to", "pdf", "--outdir", workdir, path]
     try:
-        r = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+        r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180)
     except subprocess.TimeoutExpired:
         shutil.rmtree(workdir, ignore_errors=True)
         _die("LibreOffice conversion timed out (180s).")
@@ -246,7 +311,7 @@ def _duration(video):
         return None
     try:
         r = subprocess.run([ffprobe, "-v", "error", "-show_entries", "format=duration",
-                            "-of", "default=nw=1:nk=1", video], capture_output=True, text=True, timeout=30)
+                            "-of", "default=nw=1:nk=1", video], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
         return float(r.stdout.strip())
     except Exception:
         return None
@@ -259,7 +324,7 @@ def _has_video_stream(video):
     try:
         r = subprocess.run([ffprobe, "-v", "error", "-select_streams", "v", "-show_entries",
                             "stream=codec_type", "-of", "csv=p=0", video],
-                           capture_output=True, text=True, timeout=30)
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=30)
         return "video" in r.stdout
     except Exception:
         return True
@@ -289,7 +354,7 @@ def frames(video, outdir, every=5.0, cap=60):
     cmd = [ffmpeg, "-y", "-loglevel", "error", "-i", video, "-vf", f"fps=1/{every}",
            "-frames:v", str(cap), pattern]        # -frames:v is a hard ceiling even if duration unknown
     try:
-        subprocess.run(cmd, capture_output=True, text=True, timeout=600, check=True)
+        subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=600, check=True)
     except subprocess.CalledProcessError as e:
         _die(f"ffmpeg failed ({(e.stderr or '').strip()[:300]}) — is {video!r} a readable video?")
     except subprocess.TimeoutExpired:
@@ -353,4 +418,6 @@ except Exception:
 
 
 if __name__ == "__main__":
+    from _console import helped
+    helped(__doc__)
     sys.exit(_main(sys.argv))

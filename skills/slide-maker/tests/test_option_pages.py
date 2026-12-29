@@ -248,7 +248,7 @@ def axis(cats, kind="line", w=11.0):
 
 times = ["{:02d}:{:02d}".format(h, m) for h in range(24) for m in (0, 30)]
 check(axis(times) and int(axis(times)[0]) >= 2, "forty-eight clock times are thinned: {}".format(axis(times)))
-check(axis(["Station " + c for c in "abcdefghijklmnop"]) == [] and axis([str(y) for y in range(2012, 2024)]) == [] and axis(times, "bar") == [],
+check(axis(["Station " + c for c in "abcdefghijklmnop"]) == [] and axis([str(y) for y in range(2012, 2024)]) == [] and axis(times, "bar") in ([], ["1"]),
       "names, a dozen years and the rows of a bar chart keep every label")
 dk.set_palette(accents=["E2231A"])
 ch = dk.native_chart(dk.add_slide(prs), 1, 1, 8, 4, ["1", "2"], [("a", [1, 2]), ("b", [2, 1])], kind="line")

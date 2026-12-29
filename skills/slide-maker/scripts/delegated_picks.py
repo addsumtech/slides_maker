@@ -166,7 +166,10 @@ def faults(interview, *, auto: bool) -> list[str]:
             continue                                   # the user or the input supplied it
         # `inferred-from-request` CLAIMS the request points at it, so it owes the pointer even
         # though it is not a free choice — that claim is the whole difference from `delegated`.
-        if _w(p.get("basis")) < MIN_BASIS:
+        if 0 < _w(p.get("basis")) < MIN_BASIS:
+            out.append("`{}`: the `basis` ({!r}) is too short to check. Quote the words of the request or name the file it "
+                       "rests on, and say what they point to.".format(axis, str(p.get("basis"))[:40]))
+        elif not _w(p.get("basis")):
             out.append("`{}` was decided FOR the user and gives no `basis` — point at what in the "
                        "request or the material supports it. `I judged it` is the sentence this "
                        "field replaces; being made to point at something is what turns a default "
