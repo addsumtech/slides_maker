@@ -718,9 +718,9 @@ class _Form(Structured):
         good = [(next((z for z in ladder if fits(z, most)), ladder[-1]), least) for most, least in ((1, 22), (rows, 20), (rows + 1, 20), (rows + 2, 20))]
         return next((z for z, least in good if z[0] >= least), max(good)[0])
 
-    def fit(self, w, h, lines, big):
+    def fit(self, w, h, lines, big, bold=False):
         """The largest size, up to `big`, at which every one of `lines` stands in w x h."""
-        return next((z for z in range(big, 14, -1) if all(self.tall_as(w, b, z) <= h and not self.cuts(w, b, z) for b in lines)), 14)
+        return next((z for z in range(big, 14, -1) if all(self.tall_as(w, b, z, bold) <= h and not self.cuts(w, b, z, bold) for b in lines)), 14)
 
     def pair(self, s, x, y, w, h, item, size, ink=None, soft=None, align=None, at=0.5, row=()):
         """A head and its line as one block; `at` 0 top, .5 middle, 1 foot of the room. `row`: the items that stand beside it,
@@ -876,7 +876,7 @@ class _Form(Structured):
     # ── the six relations no ready form says ─────────────────────────────────────────────────────────────────
     RELATIONS = ("ring", "funnel", "sides", "lanes", "layers", "road")
     PART = "a part of the {}: what stands on it belongs to it"
-    large = False                                                # while relation() draws its page: the shape stands there large
+    large = None                                                 # while relation() draws its page: the shape that stands there large
 
     def figure(self, s, kind, x, y, w, h, n, page=None, lit=None):
         """The shape of a relation, without words, filling x, y, w, h: large on a cover or a page, small beside a title. `n` parts. `page`: its
@@ -967,7 +967,7 @@ class _Form(Structured):
     def crest(self, title, kind, at=0, gap=0.3):
         """A whole page() in one line: the title, and at the right end of its line the shape, small, with the part this page is about lit. It has
         one part for each of self.sections, so name those as the parts of the shape are named. No small shape on a page without a section,
-        nor on a page of relation(), which carries it large. Returns what page() returns."""
+        nor on a page of relation() that carries the same one large. Returns what page() returns."""
         s, m, W, H, u = self.new(title)
         d = 0.95 * u
         dw = d * (1.6 if kind in ("lanes", "sides", "road") else 1)
@@ -976,7 +976,7 @@ class _Form(Structured):
         th = self.tall_as(tw, title, z, True)
         band, top = max(d, th), 0.5 * u
         self.put(s, m, top + (band - th) / 2, tw, title, z, bold=True, face=self.head)
-        if at and not self.large:
+        if at and self.large != kind:
             self.figure(s, kind, W - m - dw, top + (band - d) / 2, dw, d, len(self.sections), lit=self.lit(at))
         y = top + band + gap * u
         return s, m, y, W - 2 * m, H - y - 0.6 * u
@@ -990,9 +990,9 @@ class _Form(Structured):
         "lanes" one lane each, several at work at once: "stages": [name, ...] and "cells": [[what lane 1 does in stage 1, ...], ...] fill the
         grid; without them each item acts in its turn · "sides" two sides face each other: "sides": [name, name], and an item is
         [what the one side says, what the other says]."""
-        self.large = True
+        self.large = kind
         s, x, y, w, h = self.page(page["title"], self.section(page, 5), 0.35)
-        self.large = False
+        self.large = None
         dk, u, items, n, c = self.dk, self.u, page["items"], len(page["items"]), self.dk.PP_ALIGN.CENTER
         across, air = w > 1.25 * h, max(0.36 * u, 0.26)          # by the room, not the page: beside a column of titles a wide page has a tall one
 
@@ -1127,6 +1127,16 @@ class _Form(Structured):
                     self.mid(s, x + name + at + 0.25 * u, lane, wide - 0.5 * u, bh, items[i][1], low, self.on, False, side)
                 else:
                     self.pair(s, x + at + 0.25 * u, lane, wide - 0.5 * u, bh, items[i], both, self.on, align=side)
+
+
+def in_its_frame(draw):
+    """For a page that can only stand in the frame of its own form. A form the agent builds on that one, with another page(), gets the plain
+    page there: it stands in any frame."""
+    @functools.wraps(draw)
+    def either(self, page, *a):
+        ready = type(self).page.__module__ == __name__
+        return (draw if ready else getattr(_Cards, draw.__name__))(self, page, *a)
+    return either
 
 
 class _Brief(_Form):
@@ -1570,6 +1580,7 @@ class _Bento(_Form):
         self.claim(s, m, m, W - 2 * m, t, title, (z,))
         return s, m, m + t + g, W - 2 * m, H - 2 * m - t - g
 
+    @in_its_frame
     def points(self, page):
         s, m, g, W, H, u = self.tiles(page["title"])
         n, w, h = len(page["items"]), W - 2 * m, H - 2 * m
@@ -1591,6 +1602,7 @@ class _Bento(_Form):
             foot = [j for j, o in enumerate(cells) if self.wide and o[1] + o[3] == c[1] + c[3] and o[2] <= c[2] + 0.5 * u]
             self.item(s, *c, page, i, z, [page["items"][j] for j in foot])
 
+    @in_its_frame
     def steps(self, page):
         s, m, g, W, H, u = self.tiles(page["title"])
         n, w, h = len(page["items"]), W - 2 * m, H - 2 * m
@@ -1605,6 +1617,7 @@ class _Bento(_Form):
             self.mid(s, x + 0.4 * u, yy, 1.1 * u, each, str(i + 1), 54 if each > 1.5 * u else 40, self.deep)
             self.pair(s, x + 1.6 * u, yy, rw - 2.0 * u, each, item, z, self.on)
 
+    @in_its_frame
     def chart(self, page, source):
         s, m, g, W, H, u = self.tiles(page["title"])
         w, h, say = W - 2 * m, H - 2 * m, str(page.get("takeaway") or "")
@@ -1670,6 +1683,7 @@ class _Quad(_Form):
         top = self.put(s, m, 0.45 * u, W - 2 * m, title, self.heading(W - 2 * m, title), bold=True, face=self.head) + 0.3 * u
         return s, m, top, W - 2 * m, H - top - m
 
+    @in_its_frame
     def points(self, page):
         u = self.u
         s, cells = self.grid(page["title"], len(page["items"]))
@@ -1696,6 +1710,7 @@ class _Quad(_Form):
                 self.put(s, x + 0.4 * u, y + 0.2 * u, 1.2 * u, str(i + 1), 44, self.deep, True, self.head)
                 self.pair(s, x + 0.4 * u, y + 1.0 * u, side, h - 1.3 * u, item, z, self.on, at=1, row=page["items"])
 
+    @in_its_frame
     def chart(self, page, source):
         say, u = str(page.get("takeaway") or ""), self.u
         if not self.wide or not say:
@@ -1749,6 +1764,7 @@ class _Statement(_Form):
             else:
                 self.pair(s, tx, yy, lw, row, (a, b), z)
 
+    @in_its_frame
     def steps(self, page):
         u, n = self.u, len(page["items"])
         s, x, y, w, h = self.page(page["title"], self.section(page, 5), ground=self.solid)
@@ -1847,6 +1863,7 @@ class _Split(_Form):
             self.put(s, cx, yy + 0.12 * u, cw, str(i + 1), 44, self.strong, True, self.head)
             self.pair(s, cx, yy + 0.95 * u, cw, row - 1.1 * u, item, z, soft=self.dk.MUTE, at=0)
 
+    @in_its_frame
     def chart(self, page, source):
         u, say = self.u, str(page.get("takeaway") or "")
         s, x, y, w, h = self.page(page["title"], self.section(page))
@@ -1923,6 +1940,7 @@ class _Hub(_Form):
         self.mid(s, x, y, w, h, title, self.heading(w, title, (34, 30, 28, 26, 24, 22, 20), 6, h), "FFFFFF", align=None if self.wide else c)
         return (s,) + room
 
+    @in_its_frame
     def points(self, page):
         if not self.wide:
             return super().points(page)
@@ -1938,6 +1956,7 @@ class _Hub(_Form):
             self.mark(s, mx - d / 2, my - d / 2, d, page, i, k["disc"])
             self.pair(s, mx + d / 2 + 0.35 * u, my - row / 2, self.W - mx - d / 2 - 1.05 * u, row, item, z, soft=self.dk.MUTE)
 
+    @in_its_frame
     def steps(self, page):
         if not self.wide:
             return super().steps(page)
@@ -2108,6 +2127,7 @@ class _House(_Form):
             if i:
                 self.hair(s, cx, y + 0.35 * u, 0, h=ay - y - 0.6 * u)
 
+    @in_its_frame
     def chart(self, page, source):
         u, say, c = self.u, str(page.get("takeaway") or ""), self.dk.PP_ALIGN.CENTER
         s, x, y, w, h = self.page(page["title"], self.section(page))

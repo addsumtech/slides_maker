@@ -755,7 +755,7 @@ Type sizes are points on that same page; the kit scales them with u (and a page 
   self.pair(s, x, y, w, h, (head, line), z, ink, soft=None, align=None, at=.5, row=())      a head and its line as one block; at: 0 top, 1 foot;
                                                      row=page["items"] makes the heads of a row start at one height
   z = self.size(w, h, page["items"], big=26)         the (head, line) sizes at which EVERY item fits w x h: always ask, never guess
-  size = self.heading(w, words, (32, 28, 24), rows=2, h=99)      the size of a title; self.fit(w, h, lines, big) of plain lines
+  size = self.heading(w, words, (32, 28, 24), rows=2, h=99)      the size of a title; self.fit(w, h, lines, big, bold) of other lines
   self.tall_as(w, words, size, bold)                 how high words will stand
   self.block(s, x, y, w, h, colour)  self.fill(...)  a rounded, a square field;  self.shape(s, [(x, y), ...], colour)  any straight-edged one
   self.disc(s, cx, cy, r, colour, "why it lies under or over other things")   self.arc(s, cx, cy, r, thick, from_degrees, to_degrees, colour)
@@ -777,7 +777,7 @@ Do not set words in a size smaller than size() gives, or catch its faults: a pag
 import structured_pages as sp
 
 
-class Form(sp.FORMS["{like}"][0]):              # what you do not write below stays as in `{like}`; sp.Form starts from the plain cards
+class Form(sp.FORMS["{like}"][0]):              # what you do not write below stays as in `{like}`, as far as it can stand in your page()
     fits = "which decks this form is for, in one line"
 
     def page(self, title, at=0, gap=0.3):

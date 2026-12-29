@@ -404,9 +404,30 @@ class Form(sp.FORMS["cards"][0]):
         tops = {q.top for q in a.prs.slides[0].shapes if q.has_text_frame and q.text_frame.text in [i[0] for i in five["items"]]}
         check(len(tops) == 4, "beside a column of its own the steps stand one under the other, not in slivers: {}".format(tops))
     check(len(y.prs.slides) == 1 and not y.tight, "steps() that returns a relation draws one page: {} slides, {}".format(len(y.prs.slides), y.tight))
+    # whatever ready form it starts from, a page() of its own is the frame of every page
+    with tempfile.TemporaryDirectory() as where:
+        for form in sp.FORMS:
+            Path(where, "framed.py").write_text("""import structured_pages as sp
+class Form(sp.FORMS["{}"][0]):
+    fits = "a frame of its own"
+    def page(self, title, at=0, gap=0.3):
+        s, m, W, H, u = self.new(title)
+        self.dk.overlap_intent(self.dk.box(s, m, 0.4 * u, 0.3 * u, 0.6 * u, fill=self.deep), "the mark of this frame")
+        self.put(s, m + 0.5 * u, 0.4 * u, 0.7 * W, title, 20, bold=True, face=self.head)
+        return s, m, 1.5 * u, W - 2 * m, H - 2.1 * u
+""".format(form), encoding="utf-8")
+            b = sp.use(dict(plain(form, **WIDE)[0], form="framed.py"), dk.blank_deck(13.333, 7.5), EN, folder=where)
+            b.points(EN["points"]), b.steps(EN["steps"]), b.chart(EN["chart"], "a source"), b.compare(OPTIONS), b.relation(EN["steps"], "road")
+            bare = [i for i, s in enumerate(b.prs.slides) if not any("the mark of this frame" in q.name for q in s.shapes)]
+            check(len(b.prs.slides) == 5 and not bare, "a frame of its own on `{}` is left out on pages {}".format(form, bare))
     y.sections = ["One", "Two", "Three"]
     small = [len([q for q in y.crest("A title", "ring", at)[0].shapes if "part of the ring" in q.name]) for at in (0, "Two")]
-    check(small == [0, 3], "the small shape stands by the title of a page that has a section: {}".format(small))
+    y.large = "ring"
+    small.append(len([q for q in y.crest("A title", "ring", "Two")[0].shapes if "part of the ring" in q.name]))
+    y.large = "road"
+    small.append(len([q for q in y.crest("A title", "ring", "Two")[0].shapes if "part of the ring" in q.name]))
+    y.large = None
+    check(small == [0, 3, 0, 3], "the small shape stands by the title of a page that has a section, but not beside the same one large: {}".format(small))
     s = y.new("lit")[0]
     y.figure(s, "ring", 1, 1, 2, 2, 4, lit=2)
     fills = [str(x.fill.fore_color.rgb) for x in s.shapes if not x.has_text_frame or not x.text_frame.text]
