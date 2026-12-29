@@ -538,6 +538,10 @@ jobs:
           grep -qE "^[0-9]+ passed, 0 failed" /tmp/source_check.log || {
             echo "::error::source-check suite did not run to completion"; exit 1; }
 
+      # ingest.py reads Excel and Word files with two libraries a user may not have; the next test makes such files and reads them.
+      - name: Install the optional readers (Excel, Word)
+        run: python -m pip install "openpyxl>=3.1" "python-docx>=1.0"
+
       # What the source says is what the slide shows: decimal commas, empty cells, tracked insertions, losses, wrapped
       # tables, minus signs, phone photos, and charts put together from rectangles. 55 of these failed on 7.0.0+3fb30b8.
       - name: True to the source (numbers, files, charts, tables, signs, photos)

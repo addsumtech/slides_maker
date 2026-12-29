@@ -145,6 +145,13 @@ def longer(form):
     return pptx, [w for _kind, page in LATER for w in [page["title"]] + sum(page["items"], [])] + ["What waiting would cost", "Three people a shift", "Thank you"] + sum(OPTIONS["rows"], [OPTIONS["takeaway"]])
 
 
+def letters(b):
+    """Where the letters of a box stand, as the lint reads them: without the empty part of the first and the last line."""
+    left, top, right, foot = lint_deck._rbox(b)
+    over, under = lint_deck._ink_trim(lint_deck._frame(b))
+    return left, top + over, right, foot - under
+
+
 def one(case):
     """One form with one deck: (what is wrong with it, the composition of its pages)."""
     form, i = case
@@ -166,9 +173,9 @@ def one(case):
             box = lint_deck._rbox(next(b for b in lint_deck._boxes(slide, *size) if b["text"] and slide.shapes.title.text_frame.text[:9] in b["full"]))
             cx, cy, r = (disc.left + disc.width / 2) / 914400, (disc.top + disc.height / 2) / 914400, disc.width / 2 / 914400
             fails += ["{} {}: page {}'s title leaves its disc".format(form, size, n) for x in box[::2] if (x - cx) ** 2 + (box[3] - cy) ** 2 > r * r]
-        said_at = [(lint_deck._rbox(b), b["full"][:20]) for b in lint_deck._boxes(slide, *(size if i < len(CASES) else (13.333, 7.5))) if b["text"]]
+        said_at = [(letters(b), b["full"][:20]) for b in lint_deck._boxes(slide, *(size if i < len(CASES) else (13.333, 7.5))) if b["text"]]
         fails += ["{} {}: page {}: {!r} runs into {!r}".format(form, size, n, a, b) for j, (p, a) in enumerate(said_at) for q, b in said_at[j + 1:]
-                  if min(p[2], q[2]) - max(p[0], q[0]) > 0.03 and min(p[3], q[3]) - max(p[1], q[1]) > 0.06]
+                  if min(p[2], q[2]) - max(p[0], q[0]) > 0.03 and min(p[3], q[3]) - max(p[1], q[1]) > 0]
         for x in slide.shapes:
             fills = [p.series[i].format.fill.fore_color.rgb for p in x.chart.plots for i in range(len(p.series))] if x.has_chart and x.chart.plots[0].categories.__len__() < 9 else []
             if len(fills) > 1 and dk.contrast_ratio(*fills[:2]) < 1.6:
