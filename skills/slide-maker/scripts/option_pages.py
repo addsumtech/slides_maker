@@ -730,6 +730,13 @@ these, not kept for a page you add later. Every count is tried, 2 to 4 points an
 will bring them: a form of two halves takes four points as two rows, or hands them to `super().points(page)`. A page may carry
 words of this form's own beside `items` (a "takeaway", "lanes"): read them with page.get(...), and draw the page without them too.
 
+SIX SHAPES ARE READY, for any count, page size and language; use them, or draw one that says it better:
+  self.relation(page, "ring")                        a whole page of this form with the items on the shape, sized and filled: the body of
+                                                     steps() is `return self.relation(page, "ring")`. Also "funnel", "layers", "road", "lanes", "sides"
+  spots = self.figure(s, "ring", x, y, w, h, n, page)    the shape alone, n parts, each with the item's icon or number: for the cover, large
+  self.figure(s, "ring", x, y, w, h, len(self.sections), lit=self.lit(at))       the same shape small in page(), the part this page is about lit
+What is left to you is what makes this deck its own: the cover, where the title and the shape stand on every page, the points.
+
 THE KIT. Lengths are inches: write them as shares of W and H or as n * u (u is 1 inch on a page 7.5 inches high), so any page size works.
 Type sizes are points on that same page; the kit scales them with u (and a page that is too full scales u down).
   s, m, W, H, u = self.new(title)                    a new slide; m is the side margin
@@ -777,7 +784,7 @@ class Form(sp.FORMS["{like}"][0]):              # what you do not write below st
 
     def steps(self, page):                      # 3 to 5 of page["items"], in order
         s, x, y, w, h = self.page(page["title"], self.section(page, 5))
-        raise NotImplementedError("steps: things in order, ON this form's shape")
+        raise NotImplementedError("steps: things in order, ON this form's shape")      # or: return self.relation(page, "ring") and no more
 
     # chart(page, source), compare(page) and the pages you add later stand in the frame page() draws; write chart() only if it needs more
 '''
@@ -843,14 +850,16 @@ CHOOSE IN THIS ORDER
      they hang on one idea                          hub
      a few of them carry one goal                   house
      four sides of one thing                        quad
-     they come round again (a day, a routine)       write a form for it
-     they narrow down, stage by stage               write a form for it
-     two sides face each other                      write a form for it
-     several do their part at once and hand over    write a form for it
-     layers, one inside or on top of another        write a form for it
-     a road, a journey, a place, a calendar         write a form for it
+     they come round again (a day, a routine)       write a form on the shape "ring"
+     they narrow down, stage by stage               write a form on the shape "funnel"
+     two sides face each other                      write a form on the shape "sides"
+     several do their part at once and hand over    write a form on the shape "lanes"
+     layers, one inside or on top of another        write a form on the shape "layers"
+     a road, a journey                              write a form on the shape "road"
+     a place, a calendar, anything else             write a form and draw its shape
    Where it says write one, the nearest ready form would leave out the very thing the deck is about (stairs never come back to their foot).
-   A relation that only ONE page has is a drawing on that page (k.page gives it the frame), not a form.
+   The six named shapes are drawn and sized for you (self.figure, self.relation): the form says where they stand.
+   A relation that only ONE page has needs no form: k.relation(page, "ring") draws that page in any form.
 3. Otherwise take a ready one: a form is not written only to be different.
 Put the sentence in `rationale`. `sidebar` and `tabs` also need "nav" in words.json. After the user picks it, the same form builds every
 page of the deck: structured_pages.py, top.

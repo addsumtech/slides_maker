@@ -191,7 +191,8 @@ direction*; the single real render confirms *fidelity*.
    sample — move its module next to `style.py`, keep its object as the deck's own world and redraw its
    pages with the approved content. A STRUCTURED pick keeps its form on every page:
    `k = structured_pages.use(direction, prs, words)`, then one call per slide: `k.cover`, `k.points` (2-4 things side by side),
-   `k.steps` (3-5 in order), `k.chart`, `k.compare` (options against the same criteria), as often as the content asks, and
+   `k.steps` (3-5 in order), `k.chart`, `k.compare` (options against the same criteria), `k.relation` (items on a ring, a funnel, layers, a road,
+   lanes, two sides), as often as the content asks, and
    `k.page(title)` for anything else (the frame drawn, the room left returned; `k.fitted` sizes such a page like the others). Read the top of `scripts/structured_pages.py` first: it
    is the whole recipe; a page it prints as too full needs fewer words or a second page. Its options page was drawn by this same code, so (a)'s `style.py` and test render are not needed. The soft blocks keep its
    hues, one per kind of thing; its icon family marks the categories; the layouts inside the frame change with the content; pictures

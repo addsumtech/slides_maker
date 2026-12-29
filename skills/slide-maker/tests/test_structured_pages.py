@@ -349,6 +349,40 @@ def main():
     ready.sections = ["Help"]
     ready.points(dict(LATER[1][1]))
     check(not ready.tight + ready.thin, "a ready page with little on it is left alone: {}".format(ready.thin))
+    # the six relations: any count, page shape and frame keeps every word, at a size a room can read, and leaves no page half empty
+    five = {"title": "How the barrier's year goes round", "items": (EN["points"]["items"] + EN["steps"]["items"])[:5]}
+    grid = {"stages": ["Spring", "Storm"], "cells": [["Look", "Shut"], ["", "Watch"], ["Paint", ""]]}
+    for form, size in (("cards", (13.333, 7.5)), ("hub", (13.333, 7.5)), ("house", (10, 7.5)), ("cards", (7.5, 13.333))):
+        r = sp.use(plain(form, **WIDE)[0], dk.blank_deck(*size), EN)
+        for kind in sp.FORMS["cards"][0].RELATIONS:
+            for n, more in [(3, {}), (5, {})] + ([(3, grid)] if kind == "lanes" else []):
+                page = dict(five, items=five["items"][:n], **more, **({"sides": ["For", "Against"]} if kind == "sides" else {}))
+                r.relation(page, kind)
+                s = list(r.prs.slides)[-1]
+                runs = [(q.text, q.font.size.pt / r.u) for x in s.shapes if x.has_text_frame for p in x.text_frame.paragraphs for q in p.runs]
+                said, where = re.sub(r"\s", "", "".join(a for a, _z in runs)), "{} on {} {}: {} of {}".format(kind, form, size, n, "a grid" if more else "items")
+                check(all(re.sub(r"\s", "", a) in said for i in page["items"] for a in i[:1 if more else 2]), where + " loses words")
+                check(not r.tight + r.thin + sp.empty(s, size), "{}: {}".format(where, r.tight + r.thin + sp.empty(s, size)))
+                check(min(z for a, z in runs if len(a) > 2) >= 11, "{}: type too small to read".format(where))
+    check(refused(lambda: r.relation(five, "wheel"), "wheel", "ring"), "an unknown relation is refused with the ones there are")
+    check(refused(lambda: r.relation(five, "sides"), "name the two sides"), "two sides need their names")
+    check(refused(lambda: r.relation(dict(five, items=five["items"][:1]), "ring"), "two to five"), "one item is no relation")
+    check(refused(lambda: r.relation(dict(five, stages=["Spring"]), "lanes"), "go together"), "stages without cells are refused")
+
+    with tempfile.TemporaryDirectory() as where:                  # a form of its own stands on a relation in one line
+        Path(where, "year.py").write_text("""import structured_pages as sp
+class Form(sp.FORMS["cards"][0]):
+    fits = "a year"
+    def steps(self, page):
+        return self.relation(page, "ring")
+""", encoding="utf-8")
+        y = sp.use(dict(plain("cards", **WIDE)[0], form="year.py"), dk.blank_deck(13.333, 7.5), EN, folder=where)
+        y.steps(five)
+    check(len(y.prs.slides) == 1 and not y.tight, "steps() that returns a relation draws one page: {} slides, {}".format(len(y.prs.slides), y.tight))
+    s = y.new("lit")[0]
+    y.figure(s, "ring", 1, 1, 2, 2, 4, lit=2)
+    fills = [str(x.fill.fore_color.rgb) for x in s.shapes if not x.has_text_frame or not x.text_frame.text]
+    check(fills.count(str(dk._as_rgb(y.deep))) == 1, "one part of a small ring is lit: {}".format(fills))
     check(refused(lambda: sp.use(dict(direction[0], form="gone.py"), prs, EN), "gone.py", "beside directions.json"), "a missing file is named, with where it was looked for")
     with contextlib.redirect_stdout(io.StringIO()) as out:
         check(op.main([str(here / "new"), "--new", "Two sides", "--like", "split"]) == 0 and op.main([str(here / "new"), "--new", "X", "--like", "nope"]) == 2, "--like starts one")

@@ -26,6 +26,9 @@ adds one slide:
     k.steps(page)                                        # 3-5 things in order
     k.chart(page, sp.source_line(words, page))           # figures, with their source, or the note that they are a sample
     k.compare(page)                                      # options, or before and after, against the same criteria, in one table
+    k.relation(page, "ring")                             # items ON the shape that says how they relate. "ring": they come round again. "funnel":
+                                                         # they narrow down. "layers": one inside another, innermost first. "road": a journey.
+                                                         # "lanes": one lane each, "sides": two sides face each other (see `relation`)
     k.cover(dict(words, title="Thank you", subtitle="..."))      # a last page that answers the first
 
 MOST PAGES ARE ONE OF THESE: call them as often as the deck needs, each time with that page's own words, in the shape words.json has:
@@ -639,6 +642,8 @@ class _Form(Structured):
         """Draw a page at the largest scale at which every word has its room, judged on a trial page by the check the finished deck
         goes through. A wide face, long words, a narrow page: each takes what a fixed size had left. A page that is still too full,
         or fits only when small, is named in `tight` and printed."""
+        if "page" in vars(self):                                 # a form's own steps() calls relation(): that page is being tried already
+            return draw(words, *a)
         prs, best, full = self.prs, None, None                   # full: what is wrong at the usual size
         try:
             for scale in self.SCALES:
@@ -858,6 +863,232 @@ class _Form(Structured):
         self.dk.disc(s, x, y, d, fill=colour)
         pt = 32 * d / self.u
         self.put(s, x, y + d / 2 - pt * 0.0115 * self.u, d, str(i + 1), pt, "FFFFFF", True, self.head, self.dk.PP_ALIGN.CENTER)
+
+    # ── the six relations no ready form says ─────────────────────────────────────────────────────────────────
+    RELATIONS = ("ring", "funnel", "sides", "lanes", "layers", "road")
+
+    def figure(self, s, kind, x, y, w, h, n, page=None, lit=None):
+        """The shape of a relation, without words, filling x, y, w, h: large on a cover or a page, small beside a title. `n` parts. `page`: its
+        items' icons, or their numbers, stand on the parts. `lit`: the one part that is strong, where the shape says which part a page is
+        about. Returns where the middle of each part is, [(x, y), ...]."""
+        dk, u = self.dk, self.u
+        pale, deep = dk._as_rgb(self.lead["field"]), dk._as_rgb(self.deep)
+
+        def ink(i, grow=1.0):                                    # strong, or gathering strength from part to part
+            return self.deep if lit == i else self.lead["fill"] if lit is not None else dk._blend(pale, deep, grow)
+        why, spots, d = "it belongs to the part of the shape it stands on", [], 0
+        if kind == "ring":
+            r = min(w, h) / 2
+            thick, cx, cy = 0.36 * r, x + w / 2, y + h / 2
+            mid, tip = r - thick / 2, math.degrees(0.42 * thick / (r - thick / 2))
+            gap, d = min(6.0, 5.0 * u / r), 0.86 * thick
+
+            def at(radius, degrees):
+                a = math.radians(degrees)
+                return cx + radius * math.sin(a), cy - radius * math.cos(a)
+            for i in range(n):                                   # each part points to the next one
+                turn = 360.0 / n                                  # an odd ring is turned a little: no part lies at the very foot, between left and right
+                a, b = turn * (i - n % 2 / 4) + gap / 2 - tip / 2, turn * (i + 1 - n % 2 / 4) - gap / 2 - tip / 2
+                k = max(3, int((b - a) / 3))
+                arc = [a + (b - a) * j / k for j in range(k + 1)]
+                self.shape(s, [at(r, t) for t in arc] + [at(mid, b + tip)] + [at(r - thick, t) for t in reversed(arc)] + [at(mid, a + tip)], ink(i), why)
+                spots.append(at(mid, (a + b + tip) / 2))
+        elif kind == "funnel":
+            g, taper = min(0.09 * h, 0.12 * u), self.taper(w, h)
+            bh = (h - g * (n - 1)) / n
+            d = 0.72 * bh
+            for i in range(n):
+                a, b = (w * (1 - taper * (i + e) / n) for e in (0, 1))
+                self.shape(s, [(x + (w - a) / 2, y + i * (bh + g)), (x + (w + a) / 2, y + i * (bh + g)), (x + (w + b) / 2, y + i * (bh + g) + bh),
+                               (x + (w - b) / 2, y + i * (bh + g) + bh)], ink(i, 0.12 + 0.88 * i / max(1, n - 1)), why)
+                spots.append((x + w / 2, y + i * (bh + g) + bh / 2))
+        elif kind == "sides":
+            g = min(0.04 * w, 0.14 * u)
+            d = 0.4 * min(w / 2, h)
+            for i in range(2):
+                self.fill(s, x + i * (w + g) / 2, y, (w - g) / 2, h, self.deep if lit in (None, i) else self.lead["fill"], why)
+                spots.append((x + i * (w + g) / 2 + (w - g) / 4, y + h / 2))
+        elif kind == "lanes":
+            g = min(0.07 * h, 0.12 * u)
+            bh = (h - g * (n - 1)) / n
+            d = 0.66 * min(bh, w / n)
+            for i in range(n):                                   # each lane acts in its turn, and hands over to the next
+                self.fill(s, x, y + i * (bh + g), w, bh, self.lead["field"], why)
+                self.fill(s, x + i * w / n, y + i * (bh + g), w / n, bh, ink(i), why)
+                spots.append((x + (i + 0.5) * w / n, y + i * (bh + g) + bh / 2))
+        elif kind == "layers":
+            full = min(w, h)
+            cx, top = x + w / 2, y + (h - full) / 2
+            d = 0.62 * full / n
+            for i in reversed(range(n)):                         # the first item is the innermost; all touch at the top, so each layer shows
+                r = full * (i + 1) / n / 2
+                self.disc(s, cx, top + r, r, ink(i, 1 - 0.85 * i / max(1, n - 1)), "layers lie one inside another")
+                spots.insert(0, (cx, top + full * (i + 0.5) / n))
+        elif kind == "road":
+            swing, k = 0.5 * h - min(0.17 * h, 0.4 * u), 8 * n
+            thick = min(0.16 * h, 0.2 * u)
+            line = [(x + w * j / k, y + h / 2 - swing * 0.62 * math.sin(math.pi * n * j / k)) for j in range(k + 1)]
+            edge = []
+            for j, (a, b) in enumerate(line):
+                (p, q), (v, z) = line[max(0, j - 1)], line[min(k, j + 1)]
+                long = math.hypot(v - p, z - q)
+                edge.append(((z - q) / long * thick / 2, (v - p) / long * thick / 2))
+            self.shape(s, [(a + e, b - f) for (a, b), (e, f) in zip(line, edge)] + [(a - e, b + f) for (a, b), (e, f) in reversed(list(zip(line, edge)))],
+                       self.lead["fill"] if lit is None else self.lead["field"], "the road its stations stand on")
+            d = min(0.34 * h, 0.8 * u)
+            spots = [line[8 * i + 4] for i in range(n)]
+            for i, (a, b) in enumerate(spots):
+                self.disc(s, a, b, d / 2, ink(i), "a station stands on the road")
+        else:
+            raise ValueError("no relation is called {!r}: {}".format(kind, ", ".join(self.RELATIONS)))
+        for i, (a, b) in enumerate(spots if page and kind != "sides" else []):
+            self.mark(s, a - d / 2, b - d / 2, d, page, i, self.deep, why)
+        return spots
+
+    def taper(self, w, h):                                       # how much of its width a funnel loses on the way down: less where words stand in a narrow one
+        return 0.56 if w > h else 0.4
+
+    def relation(self, page, kind="ring"):
+        """A page whose items stand on the shape that says how they relate; it fills the page and sizes itself. kind, and what an item is there:
+        "ring" they come round again · "funnel" they narrow down · "layers" one inside another, the innermost first · "road" stations in order
+        "lanes" one lane each, several at work at once: "stages": [name, ...] and "cells": [[what lane 1 does in stage 1, ...], ...] fill the
+        grid; without them each item acts in its turn · "sides" two sides face each other: "sides": [name, name], and an item is
+        [what the one side says, what the other says]."""
+        s, x, y, w, h = self.page(page["title"], self.section(page, 5), 0.35)
+        dk, u, items, n, c = self.dk, self.u, page["items"], len(page["items"]), self.dk.PP_ALIGN.CENTER
+        if n < 2:
+            raise ValueError("{!r}: a relation is between things: give it two to five items".format(page["title"]))
+        across, air = w > 1.25 * h, max(0.36 * u, 0.26)          # by the room, not the page: beside a column of titles a wide page has a tall one
+
+        def rows(x, y, w, h, which, d=0, z=None, align=None):    # some of the items, one above the other
+            row, off = h / len(which), d + 0.28 * u * bool(d)
+            z = z or self.size(w - off, row - 0.12 * u, items, 28)
+            for j, i in enumerate(which):
+                if d:
+                    self.mark(s, x, y + j * row + (row - d) / 2, d, page, i, self.deep)
+                self.pair(s, x + off, y + j * row, w - off, row, items[i], z, dk.DEEP, dk.MUTE, align=align)
+        if kind in ("ring", "layers") and not across:            # the shape above, its items in a list under it
+            for share in (0.42, 0.36, 0.3)[:3 if kind == "ring" else 2]:      # the shape gives way before the words get small
+                side = min(w, share * h)
+                row = (h - side - 0.3 * u) / n
+                d = min(0.7 * u, 0.6 * row)
+                z = self.size(w - d - 0.28 * u, row - 0.12 * u, items, 28)
+                if z[1] > 16:
+                    break
+            self.figure(s, kind, x + (w - side) / 2, y, side, side, n, page)
+            return rows(x, y + side + 0.3 * u, w, row * n, range(n), d, z)
+        if kind == "ring":                                       # the words stand beside the part they are about: to the right, and back up on the left
+            side = min(h, 0.42 * w)
+            ww, left = (w - side) / 2 - 0.3 * u, x + (w - side) / 2
+            self.figure(s, kind, left, y + (h - side) / 2, side, side, n, page)
+            half = (n + 1) // 2
+            z = self.size(ww, h / half - 0.12 * u, items, 28)
+            rows(left + side + 0.3 * u, y, ww, h, range(half), z=z)
+            return rows(x, y, ww, h, range(n - 1, half - 1, -1), z=z, align=dk.PP_ALIGN.RIGHT)
+        if kind == "layers":
+            side = min(h, 0.42 * w)
+            top, at = y + (h - side) / 2, x + side + 0.7 * u
+            for a, b in self.figure(s, kind, x, top, side, side, n, page):         # each layer shows as a crescent; its words stand level with it
+                self.hair(s, a + 0.36 * side / n, b, at - a - 0.36 * side / n - 0.15 * u, self.deep)
+            return rows(at, top, x + w - at, side, range(n))
+        if kind == "funnel":
+            g = min(0.09 * h, 0.12 * u)
+            bh, said = (h - g * (n - 1)) / n, any(b for _a, b in items)
+            bw = 0.52 * w if said and across else w
+            spots = self.figure(s, kind, x, y, bw, h, n)
+            taper = self.taper(bw, h)
+            least = bw * (1 - taper + 0.5 * taper / n) - 0.4 * u          # the width half way down the lowest part
+            inside = [(a, "") for a, _b in items] if across else items
+            z = self.size(least, bh - air, inside, 28)
+            grow = [self.dk._blend(dk._as_rgb(self.lead["field"]), dk._as_rgb(self.deep), 0.12 + 0.88 * i / max(1, n - 1)) for i in range(n)]
+            low = self.fit(w - bw - 0.6 * u, bh - 0.1 * u, [b for _a, b in items], 20) if bw < w else 0
+            for i, (a, b) in enumerate(spots):
+                on = max("FFFFFF", self.on, key=lambda c: dk.contrast_ratio(grow[i], dk._as_rgb(c)))
+                self.pair(s, a - least / 2, b - bh / 2, least, bh, inside[i], z, on, align=c)
+                if low:
+                    half = bw * (1 - taper * (i + 0.5) / n) / 2
+                    self.hair(s, a + half + 0.12 * u, b, x + bw + 0.45 * u - a - half - 0.12 * u)
+                    self.mid(s, x + bw + 0.6 * u, b - bh / 2, w - bw - 0.6 * u, bh, items[i][1], low, bold=False)
+            return
+        if kind == "road" and across:
+            band = 0.34 * h
+            spots = self.figure(s, kind, x, y + (h - band) / 2, w, band, n, page)
+            pitch, room = w / n, (h - band) / 2 - 0.05 * u
+            cw = min(1.7 * pitch, w) - 0.3 * u
+            z = self.size(cw, room, items, 28)
+            for i, (a, _b) in enumerate(spots):                   # above the road where it rises, under it where it falls
+                left = min(max(a - cw / 2, x), x + w - cw)
+                self.pair(s, left, y if i % 2 == 0 else y + h - room, cw, room, items[i], z, dk.DEEP, dk.MUTE, align=c, at=1 if i % 2 == 0 else 0)
+            return
+        if kind == "road":                                       # upright: the road runs down the page
+            d = min(0.9 * u, 0.5 * h / n)
+            self.fill(s, x + d / 2 - 0.09 * u, y + h / n / 2, 0.18 * u, h * (n - 1) / n, self.lead["fill"], "the road its stations stand on")
+            z = self.size(w - d - 0.4 * u, h / n - 0.3 * u, items, 28)
+            for i, item in enumerate(items):
+                self.mark(s, x, y + (i + 0.5) * h / n - d / 2, d, page, i, self.deep, "a station stands on the road")
+                self.pair(s, x + d + 0.4 * u, y + i * h / n, w - d - 0.4 * u, h / n, item, z, dk.DEEP, dk.MUTE)
+            return
+        if kind == "sides":
+            if len(page.get("sides") or []) != 2:
+                raise ValueError('{!r}: name the two sides, "sides": ["For", "Against"]; an item is [what the one says, what the other says]'.format(page["title"]))
+            g = 0.16 * u
+            cw, z = (w - g) / 2, self.heading((w - g) / 2 - 0.5 * u, max(page["sides"], key=len), (26, 24, 22, 20), 2)
+            top = max(self.tall_as(cw - 0.5 * u, a, z, True) for a in page["sides"]) + 0.36 * u
+            row = (h - top) / n
+            low = self.fit(cw - 0.7 * u, row - air, [a for i in items for a in i], 24)
+            for i, name in enumerate(page["sides"]):             # two equal fields: the page takes no side
+                left = x + i * (cw + g)
+                self.fill(s, left, y, cw, top, self.deep)
+                self.mid(s, left + 0.25 * u, y, cw - 0.5 * u, top, name, z, "FFFFFF", align=c)
+                self.fill(s, left, y + top, cw, h - top, self.sch["panel"])
+                for j, item in enumerate(items):
+                    if j:
+                        self.hair(s, left + 0.35 * u, y + top + j * row, cw - 0.7 * u)
+                    self.mid(s, left + 0.35 * u, y + top + j * row, cw - 0.7 * u, row, item[i], low, self.on, False, c)
+            return
+        if kind != "lanes":
+            return self.figure(s, kind, x, y, w, h, n)           # names the relations there are
+        stages, cells = page.get("stages") or [], page.get("cells") or []
+        m = len(stages) or n
+        if bool(stages) != bool(cells) or cells and (len(cells) != n or any(len(r) != m for r in cells)):
+            raise ValueError("{!r}: `stages` and `cells` go together: one row of cells for each of its {} items, one entry in it for each stage".format(page["title"], n))
+        name = next((e * w for e in (0.24, 0.3) if all(self.whole(e * w - 0.4 * u, a, 20) for a, _b in items)), 0.36 * w)
+        g, name = 0.1 * u, name if across else 0                 # a tall room: the names stand over the cells, or with the words of the turn
+        cw = (w - name) / m
+        zs = self.fit(cw - 0.2 * u, 0.9 * u, stages, 18) if stages else 0
+        top = max(self.tall_as(cw - 0.2 * u, a, zs, True) for a in stages) + 0.12 * u if stages else 0
+        bh = (h - top - g * (n - 1)) / n
+        z = self.size((name or w) - 0.4 * u, bh - air if name else 0.5 * u, [(a, "") for a, _b in items], 24)[0]
+        over = 0 if name or not cells else max(self.tall_as(w - 0.4 * u, a, z, True) for a, _b in items) + 0.16 * u
+        bar = min(cw, (1.3 if across else 0.9) * u)              # a turn; its words stand in the longer free part of its lane
+        free = [max(((w - name - (i + 1) * bar, (i + 1) * bar), (i * bar, 0))) for i in range(n)]
+        if cells:
+            low = self.fit(cw - 0.24 * u, bh - over - air, [a for r in cells for a in r], 20)
+        else:
+            low = min(self.fit(wide - 0.5 * u, bh - air, [b], 24) for (wide, _at), (_a, b) in zip(free, items))
+            both = min(self.size(wide - 0.5 * u, bh - air, [i], 24) for (wide, _at), i in zip(free, items))
+        for j, a in enumerate(stages):
+            self.mid(s, x + name + j * cw + 0.1 * u, y, cw - 0.2 * u, top - 0.12 * u, a, zs, self.strong, align=c)
+        for i, (head, _line) in enumerate(items):
+            lane, k = y + top + i * (bh + g), self.kinds[i % len(self.kinds)]
+            self.fill(s, x, lane, w, bh, k["fill"], "a lane runs through every stage")
+            if name or cells:
+                self.mid(s, x + 0.25 * u, lane, (name or w) - 0.4 * u, over or bh, head, z, self.on)
+            for j, a in enumerate(cells[i] if cells else []):
+                left = x + name + j * cw
+                if j or name:
+                    self.hair(s, left, lane + over, 0, dk.GROUND or "FFFFFF", bh - over)
+                if a:
+                    self.mid(s, left + 0.12 * u, lane + over, cw - 0.24 * u, bh - over, a, low, self.on, False, c)
+            if not cells:
+                left, d = x + name + i * bar, 0.72 * min(bar, bh)
+                self.fill(s, left, lane, bar, bh, self.deep, "the turn of this lane")
+                self.mark(s, left + (bar - d) / 2, lane + (bh - d) / 2, d, page, i, self.deep, "it belongs to this turn")
+                (wide, at), side = free[i], None if free[i][1] else self.dk.PP_ALIGN.RIGHT
+                if name:
+                    self.mid(s, x + name + at + 0.25 * u, lane, wide - 0.5 * u, bh, items[i][1], low, self.on, False, side)
+                else:
+                    self.pair(s, x + at + 0.25 * u, lane, wide - 0.5 * u, bh, items[i], both, self.on, align=side)
 
 
 class _Brief(_Form):
@@ -1901,6 +2132,6 @@ def use(d, prs, words, folder=None):
     """The form of a structured direction, ready to add slides to `prs`: .cover, .points, .steps, .chart, .page (see the top).
     `folder`: where the file of a form of your own stands, when it is not beside the build script."""
     k = form_class(d, folder)(prs, d, words)
-    for name in ("cover", "points", "steps", "chart", "compare"):
+    for name in ("cover", "points", "steps", "chart", "compare", "relation"):
         setattr(k, name, functools.partial(k.fitted, getattr(k, name)))
     return k
