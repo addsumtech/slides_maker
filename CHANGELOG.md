@@ -18,7 +18,8 @@ section is a distilled summary — the full notes live on the
 - **The classic structured deck comes in thirteen forms, not one**: soft cards, a ruled brief for a board, a report with a title bar and a
   conclusion strip, a contents rail for a course, section tabs for a defence, tables, tiles of unequal size, four fields, large statements for a
   stage, a coloured panel, a hub with its parts, stairs, and a house on pillars. They come from published guides and template libraries, take the
-  same words, colours and icons, and work in wide, 4:3 and portrait decks, on a white, tinted or dark page. `option_pages.py --forms` says what each is for, and
+  same words, colours and icons, and work in wide, 4:3 and portrait decks. The page's own colour is chosen by the user's wish and by where the deck is seen
+  (white for print, off-white for long reading, a deep tone for a stage), and words, quiet fields and charts follow it. `option_pages.py --forms` says what each is for, and
   `structured_pages.use` keeps the chosen one on every page of the finished deck, with a page that holds options against the same criteria in
   one editable table. Every page's visible heading is its real title in PowerPoint. The cards look as they did.
   The thirteen are a start, not the limit: when the user describes another structure, or the parts of a deck go round, narrow down, face each

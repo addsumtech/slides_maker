@@ -51,7 +51,7 @@ direction*; the single real render confirms *fidelity*.
      meaning, the content (`references/interview-protocol.md` → "Does a ready-made look fit THIS user?"). **When none
      fits, a second DRAWN option takes this place**, on a look of its own, and `direction_gate.native_fit` records the
      nearest one and why it does not fit;
-   - **always one STRUCTURED**, unless the user has ruled that kind of deck out (`{"name": …, "form": …, "rationale": …, "accent": "#…"}`, nothing else needed): the deck
+   - **always one STRUCTURED**, unless the user has ruled that kind of deck out (`{"name": …, "form": …, "rationale": …, "accent": "#…", "bg": "#…"}`, nothing else needed): the deck
      most people expect of PowerPoint. Soft blocks, one icon family, numbered steps, the chart with its message
      beside it. **It has thirteen forms, and you choose one**: `python3 scripts/option_pages.py --forms` lists each with the
      deck it is for (a title bar and a conclusion strip for a report to the leadership, a contents rail for a course, one
@@ -61,7 +61,13 @@ direction*; the single real render confirms *fidelity*.
      described how their pages are built, **you write the form**: `option_pages.py _directions --new "<Name>" --like <the nearest>`
      starts it, with the method and the kit at its top. It keeps the colours, icons and sizing of the others, and the
      command below tries it with other counts and longer words. `rationale` holds that one sentence. Many occasions want exactly this, so it is a full option, not the leftover: recommend it for a
-     routine report, a review, a class with much to explain; a launch, a story or a culture topic leans to the first two;
+     routine report, a review, a class with much to explain; a launch, a story or a culture topic leans to the first two.
+     **`bg`, the page itself, is chosen too: white is one common answer, not the only one.** First what the user said or
+     brought (a colour, "dark", "warm", their other decks). Else where the deck is seen: white for print and dense tables; white
+     or a barely cool grey for a lit meeting room; a soft off-white for long reading, teaching, culture, care, food; a deep tone
+     (navy, forest, plum, charcoal: the one the topic suggests) for a stage, a launch, an evening, a screen in a dim room.
+     Keep it very pale or deep, and the hues in the blocks; a page in a full mid-tone is for the user who asks for it. Set
+     `bg` alone: words, quiet fields and charts follow. `rationale` says why this page colour;
    - *only on request, as a fourth:* **a quiet preset** (`"dna"`, read each `when` in `scripts/presets.py`), when the
      user asks for that register (minimal, dark business, terminal, …) or for more to choose from.
    - **Presets are the FLOOR you beat, not the menu you satisfy.** The library exists so a rushed deck

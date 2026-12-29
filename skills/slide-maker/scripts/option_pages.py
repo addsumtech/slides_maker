@@ -32,7 +32,8 @@ The folder holds two files. `directions.json`, the options in the order they are
     [{"name": "Tide gauge", "draw": "tide_gauge.py", "rationale": "...", "bg": "#F6F5F0", "ink": "#1F2E35",
       "accent": "#2E7C93", "font_display": "Arial", "font_body": "Arial", "cover": "low-left", "skeleton": "full-bleed"},
      {"vl": "broadsheet"},
-     {"name": "Structured", "form": "report", "rationale": "...", "accent": "#2E7C93"}]     any of the fields above may be set too, and
+     {"name": "Structured", "form": "report", "rationale": "...", "accent": "#2E7C93", "bg": "#..."}]        `bg` is the page's own colour (white
+                                                  without it): words and quiet fields follow it. Any field above may be set too, and
                                                   "accents": ["#...", ...]: the user's further colours, for the blocks and the chart (one
                                                   close in hue to the accent or to another is passed over: a hue names one kind of thing)
 
@@ -767,6 +768,7 @@ Type sizes are points on that same page; the kit scales them with u (and a page 
   self.mark(s, x, y, d, page, i, self.kinds[i]["disc"])      the item's icon on a disc, or its number;   self.number(s, x, y, d, i, colour)
   self.graph(s, x, y, w, h, page, source)            the chart
   colours   self.deep with "FFFFFF" on it: the user's own colour, or its dark tone where white words could not stand on that
+            self.band the same for a bar, a panel or a whole page: on a dark page a bright colour gives way to a quiet tone there
             self.kinds[i]["fill"] with self.on on it · self.lead["fill"], ["field"], ["wash"] with self.on · self.solid with "FFFFFF" and
             self.glow · self.strong for coloured words on the page · self.sch["panel"], ["line"], ["muted"] · self.dk.MUTE, self.dk.DEEP
   align     self.dk.PP_ALIGN.CENTER, always for words in a disc or on a part of the shape;      bold headings take face=self.head
@@ -840,7 +842,7 @@ def start(folder, name, look=None, like=None):
             "<photos|illustrations|none>")
     print(said.format(do="answer its three questions, then write its page, cover, points and steps" if like else "draw its pages",
                       file=path, listed=listed.name, words=folder / "words.json", me=Path(__file__).resolve(), folder=folder,
-                      colours="" if look else ', set the user\'s `accent`, and `cover` (centred | low-left | split-vertical | full-bleed-type) and '
+                      colours="" if look else ', set the user\'s `accent`, the page\'s `bg`, and `cover` (centred | low-left | split-vertical | full-bleed-type) and '
                               "`skeleton` (statement | split | island | band | rail | dashboard | full-bleed | gallery) to where YOUR pages put their ink"
                       if like else ", and make the colours the drawing's own"))
     return 0

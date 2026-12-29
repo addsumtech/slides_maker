@@ -454,6 +454,29 @@ class Form(sp.FORMS["{}"][0]):
     check(sum(x.shape_type == 13 for x in prs.slides[0].shapes) == 3, "icons named on a page are drawn")
     check(refused(lambda: k.points(dict(EN["points"], icons=["tabler:a"])), "1 icons for 3 items"), "and counted")
 
+    # the page's colour is chosen alone: words, quiet fields and an accent of the same colour follow it
+    check(sp.defaults({"accent": "#2E7C93"}) == {**sp.STRUCTURED, "accent": "#2E7C93", "cover": sp.FORMS["cards"][1], "skeleton": sp.FORMS["cards"][2]}, "a white page keeps its colours")
+    own_ink = {"bg": "#14202B", "ink": "#FFE9B0", "mute": "#AEB9C2", "accent": "#2E7C93"}
+    check({k: v for k, v in sp.legible(own_ink).items()} == own_ink, "words that can be read keep the colour they were given")
+    for i, ground in enumerate(("#F7F3EA", "#14202B", "#12332B", "#8FA3AD", "#F28C28", "#2E7C93", "#0B0B0B")):
+        for form in list(sp.FORMS)[i % 3::3]:
+            for accent in ("#2E7C93", ground):
+                d = plain(form, bg=ground, accent=accent)[0]
+                k = sp.form_class(d)(prs := dk.blank_deck(13.333, 7.5), d, EN)
+                k.sections = [str(EN[p].get("nav") or EN[p]["title"]) for p in ("points", "steps", "chart")] + [OPTIONS["nav"]]
+                k.cover(EN), k.points(EN["points"]), k.steps(EN["steps"]), k.chart(EN["chart"], "a source"), k.compare(OPTIONS), k.relation(EN["steps"], "ring")
+                path = Path(tempfile.mkdtemp(), "ground.pptx")
+                prs.save(str(path))
+                with contextlib.redirect_stdout(io.StringIO()) as out:
+                    lint_deck.lint(str(path), notes_ok=True)
+                faint = [ln.strip() for ln in out.getvalue().splitlines() if "INVISIBLE TEXT" in ln or "LOW CONTRAST" in ln]
+                check(not faint, "`{}` on {} with the accent {}: {}".format(form, ground, accent, faint[:3]))
+                parts = dk.contrast_ratio(dk._as_rgb(d["accent"].lstrip("#")), dk._as_rgb(ground.lstrip("#")))
+                check(accent != ground or ground == "#F7F3EA" or parts >= 3, "an accent like its page {} must part from it: {:.2f}".format(ground, parts))
+
+    lit = [sp.form_class(d)(dk.blank_deck(13.333, 7.5), d, EN) for d in (plain("split", bg="#14202B", accent=a)[0] for a in ("#F2A516", "#2E7C93"))]
+    check(lit[0].band != lit[0].deep and lit[1].band == lit[1].deep, "on a dark page a bright accent makes no brown fields, and a deep one keeps its own")
+
     check(lw.cut_cost("社区图书馆年度", 4) > 1 >= lw.cut_cost("社区图书馆年度", 5), "a Chinese noun keeps its last character")
     ja = dict(EN, title="地域の夜間救急をどう立て直すか", points=dict(EN["points"], title="夜の負担は三つの原因から"))
     check("サンプルデータ" in words_in(build(plain()[0], ja)[0]), "a Japanese deck says in Japanese that its figures are a sample")

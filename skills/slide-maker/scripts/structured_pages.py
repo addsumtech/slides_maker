@@ -152,6 +152,7 @@ class Plain:
             dk.set_ground(_hex(d.get("bg"), "FFFFFF"))
         self.accent = dk.ACCENTS[0]
         self.head = dk.DISPLAY or dk.FONT
+        self.night = dk.contrast_ratio(dk.DEEP, "000000") > dk.contrast_ratio(dk.GROUND or dk._as_rgb(dk.WHITE), "000000")      # light words on a darker page
 
     def slide(self, role, index):
         s = self.dk.add_slide(self.prs)
@@ -257,7 +258,7 @@ class Plain:
         dk.native_chart(s, x - 0.08 * u, top, w - side - (0.3 * u if side else 0), h - foot - low,
                         page["categories"], [(n, v) for n, v in page["series"]], kind="line" if many else "column",
                         legend=len(page["series"]) > 1, smooth=False, value_fmt=value_fmt(page), palette=self.series(),
-                        dark=dk.GROUND is not None and dk.contrast_ratio(dk.GROUND, dk.WHITE) > 7)
+                        dark=self.night)
         if side:
             self.aside(s, x + w - side, top + 0.2 * u, side, say)
         elif low:
@@ -638,13 +639,21 @@ class _Form(Structured):
         self.glow, self.floor, self.tray = self.lead["fill"], self.sch["context"], "FFFFFF"     # coloured words on that field; under the tiles; under a chart
         if dk.contrast_ratio(dk._as_rgb(self.deep), dk.WHITE) >= 7:                             # the user's colour is itself a dark one
             self.solid, self.glow = self.deep, self.lead["field"]
-        if dk.contrast_ratio(ground, dk.WHITE) > 4.5:            # a dark deck: its fields are lighter than the page, not darker
-            self.solid, self.strong, self.glow = self.deep, self.lead["fill"], self.lead["field"]
+        self.band = None                                         # a large field: the user's colour, unless that would be a brown
+        if self.night:                                           # a dark deck: its fields are lighter than the page, not darker
+            self.solid, self.strong, self.glow = self.deep, dk._ink_reaching(self.lead["fill"], ground), self.lead["field"]
             self.floor, self.tray = ground, dk._blend(ground, dk._as_rgb(dk.WHITE), 0.08)
+            if dk.contrast_ratio(self.accent, dk.WHITE) < 3:     # a bright accent, dark enough for white words, is a brown: it lights the words instead
+                pole, share = ("FFFFFF", 0.12) if dk.contrast_ratio(ground, dk.WHITE) > 7 else ("000000", 0.25)
+                self.solid = self.band = str(dk._blend(ground, dk._as_rgb(pole), share))
+                self.glow = self.lead["fill"]
         elif dk.contrast_ratio(ground, dk.WHITE) > 1.03:         # a tinted page: the quiet fields are cut from its own tone
             self.sch = {**self.sch, "panel": dk._blend(ground, ink, 0.05), "context": dk._blend(ground, ink, 0.11), "line": dk._blend(ground, ink, 0.16),
                         "muted": dk._blend(dk._as_rgb(self.sch["muted"]), ink, 0.25)}
             self.floor = self.sch["context"]
+            self.sch["muted"], self.strong = (dk._ink_reaching(c, self.sch["panel"]) for c in (self.sch["muted"], self.strong))
+            self.deep = dk._ink_reaching(self.deep, self.sch["panel"], 3.0)
+        self.band = self.band or self.deep
 
     # (title and furniture, content): the content goes smaller first, so that the frame stays the same from page to page
     SCALES = (1, 1), (1, .94), (1, .88), (1, .82), (.88, .82), (.88, .76), (.76, .76)
@@ -788,7 +797,7 @@ class _Form(Structured):
         dk, u = self.dk, self.u
         dk.native_chart(s, x - 0.08 * u, y, w + 0.08 * u, h - 0.42 * u, page["categories"], [(n, v) for n, v in page["series"]],
                         kind="line" if len(page["categories"]) > 8 else "column", legend=len(page["series"]) > 1, smooth=False,
-                        value_fmt=value_fmt(page), palette=self.series(), dark=dk.GROUND is not None and dk.contrast_ratio(dk.GROUND, dk.WHITE) > 7)
+                        value_fmt=value_fmt(page), palette=self.series(), dark=self.night)
         self.put(s, x, y + h - 0.28 * u, w, source, 12, dk.MUTE)
 
     def compare(self, page):
@@ -1230,7 +1239,7 @@ class _Report(_Form):
         s, m, W, H, u = self.new(words["title"])
         c, tw = self.dk.PP_ALIGN.CENTER, W - 2 * m
         top, tall = 0.27 * H, 0.38 * H if self.wide else 0.3 * H
-        self.fill(s, 0, top, W, tall, self.deep)
+        self.fill(s, 0, top, W, tall, self.band)
         self.rule(s, 0, top + tall, W, self.lead["fill"], 0.14)
         self.mid(s, m, top, tw, tall, words["title"], self.heading(tw, words["title"], (50, 44, 38), 2 if self.wide else 3), "FFFFFF", align=c)
         self.put(s, m, top + tall + 0.6 * u, tw, words["subtitle"], 22, self.dk.MUTE, align=c)
@@ -1239,7 +1248,7 @@ class _Report(_Form):
         s, m, W, H, u = self.new(title)
         z = self.heading(W - 2 * m, title, (30, 26, 24, 22), 1 if self.wide else 2)
         bar = max((1.2 if self.wide else 1.5) * u, self.tall_as(W - 2 * m, title, z, True) + 0.44 * u)
-        self.fill(s, 0, 0, W, bar, self.deep)
+        self.fill(s, 0, 0, W, bar, self.band)
         self.rule(s, 0, bar, W, self.lead["fill"], 0.07)
         self.mid(s, m, 0, W - 2 * m, bar, title, z, "FFFFFF")
         return s, m, bar + 0.5 * u, W - 2 * m, H - bar - 1.0 * u
@@ -1508,7 +1517,7 @@ class _Table(_Form):
         z = self.size(cw - 0.5 * u, h - bar - 0.8 * u, page["items"], 24)
         head = max(self.tall_as(cw - 0.5 * u, a, z[0], True) for a, _b in page["items"]) + 0.5 * u
         body = min(h, bar + head + max(self.tall_as(cw - 0.5 * u, b, z[1] + 1) for _a, b in page["items"]) + 1.5 * u)
-        self.fill(s, x, y, w, bar, self.deep)
+        self.fill(s, x, y, w, bar, self.band)
         self.fill(s, x, y + bar, w, head, self.sch["panel"])
         for i, (a, b) in enumerate(page["items"]):
             cx = x + i * cw
@@ -1818,7 +1827,7 @@ class _Split(_Form):
         page = words["points"]
         x, y, w, h = (0.62 * W, 0, 0.38 * W, H) if self.wide else (0, 0.55 * H, W, 0.45 * H)
         pw, ph = (0.62 * W, H) if self.wide else (W, 0.55 * H)
-        self.fill(s, 0, 0, pw, ph, self.deep)
+        self.fill(s, 0, 0, pw, ph, self.band)
         tw = pw - 1.7 * u
         z = self.heading(tw, words["title"], (54, 48, 42, 36), 4, ph - 2.4 * u)
         t, b = self.tall_as(tw, words["title"], z, True), self.tall_as(tw, words["subtitle"], 20)
@@ -1842,7 +1851,7 @@ class _Split(_Form):
             self.pane = (0, 0, W, 0.2 * H)
             room = (0.7 * u, 0.2 * H + 0.5 * u, W - 1.4 * u, 0.8 * H - 1.1 * u)
         x, y, w, h = self.pane
-        self.fill(s, x, y, w, h, self.deep)
+        self.fill(s, x, y, w, h, self.band)
         z = self.heading(w - (1.1 if self.wide else 1.4) * u, title, (36, 32, 28, 24), 6, 0.62 * h)
         if self.wide:
             self.put(s, 0.55 * u, 0.7 * u, w - 1.1 * u, title, z, "FFFFFF", True, self.head)
@@ -2083,7 +2092,7 @@ class _House(_Form):
         page, c = words["points"], self.dk.PP_ALIGN.CENTER
         n, x, w = len(page["items"]), 0.05 * W, 0.90 * W
         eaves, base = (0.25 if self.wide else 0.17) * H, 0.3 * u
-        self.roof(s, x, 0.45 * u, w, eaves - 0.45 * u, self.deep)
+        self.roof(s, x, 0.45 * u, w, eaves - 0.45 * u, self.band)
         ix, iw, low = x + 0.05 * w, 0.90 * w, (0.24 if self.wide else 0.3) * H
         room, b, g = H - 0.45 * u - base - low - eaves, self.tall_as(iw, words["subtitle"], 20), (0.15 if self.wide else 0.3) * u
         z = self.heading(iw, words["title"], (48, 42, 36, 32, 28, 26), 2 if self.wide else 4, room - b - g - 0.3 * u)
@@ -2097,7 +2106,7 @@ class _House(_Form):
         for i, ((a, _b), k) in enumerate(zip(page["items"], self.kinds)):
             self.fill(s, ix + i * (pw + gap), by, pw, low, k["fill"])
             self.mid(s, ix + i * (pw + gap) + 0.15 * u, by, pw - 0.3 * u, low, a, zz, self.on, align=c)
-        self.fill(s, x, H - 0.45 * u - base, w, base, self.deep)
+        self.fill(s, x, H - 0.45 * u - base, w, base, self.band)
 
     def page(self, title, at=0, gap=0.3):
         s, _m, W, H, u = self.new(title)
@@ -2106,10 +2115,10 @@ class _House(_Form):
         tw = (flat + 0.08) * w
         z = self.heading(tw, title, (30, 28, 26, 24, 22), 2 if self.wide else 3)
         tall = max(1.35 * u, self.tall_as(tw, title, z, True) + 0.65 * u)
-        self.roof(s, x, y, w, tall, self.deep, flat)
+        self.roof(s, x, y, w, tall, self.band, flat)
         self.mid(s, x + (w - tw) / 2, y + 0.04 * u, tw, tall, title, z, "FFFFFF", align=self.dk.PP_ALIGN.CENTER)
         self.foot = 0.28 * u
-        self.fill(s, x, H - 0.4 * u - self.foot, w, self.foot, self.deep)
+        self.fill(s, x, H - 0.4 * u - self.foot, w, self.foot, self.band)
         top = y + tall + 0.2 * u
         return s, x + 0.04 * w, top, 0.92 * w, H - 0.6 * u - self.foot - top
 
@@ -2196,18 +2205,43 @@ def form_class(d, folder=None):
     return made
 
 
+def legible(d):
+    """The direction with `ink` and `mute` that can be read on its `bg`: its own where they can, else ones that do; and an accent that
+    parts from a page of the same colour. So a ground is chosen alone."""
+    import deckkit as dk
+    import palette_audit as pa
+    if not _hex(d.get("bg"), ""):
+        return d
+    bg, d = dk._as_rgb(_hex(d["bg"], "")), dict(d)
+    ink = dk._legible_ink(bg, dk._as_rgb("F3F5F7"), dk._as_rgb(STRUCTURED["ink"].lstrip("#")))
+    soft = next(c for c in (dk._blend(ink, bg, x) for x in (.3, .2, .1, 0)) if dk.contrast_ratio(c, bg) >= 4.5)
+    for name, good in (("ink", ink), ("mute", soft)):
+        was = _hex(d.get(name), "")
+        if not was or dk.contrast_ratio(dk._as_rgb(was), bg) < 4.5:
+            d[name] = "#" + str(good)
+            if was and d.get(name) and "#" + was.upper() != STRUCTURED[name]:
+                print("structured_pages: `{}` #{} cannot be read on the ground {}; {} stands there instead".format(name, was, d["bg"], d[name]))
+    lead = _hex(d.get("accent"), "")
+    if lead and dk.contrast_ratio(bg, dk.WHITE) > 1.5 and dk.contrast_ratio(dk._as_rgb(lead), bg) < 1.5:       # the page is the user's colour itself
+        hue, chroma = pa._hue(lead)                              # its hue stays, lighter or darker; white words stand on it where they can
+        tones = [c for c in (pa._oklch(x / 100, chroma if chroma < .012 else max(chroma, .08), hue) for x in range(16, 97, 2))
+                 if dk.contrast_ratio(dk._as_rgb(c), bg) >= 3]
+        d["accent"] = "#" + min(tones, key=lambda c: (dk.contrast_ratio(dk._as_rgb(c), dk.WHITE) < 4.5, dk.contrast_ratio(dk._as_rgb(c), bg)))
+    return d
+
+
 def defaults(d):
     """The tokens a structured direction leaves out. A form of one's own says itself where its ink sits: `cover` and `skeleton`."""
     if own(d):
-        return {**{k: v for k, v in STRUCTURED.items() if k not in ("cover", "skeleton")}, **d}
+        return legible({**{k: v for k, v in STRUCTURED.items() if k not in ("cover", "skeleton")}, **d})
     _pages, cover, skeleton = FORMS[d.get("form") or "cards"]
-    return {**STRUCTURED, "cover": cover, "skeleton": skeleton, **d}
+    return legible({**STRUCTURED, "cover": cover, "skeleton": skeleton, **d})
 
 
 def use(d, prs, words, folder=None):
     """The form of a structured direction, ready to add slides to `prs`: .cover, .points, .steps, .chart, .page (see the top).
     `folder`: where the file of a form of your own stands, when it is not beside the build script."""
-    k = form_class(d, folder)(prs, d, words)
+    k = form_class(d, folder)(prs, legible(d), words)
     for name in ("cover", "points", "steps", "chart", "compare", "relation"):
         setattr(k, name, functools.partial(k.fitted, getattr(k, name)))
     return k
