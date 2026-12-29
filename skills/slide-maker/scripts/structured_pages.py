@@ -442,16 +442,18 @@ class Structured(Plain):
             self.mark(s, bx + inset, by + (bh - d) / 2, d, words["points"], i, k["disc"])
             self.put(s, bx + inset + d + 0.2 * u, by + (bh - self.tall_as(room, name, z, True)) / 2, room, name, z, self.on, True, self.head)
 
-    def across(self, each):
-        """Side by side, or one under the other? By the page; in a form the agent wrote also by the width its page() leaves for each: beside a
-        column of its own, four across would be slivers with small words."""
-        return self.wide and not (own(self.d) and each < 2.2 * min(self.W, self.H) / 7.5)
+    under = asked = False
+
+    def across(self):
+        """Side by side, or one under the other? By the page; in a form the agent wrote, whose page() may leave less room, fitted() tries both."""
+        self.asked = True
+        return self.wide and not self.under
 
     def points(self, page):
         u = self.u
         s, x, top, w, h = self.page(page["title"], self.section(page, 4), 0.4)
         n = len(page["items"])
-        across = self.across(w / n)
+        across = self.across()
         gap, pad, d = 0.28 * u, 0.36 * u, (1.3 if across else 1.05) * u
         if across:
             bw = (w - gap * (n - 1)) / n
@@ -491,7 +493,7 @@ class Structured(Plain):
 
         def tone(i):                                            # the lead gathers strength towards the last step
             return dk._blend(dk._as_rgb(self.lead["field"]), dk._as_rgb(self.lead["fill"]), i / (n - 1.0))
-        if self.across(w / n):
+        if self.across():
             tall, bw = 1.5 * u, w / n
             room = bw - 0.4 * u
             size = self.head_size(room, page)
@@ -653,20 +655,15 @@ class _Form(Structured):
         or fits only when small, is named in `tight` and printed."""
         if "page" in vars(self):                                 # a form's own steps() calls relation(): that page is being tried already
             return draw(words, *a)
-        prs, best, full = self.prs, None, None                   # full: what is wrong at the usual size
-        try:
-            for scale in self.SCALES:
-                self.prs = self.dk.blank_deck(self.W, self.H)
-                self.cut = []
-                self.at_scale(scale, draw, words, *a)
-                said = faults(self.prs)
-                n, full = len(said) + len(self.cut), said if full is None else full
-                if best is None or n < best[0]:
-                    best = n, scale, self.cut, said
-                if not n:
-                    break
-        finally:
-            self.prs = prs
+        self.under = self.asked = False
+        best, full = self.tried(draw, words, *a)
+        if own(self.d) and self.asked and self.wide and (best[0] or best[1] != self.SCALES[0]):  # too tight side by side: one under the other?
+            self.under = True
+            other, _full = self.tried(draw, words, *a)
+            if (-other[0], other[4]) > (-best[0], best[4]):
+                best = other
+            else:
+                self.under = False
         self.at_scale(best[1], draw, words, *a)
         if best[3] and not best[2] and all(re.match(r"OVERLAP .*'' x .*'' —", t) for t in best[3]):
             self.tight.append("{!r}: two shapes without words lie across each other at every size ({}). Move one, or say what it does there: "
@@ -686,6 +683,25 @@ class _Form(Structured):
             for text in empty(list(self.prs.slides)[-1], (self.W, self.H), bool(words.get("items"))):       # a page the agent composed
                 self.thin.append("{!r}: {}".format(words["title"], text))
                 print("structured_pages: " + self.thin[-1])
+
+    def tried(self, draw, words, *a):
+        """(how many faults, the scale, words cut in two, the faults, the smallest type) of the best trial of a page, and what is wrong at the usual size."""
+        prs, best, full = self.prs, None, None
+        try:
+            for scale in self.SCALES:
+                self.prs = self.dk.blank_deck(self.W, self.H)
+                self.cut = []
+                self.at_scale(scale, draw, words, *a)
+                said = faults(self.prs)
+                n, full = len(said) + len(self.cut), said if full is None else full
+                if best is None or n < best[0]:
+                    best = n, scale, self.cut, said, min((r.font.size.pt for q in list(self.prs.slides)[-1].shapes if q.has_text_frame
+                                                          for p in q.text_frame.paragraphs for r in p.runs if r.font.size), default=0)
+                if not n:
+                    break
+        finally:
+            self.prs = prs
+        return best, full
 
     def at_scale(self, scale, draw, *a):
         u = self.u

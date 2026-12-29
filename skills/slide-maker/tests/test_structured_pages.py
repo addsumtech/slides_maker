@@ -392,17 +392,19 @@ class Form(sp.FORMS["cards"][0]):
 """, encoding="utf-8")
         y = sp.use(dict(plain("cards", **WIDE)[0], form="year.py"), dk.blank_deck(13.333, 7.5), EN, folder=where)
         y.steps(five)
-        Path(where, "aside.py").write_text("""import structured_pages as sp
+        # beside a column of its own: side by side while that keeps the usual size, one under the other where that sets them larger
+        for share, rows in ((0.7, 1), (0.42, 4)):
+            Path(where, "aside.py").write_text("""import structured_pages as sp
 class Form(sp.FORMS["cards"][0]):
     fits = "a column at the right"
     def page(self, title, at=0, gap=0.3):
         s, x, y, w, h = super().page(title, at, gap)
-        return s, x, y, 0.7 * w, h
-""", encoding="utf-8")
-        a = sp.use(dict(plain("cards", **WIDE)[0], form="aside.py"), dk.blank_deck(13.333, 7.5), EN, folder=where)
-        a.steps(dict(five, items=five["items"][:4]))
-        tops = {q.top for q in a.prs.slides[0].shapes if q.has_text_frame and q.text_frame.text in [i[0] for i in five["items"]]}
-        check(len(tops) == 4, "beside a column of its own the steps stand one under the other, not in slivers: {}".format(tops))
+        return s, x, y, {} * w, h
+""".format(share), encoding="utf-8")
+            a = sp.use(dict(plain("cards", **WIDE)[0], form="aside.py"), dk.blank_deck(13.333, 7.5), EN, folder=where)
+            a.steps(EN["steps"])
+            tops = {q.top for q in a.prs.slides[0].shapes if q.has_text_frame and q.text_frame.text in [i[0] for i in EN["steps"]["items"]]}
+            check(len(tops) == rows, "four steps in {:.0%} of the width stand in {} rows, not {}".format(share, len(tops), rows))
     check(len(y.prs.slides) == 1 and not y.tight, "steps() that returns a relation draws one page: {} slides, {}".format(len(y.prs.slides), y.tight))
     # whatever ready form it starts from, a page() of its own is the frame of every page
     with tempfile.TemporaryDirectory() as where:
