@@ -719,8 +719,10 @@ class _Form(Structured):
         return next((z for z, least in good if z[0] >= least), max(good)[0])
 
     def fit(self, w, h, lines, big, bold=False):
-        """The largest size, up to `big`, at which every one of `lines` stands in w x h."""
-        return next((z for z in range(big, 14, -1) if all(self.tall_as(w, b, z, bold) <= h and not self.cuts(w, b, z, bold) for b in lines)), 14)
+        """The largest size, up to `big`, at which every one of `lines` stands in w x h. In a form the agent wrote a long word has its room in
+        bold too: they are often set so without saying it here, and one word cut in two would shrink the whole page."""
+        wide = bold or own(self.d)
+        return next((z for z in range(big, 14, -1) if all(self.tall_as(w, b, z, bold) <= h and not self.cuts(w, b, z, wide) for b in lines)), 14)
 
     def pair(self, s, x, y, w, h, item, size, ink=None, soft=None, align=None, at=0.5, row=()):
         """A head and its line as one block; `at` 0 top, .5 middle, 1 foot of the room. `row`: the items that stand beside it,
