@@ -97,18 +97,18 @@ _NUM = re.compile(r"(?<![A-Za-z_\d.])[+\-−]?[$€£¥]?(?:\d{1,3}(?:,\d{3})+|\
 _UNIT = (r"(?:%|‰|°|[$€£¥]|(?:EUR|USD|CHF|GBP|SEK|NOK|DKK|PLN|CZK|BRL|TRY|RUB|Euro|Mio|Mrd|Tsd|Mill|million|milliard|millón|milhões|milioni|"
          r"miljoen|miljard|mln|mld|Stunden|Prozent|percent|procent|млн|млрд|тыс|руб|kg|km|cm|mm|ml|ms|kWh|MWh|GWh|MW|GB|TB)\b)")
 _GAP = r"[ \u00a0\u202f\u2009]"
-_COMMA_SURE = re.compile(r"(?<![\d.,])\d{1,3}(?:(?:\.|[\u00a0\u202f\u2009'’])\d{3})+,\d+(?![\d,])|(?<![\d.,])\d{1,3}(?:\.\d{3}){2,}(?![\d.,])|"
-                         r"(?<![\d.,])\d+,(?!\d{3}(?!\d))\d+(?=" + _GAP + "?" + _UNIT + r")|(?<![\d.,])0,\d+(?![\d,])|"
-                         r"[$€£¥]" + _GAP + r"?\d+,\d{1,2}(?![\d,])", re.I)
-_COMMA_MAYBE = re.compile(r"(?<![\d.,])\d+,\d{1,2}(?![\d,])|(?<![\d.,])[1-9]\d{0,2}(?:\.000)(?![\d.,])")
-_DOT_SURE = re.compile(r"(?<![\d.,])\d{1,3}(?:,\d{3})+\.\d+|(?<![\d.,])\d{1,3}(?:,\d{3}){2,}(?![\d,])|(?<![\d.,])\d+\.(?!\d{3}(?!\d))\d+(?=" + _GAP + "?" +
-                       _UNIT + r")|(?<![\d.,])0\.\d+(?![\d.])|[$€£¥]" + _GAP + r"?\d+\.\d{1,2}(?![\d.])", re.I)
-_DOT_MAYBE = re.compile(r"(?<![\d.,])\d+\.\d{1,2}(?![\d.])|(?<![\d.,])[1-9]\d{0,2},\d{3}(?![\d,])")
-_COMMA_NUMBER = re.compile(r"(?<![\w.,])(\d{1,3}(?:(?:\.|[ \u00a0\u202f\u2009'’])\d{3})+|\d+),(\d+)(?![\d,])")
-_DOT_GROUPS = re.compile(r"(?<![\w.,])[1-9]\d{0,2}(?:\.\d{3})+(?![\d,]|\.\d)")
+_COMMA_SURE = re.compile(r"(?<![\d.,])\d{1,3}(?:(?:\.|[\u00a0\u202f\u2009'’])\d{3})+,\d+(?!\d|,\d)|(?<![\d.,])\d{1,3}(?:\.\d{3}){2,}(?!\d|[.,]\d)|"
+                         r"(?<![\d.,])\d+,(?!\d{3}(?!\d))\d+(?=" + _GAP + "?" + _UNIT + r")|(?<![\d.,])0,\d+(?!\d|,\d)|"
+                         r"[$€£¥]" + _GAP + r"?\d+,\d{1,2}(?!\d|,\d)", re.I)
+_COMMA_MAYBE = re.compile(r"(?<![\d.,])\d+,\d{1,2}(?!\d|,\d)|(?<![\d.,])[1-9]\d{0,2}(?:\.000)(?!\d|[.,]\d)")
+_DOT_SURE = re.compile(r"(?<![\d.,])\d{1,3}(?:,\d{3})+\.\d+|(?<![\d.,])\d{1,3}(?:,\d{3}){2,}(?!\d|,\d)|(?<![\d.,])\d+\.(?!\d{3}(?!\d))\d+(?=" + _GAP + "?" +
+                       _UNIT + r")|(?<![\d.,])0\.\d+(?!\d|\.\d)|[$€£¥]" + _GAP + r"?\d+\.\d{1,2}(?!\d|\.\d)", re.I)
+_DOT_MAYBE = re.compile(r"(?<![\d.,])\d+\.\d{1,2}(?!\d|\.\d)|(?<![\d.,])[1-9]\d{0,2},\d{3}(?!\d|,\d)")
+_COMMA_NUMBER = re.compile(r"(?<![\w.,])(\d{1,3}(?:(?:\.|[ \u00a0\u202f\u2009'’])\d{3})+|\d+),(\d+)(?!\d|,\d)")
+_DOT_GROUPS = re.compile(r"(?<![\w.,])[1-9]\d{0,2}(?:\.\d{3})+(?!\d|[.,]\d)")
 _SPACE_GROUPS = re.compile(r"(?<![\w.,\u00a0\u202f\u2009'’])[1-9]\d{0,2}(?:[\u00a0\u202f\u2009'’]\d{3})+(?!\d)")
-_PLAIN_GROUPS = re.compile(r"(?<![\w.,] )(?<![\w.,])[1-9]\d{0,2}(?: \d{3})+(?![\w.,])")
-_LAKH = re.compile(r"(?<![\d.,])\d{1,2}(?:,\d{2})+,\d{3}(?![\d,])")
+_PLAIN_GROUPS = re.compile(r"(?<![\w.,] )(?<![\w.,])[1-9]\d{0,2}(?: \d{3})+(?!\w|[.,]\d)")
+_LAKH = re.compile(r"(?<![\d.,])\d{1,2}(?:,\d{2})+,\d{3}(?!\d|,\d)")
 
 
 def decimal_comma(text):
@@ -122,11 +122,17 @@ def decimal_comma(text):
     return None if c == d or max(c, d) < 2 else c > d
 
 
-def cells_comma(cells):
-    """decimal_comma() for the cells of ONE column. Each holds one number, so "3,5" is no list there and settles it alone."""
+def cells_comma(cells, column=True):
+    """decimal_comma() for the cells of ONE column. Each holds one number, so "3,5" is no list there and settles it alone; and
+    "1.200" above "800" is twelve hundred, since nobody writes one number of a column to three decimals and the next, 800, to
+    none. Pass column=False for cells of several columns, where that comparison says nothing."""
     t = [re.sub(r"[^\d.,]", "", str(c or "")) for c in cells]
     c = sum(bool(re.fullmatch(r"\d*,(?!\d{3}$)\d+|0,\d+|\d{1,3}(?:\.\d{3})+,\d+|\d{1,3}(?:\.\d{3}){2,}", x)) for x in t)
     d = sum(bool(re.fullmatch(r"\d*\.(?!\d{3}$)\d+|0\.\d+|\d{1,3}(?:,\d{3})+\.\d+|\d{1,3}(?:,\d{3}){2,}", x)) for x in t)
+    if c == d == 0 and column:
+        t = [x for x in t if x]
+        if all(re.fullmatch(r"[1-9]\d{0,2}\.\d{3}|\d{1,3}", x) for x in t) and any("." in x for x in t) and any(len(x) == 3 for x in t):
+            return True
     return None if c == d else c > d
 
 

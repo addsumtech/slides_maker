@@ -174,6 +174,44 @@ quiet(dk.sankey, s, 0.6, 1.2, 11.0, 4.0, [("a", "b", 1.5), ("a", "c", 2.25)])
 said = " ".join(q.text_frame.text for q in s.shapes if q.has_text_frame)
 check("1.5" in said and "2.25" in said, "a flow of 1.5 is not labelled 2", said)
 
+# ---- what the text says against the tables, and against itself
+check([dv.dot_notation(x, True) for x in ("3,5, 4,2 und 5,1", "geliefert 2.310, storniert 0,5.", "3,4,5")] == ["3.5, 4.2 und 5.1", "geliefert 2,310, storniert 0.5.", "3,4,5"],
+      "a comma or full stop of the sentence may follow a number", [dv.dot_notation(x, True) for x in ("3,5, 4,2", "2.310, x")])
+(TMP / "groups.csv").write_text("Werk;Bestellt;Quote\nNord;1.200;1.234\nSüd;800;1.500\nWest;450;2.125\n", encoding="utf-8")
+got = tried(lambda: dk.series_from_csv(str(TMP / "groups.csv"), "Werk", ["Bestellt"]))
+check(got == (["Nord", "Süd", "West"], [("Bestellt", [1200.0, 800.0, 450.0])]), "1.200 above 800 is twelve hundred", got)
+(TMP / "dots.csv").write_text("Run,Dose,Loss\n1,1.234,0.512\n2,1.500,0.498\n3,2.125,0.471\n", encoding="utf-8")
+got = tried(lambda: dk.series_from_csv(str(TMP / "dots.csv"), "Run", ["Dose", "Loss"]))
+check(got == (["1", "2", "3"], [("Dose", [1.234, 1.5, 2.125]), ("Loss", [0.512, 0.498, 0.471])]), "a column of three decimals stays that", got)
+(TMP / "mixed.csv").write_text("Run,Dose,Beds\n1,1.234,450\n2,2.125,300\n", encoding="utf-8")
+got = tried(lambda: dk.series_from_csv(str(TMP / "mixed.csv"), "Run", ["Dose", "Beds"]))
+check(got == (["1", "2"], [("Dose", [1.234, 2.125]), ("Beds", [450.0, 300.0])]), "one column does not decide for another that differs", got)
+
+
+def told(name, table, text):
+    d = TMP / ("told-" + name)
+    d.mkdir()
+    (d / "t.csv").write_text(table, encoding="utf-8")
+    (d / "n.txt").write_text(text, encoding="utf-8")
+    got = tried(lambda: sc.material([str(d / "t.csv"), str(d / "n.txt")]))
+    return got if isinstance(got, str) else [(f["kind"], f["detail"].split(",")[0]) for f in got["findings"]]
+
+
+DE = "Werk;Bestellt;Geliefert;Storniert\nNord;1.200;1.100;35\nSüd;800;760;12\nWest;450;400;21\n"
+check(told("de", DE, "Bestellt wurden 2.450 Teile, geliefert 2.310, storniert 68.") == [("text-vs-table", "the text says 2.310")],
+      "German: 2.310 delivered in the text, 2.260 in the table", told("de2", DE, "Bestellt wurden 2.450 Teile, geliefert 2.310, storniert 68."))
+EN_T = "Site,Visits,Referred,Admitted\nA,300,40,12\nB,210,35,9\nTotal,510,75,21\n"
+prs2 = dk.blank_deck(13.333, 7.5)
+dk.text(dk.add_slide(prs2), 1, 1, 10, 1, [[("Bestellt wurden 2.450 Teile", 24, dk.DEEP, True, False)]])
+prs2.save(str(TMP / "de-deck.pptx"))
+got = tried(lambda: sc.trace(str(TMP / "de-deck.pptx"), [str(TMP / "told-de" / "n.txt"), str(TMP / "told-de" / "t.csv")]))
+check(not isinstance(got, str) and not got["untraced"] and got["traced"], "and a slide that says 2.450 traces to it", got if isinstance(got, str) else got["untraced"])
+check(told("en", EN_T, "There were 510 visits, of which 75 were referred and 24 admitted.") == [("text-vs-table", "the text says 24")], "English: 24 admitted against 21")
+check(told("ok", EN_T, "There were 510 visits, 75 referred and 21 admitted. In March 24 were admitted.") == [], "a figure that agrees, or another scope beside it, is no finding")
+check(told("far", EN_T, "Site A alone admitted 12. The ward has 30 beds.") == [], "a line that states no totals is not compared")
+check(told("sh", EN_T, "Die Kosten verteilen sich auf Personal 52 %, Energie 31 % und Miete 14 %.") == [("share-not-100", "the shares it lists add up to 97%")], "shares in a sentence that miss 100 %")
+check(told("shok", EN_T, "The budget split is staff 33%, energy 33% and rent 33%. Satisfaction was 81%, 74% and 90%.") == [], "rounded thirds and three separate results are fine")
+
 # ---- a table ends where it says
 s = dk.add_slide(prs)
 long_rows = [["Maßnahme", "Kosten", "Verantwortung"],
@@ -184,7 +222,7 @@ tb = s.shapes[-1].table
 check(abs(bottom - 0.5 - sum(r.height for r in tb.rows) / 914400) < 0.01 and bottom - 0.5 > 3 * 0.34 + 0.2, "a wrapped row is taller, and the returned bottom knows", bottom)
 check(tried(lambda: abs(dk.measure_table(long_rows, w=5.5) - (bottom - 0.5)) < 0.01) is True, "measure_table(w=) says so beforehand")
 widths = [c.width / 914400 for c in tb.columns]
-check(all(dk._natural_width_in([(w_, True)], 13, None) + 14 / 72 <= widths[j] for r in long_rows for j, c in enumerate(r) for w_ in c.split()),
+check(all(dk._natural_width_in([(w_, i_ == 0)], 13, None) + 14 / 72 <= widths[j] for i_, r in enumerate(long_rows) for j, c in enumerate(r) for w_ in c.split()),
       "no column is narrower than its longest word", widths)
 check(abs(dk.table(s, 0.5, 4, 6, [["a", "b"], ["1", "2"]]) - 4.68) < 1e-6, "a table of short cells is as it was")
 

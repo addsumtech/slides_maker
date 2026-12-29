@@ -25,7 +25,9 @@ Two checks, both local and deterministic (no network, no model):
 
   material  the user's files checked against THEMSELVES — tables whose total row/column is not the
             sum of its parts, share columns that do not reach 100%, and the same cell (row label ×
-            column header) holding different values in two versions of the same table. Each finding
+            column header) holding different values in two versions of the same table; shares listed in one
+            sentence that miss 100%, and a figure in the text that is not the total of the column it names
+            (asked where the same line states two other totals of that table). Each finding
             gets a stable id; the gate needs a `content.material_check` row resolving every one
             ({"id": "M-3fa2c1", "resolution": "<which value is right and who said so>"}), because
             only the user can say which version is right — the skill never silently picks one.
@@ -304,6 +306,12 @@ class _Num(str):
     """A table cell that holds a value, not text: it is already in dot notation."""
 
 
+def _one_way(answers):
+    """True or False when every answer that is one agrees, else None."""
+    said = {a for a in answers if a is not None}
+    return said.pop() if len(said) == 1 else None
+
+
 class Source:
     """What one file yields: text lines with a locator each, and its tables (lists of row lists). All its numbers are in dot
     notation (1,234.5); `comma` says that the file writes them the other way."""
@@ -315,7 +323,15 @@ class Source:
         text = [t for _w, t in self.lines if not t.startswith("chart ·")]
         self.comma = dv.decimal_comma("\n".join(text))
         if self.comma is None:
-            self.comma = dv.cells_comma([c for tab in self.tables for r in tab["rows"] for c in r if not isinstance(c, _Num)])
+            self.comma = dv.cells_comma([c for tab in self.tables for r in tab["rows"] for c in r if not isinstance(c, _Num)], column=False)
+        if self.comma is None:
+            self.comma = _one_way(dv.cells_comma([r[i] for r in tab["rows"] if i < len(r) and not isinstance(r[i], _Num)])
+                                  for tab in self.tables for i in range(max(map(len, tab["rows"]), default=0)))
+        return self.write(self.comma)
+
+    def write(self, comma):
+        import deck_versions as dv                                     # noqa: PLC0415
+        self.comma = comma
         self.lines = [(w, t if t.startswith("chart ·") else dv.dot_notation(t, self.comma)) for w, t in self.lines]
         for tab in self.tables:
             tab["rows"] = [[c if isinstance(c, _Num) else dv.dot_notation(c, self.comma) for c in r] for r in tab["rows"]]
@@ -605,12 +621,14 @@ def _file_hit(p, line, vals):
 _MONTH_LABEL = re.compile(r"(?<![\d.])(?<!\d,)(1[0-2]|0?[1-9])\s*月")   # "，12 月" NFKCs to ",12 月"; "1,012月" is a figure
 
 
-def deck_numbers(pptx):
-    """[(slide, token, parsed, line)] for every CLAIM number on the built slides."""
+def deck_numbers(pptx, comma=None):
+    """[(slide, token, parsed, line)] for every CLAIM number on the built slides. `comma`: how the deck's sources write their
+    decimals, for a deck whose own figures do not tell."""
     import deck_versions as dv                                         # noqa: PLC0415
     out = []
     slides = dv.read_deck(pptx)
     deck_comma = dv.decimal_comma("\n".join(ln for s in slides for ln in s["text_lines"] if not ln.startswith("chart ·")))
+    deck_comma = comma if deck_comma is None else deck_comma
     for s in slides:
         for line in s["text_lines"]:
             if _src_line(line):
@@ -646,6 +664,14 @@ def _load_sources(paths, base=None):
             ok[str(raw)] = read_source(p)
         except Unreadable as exc:
             bad[str(raw)] = str(exc)
+    # "2.450 pieces" alone does not say whether the full stop groups thousands; the user's other files do
+    if _one_way(s.comma for s in ok.values()):
+        import copy                                                    # noqa: PLC0415
+        for k, s in ok.items():
+            if s.comma is None:                                        # a copy: read_source keeps the file as it stands alone
+                s = ok[k] = copy.copy(s)
+                s.tables = [dict(t) for t in s.tables]
+                s.write(True)
     return ok, bad
 
 
@@ -867,7 +893,7 @@ def trace(pptx, source_paths, rows=(), web_claims=(), base=None):
                     slide_p["unit"] or ("%" if slide_p["pct"] else ""), slide_p["token"])
         return None
 
-    for slide, tok, p, line in deck_numbers(pptx):
+    for slide, tok, p, line in deck_numbers(pptx, _one_way(s.comma for s in sources.values())):
         if p.get("date"):
             if _date_traced(p["date"], src_dates):
                 traced.append((slide, tok, "file"))
@@ -1090,6 +1116,66 @@ def _table_shape(rows):
     return hdr, label, first
 
 
+_SENTENCE = re.compile(r"[。;；!?！？]|\.(?=\s|$)")
+_CLAUSE = re.compile(r"[，、：:()（）]|(?<!\d),|,(?!\d)|\s(?:and|und|et|y|e|en|och|og|i|и)\s", re.I)
+_SHARE_TEXT = re.compile(_SHARE.pattern + r"|割合|비율|비중|anteil|aufteilung|verteil|aandeel|verdeling|répart|quote|propor[cz]i|distribu[cz]i|participaci|reparto|"
+                         r"cuota|quota|andel|fördeln|fordeling|udział|podział|доля|распредел|split", re.I)
+
+
+def _text_findings(sources, all_tables):
+    """What the running TEXT says against itself and against the tables: shares listed in one sentence that miss 100 %, and a
+    figure under a column's own name that is not that column's total. The second is asked only of a line that already states
+    two totals of the same table, so it is about the same thing. Also returns how many figures stand in the text."""
+    out, stated = [], 0
+    totals = []
+    for where, headers, labels, body, lab in all_tables:
+        got = {}
+        for ci, h in enumerate(headers):
+            name = _norm_label(re.sub(r"[(（].*?[)）]", "", str(h)))
+            if ci == lab or len(name) < (2 if re.search(r"[^\x00-\u024f]", name) else 4) or _NOT_PART.search(str(h)) \
+                    or _GROWTH.search(str(h)) or _SHARE_TEXT.search(str(h)):
+                continue
+            cells = [(_cell_number(r[ci]) if ci < len(r) else None, _is_total(labels[i])) for i, r in enumerate(body)]
+            if any(c and c["pct"] for c, _t in cells):
+                continue
+            end = [c["value"] for c, t in cells if c and t]
+            parts = [c["signed"] for c, t in cells if c and not t]
+            if end or len(parts) > 1:
+                got[name] = (h, end[-1] if end else abs(sum(parts)))
+        if len(got) > 2:
+            totals.append((where, got))
+    for name, src in sources.items():
+        if src.path.suffix.lower() in (".xlsx", ".xlsm", ".csv", ".tsv"):
+            continue
+        for loc, text in src.lines:
+            if " | " in text or text.startswith("chart ·"):
+                continue
+            here = "{} · {}".format(name, loc)
+            figures = [p for p in _tokens(split_dates(text)[0]) if not (p["scale"] == 1 and 1900 <= p["value"] <= 2100)]
+            stated += len(figures)
+            for s in _SENTENCE.split(text):
+                pct = [p for p in _tokens(s) if p["pct"]]
+                total = sum(p["value"] for p in pct)
+                slack = 0.5 * len(pct) if all(p["decimals"] == 0 for p in pct) else _tol(pct)
+                if len(pct) > 2 and _SHARE_TEXT.search(s) and not _GROWTH.search(s) and 95 <= total <= 105 and abs(total - 100) > slack:
+                    out.append({"id": _fid("share-text", here, s), "kind": "share-not-100", "where": "{}: \"{}\"".format(here, s.strip()[:80]),
+                                "detail": "the shares it lists add up to {}%, not 100%".format(_fmt(round(total, 10)))})
+            for where, got in totals:
+                same = [h for h, (_n, v) in got.items() if v >= 10 and any(_same(p["value"], v) for p in figures)]
+                if len(same) < 2:
+                    continue
+                for c in _CLAUSE.split(text):
+                    nums = [p for p in _tokens(c) if not p["pct"]]
+                    for h, (label, v) in got.items():
+                        if h not in same and h in _norm_label(c) and len(nums) == 1 \
+                                and not any(_same(nums[0]["value"], w) for _n, w in got.values()):
+                            out.append({"id": _fid("text-table", here, where, h), "kind": "text-vs-table",
+                                        "where": "{}: \"{}\"".format(here, c.strip()[:60]),
+                                        "detail": "the text says {}, column \"{}\" of {} comes to {} (the same line states {} other totals of "
+                                                  "that table as they are)".format(_swap(nums[0]["token"], src.comma), label, where, _fmt(v), len(same))})
+    return out, stated
+
+
 def material(source_paths, base=None):
     """The material check. Returns {"findings": [ {id, kind, where, detail} ], "unreadable": {…},
     "tables": n} — findings sorted by id so a re-run lists them the same way."""
@@ -1231,13 +1317,15 @@ def material(source_paths, base=None):
                     "where": "\"{}\" × \"{}\"".format(a[k][1], a[k][2]),
                     "detail": "{} says {}, {} says {} ({} of {} shared cells agree)".format(
                         wa, ca["token"], wb, cb["token"], len(agree), len(shared))})
+    more, stated = _text_findings(sources, all_tables)
+    findings += more
     findings.sort(key=lambda f: (f["kind"], f["id"]))
     seen, uniq = set(), []
     for f in findings:
         if f["id"] not in seen:
             seen.add(f["id"])
             uniq.append(f)
-    return {"findings": uniq, "unreadable": unreadable, "tables": len(all_tables)}
+    return {"findings": uniq, "unreadable": unreadable, "tables": len(all_tables), "stated": stated}
 
 
 def format_material(res):
@@ -1247,6 +1335,9 @@ def format_material(res):
         out.append("  UNREADABLE {}: {} (NOT checked)".format(f, why))
     for f in res["findings"]:
         out.append("  {}  [{}] {}\n      {}".format(f["id"], f["kind"], f["where"], f["detail"]))
+    if res.get("stated"):
+        out.append("  NOT checked: most of the {} figure(s) that stand in the running text. Read them against the tables and against "
+                   "each other yourself".format(res["stated"]))
     if res["findings"]:
         out.append("  Only the user can say which value is right. Ask them (in auto mode: decide, "
                    "and list it in the hand-off), fix the deck to the answer, and record each:\n"
@@ -1416,7 +1507,9 @@ def main(argv=None):
             print("NEXT: put each finding to the user, then record its resolution in "
                   "content.material_check")
             return 1
-        print("NEXT: plan the content (Step 1) — the material agrees with itself where it could be checked")
+        print("NEXT: plan the content (Step 1) — {}".format(
+            "the tables agree with themselves; what the text says is yours to compare" if res["tables"] else
+            "there is no table in this material, so nothing was compared: read its figures against each other yourself"))
         return 0
 
     target = Path(a.target)

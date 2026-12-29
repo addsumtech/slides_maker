@@ -44,7 +44,8 @@ section is a distilled summary — the full notes live on the
 - **What the file says is what the slide shows**: 3,5 % and 1.234,5 are read as one number each, in every reader and in the comparison of two
   versions; an empty cell stays empty and does not become 0; tables, tracked insertions, headers and text boxes of a Word file and a
   workbook whose stored size is wrong are read whole; a csv saved by Excel on a Chinese or a Western Windows opens. A source line is
-  recognised in some thirty languages.
+  recognised in some thirty languages. The material check also reads the running text: shares in a sentence that miss 100 %, and a figure
+  that is not the total of the column it names, are put to you, and it says what it did not compare.
 - **Charts do not mislead**: losses keep their colour in PowerPoint (they were drawn white), a line runs from point to point and no longer
   swings past the data, a label row never drops names in silence, and `value_labels=True` puts the numbers on the bars in the deck's own
   notation. A bar chart put together from rectangles, a bar axis that does not start at zero, hollow bars under zero and a photo lying on

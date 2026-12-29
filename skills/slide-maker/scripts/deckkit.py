@@ -7409,7 +7409,10 @@ def series_from_csv(path, x_col, y_cols, *, delimiter=None, encoding=None):
     xi = _idx(x_col); yis = [_idx(c) for c in y_cols]
     cats = [ (r[xi].strip() if xi < len(r) else "") for r in rows[1:] ]
     columns = [[r[yi] if yi < len(r) else "" for r in rows[1:]] for yi in yis]
-    whole = dv.cells_comma([c for col in columns for c in col])
+    said = [dv.cells_comma(col) for col in columns]
+    whole = dv.cells_comma([c for col in columns for c in col], column=False)
+    if whole is None and True in said and False not in said:
+        whole = True
     series = []
     for yi, col in zip(yis, columns):
         name = header[yi] if yi < len(header) else f"col{yi}"
