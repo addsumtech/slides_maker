@@ -41,6 +41,27 @@ section is a distilled summary — the full notes live on the
 - **Japanese lines break between phrases**: a narrow card, a heading or a title could break inside a verb, or before the particle that belongs to
   a word. A noun or verb now keeps the kana that belong to it, on one more line where that is needed.
 - **"Sample data" is said in the deck's language**: Japanese and Korean decks had it in English; any other language can give its own note.
+- **What the file says is what the slide shows**: 3,5 % and 1.234,5 are read as one number each, in every reader and in the comparison of two
+  versions; an empty cell stays empty and does not become 0; tables, tracked insertions, headers and text boxes of a Word file and a
+  workbook whose stored size is wrong are read whole; a csv saved by Excel on a Chinese or a Western Windows opens. A source line is
+  recognised in some thirty languages.
+- **Charts do not mislead**: losses keep their colour in PowerPoint (they were drawn white), a line runs from point to point and no longer
+  swings past the data, a label row never drops names in silence, and `value_labels=True` puts the numbers on the bars in the deck's own
+  notation. A bar chart put together from rectangles, a bar axis that does not start at zero, hollow bars under zero and a photo lying on
+  its side are named, in files made without the kit too. The count of named components is no longer asked about at hand-off; a drawn chart is.
+- **Page faults are named with the render**: hero size, ground flips, headline pages, alt text and contrast were measured only at hand-off, after the
+  reviews; every full render now lists what would be refused, all at once.
+- **One or two slides are a small job**: `deck_gates.py init <dir> --slides 1` leaves out the arc, the design plan and the blind read, and keeps the
+  interview, the sources, a verdict per slide and the critic. It is refused on more than three slides.
+- **Records read plans as people write them**: bold or quoted lines, table rows, "Folie 6", a path with a note after it, all checks on one line. The
+  interview can be asked in any language, `composition_probe.py compare --record` writes its own measurements, one page of a deck with slide
+  numbers can be rendered on its own, and leftover template text is listed.
+- **Fewer false alarms**: a row of arrows, a mark that carries its own number, a panel a card is meant to cross, and the large disc of the hub form are
+  no longer reported. The hub's pages look exactly as before.
+- **Safer and the same on every system**: a photo search downloads only pictures, from public addresses, up to 60 MB. Every text file and helper program is
+  read as UTF-8 (a Chinese Windows stopped at the preflight), and every script answers `--help`.
+- **The guide no longer contradicts itself**: how large the one big number may be, who builds the probe page, what happens to a finding that survives
+  two rounds, the size a picked option is built at, and what to say when LibreOffice cannot be installed.
 
 ## [7.0.0] — 2026-12-25
 
