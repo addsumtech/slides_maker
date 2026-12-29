@@ -1603,7 +1603,8 @@ def _direction_gate(design, deck_dir):
         cp = os.path.join(deck_dir, cands)
         if not os.path.exists(cp):
             die("`design_plan.direction_gate.candidates` points at {!r}, which does not exist "
-                "beside the deck.".format(cands))
+                "beside the deck. If no alternatives were shown, the whole field is one string: "
+                '"direction_gate": "n/a - <locked template | mimic | user supplied the look | tiny ask>".'.format(cands))
         try:
             with open(cp, encoding="utf-8") as fh:
                 cands = json.load(fh)
@@ -3177,7 +3178,9 @@ def _handoff_gate_checks(pptx, mode="presented", gate_check=False):
             cb = design["carried_by"]
             if not isinstance(cb, list) or len(cb) < 2:
                 die("`carried_by` must name at least 2 slides where the signature move does structural "
-                    "work. One brave slide among eleven safe ones is a tonal break, not a position.")
+                    "work. One brave slide among eleven safe ones is a tonal break, not a position. On a "
+                    "`deliberately restrained` deck they are the pages whose type, spacing and one accent "
+                    "carry the restraint; a mark on the cover alone carries nothing.")
             # SKILL.md, slide-design.md and review-rubrics.md all name the same three answers as the
             # SAFE CATALOGUE rather than a signature move. Nothing checked, so the literal example
             # passed: a plan whose signature_move was the string "a big number" was accepted and
@@ -3955,8 +3958,8 @@ def _handoff_gate_checks(pptx, mode="presented", gate_check=False):
             print("[gates] provenance WAIVED — {}".format(prov["waived"]))
         elif prov:
             claims = prov.get("claims")
-            if not isinstance(claims, list) or not claims:
-                die("`provenance` needs a per-claim `claims` list, not a summary tally. A tally is "
+            if not isinstance(claims, list) or not claims or all(str(c.get("claim", "") if isinstance(c, dict) else c).startswith("<") for c in claims):
+                die("`provenance` needs a per-claim `claims` list, not a summary tally or the template's own row. A tally is "
                     "written by the same pass that would have skipped the check.\n"
                     "  A deck built ONLY from the user's own material has no web claims to refute: "
                     "delete the `provenance`\n  section instead — its numbers are traced to the files "

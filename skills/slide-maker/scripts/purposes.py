@@ -29,6 +29,7 @@ only knows English would fire on every one of them.
 from __future__ import annotations
 
 import argparse
+import re
 from dataclasses import dataclass, field
 
 
@@ -788,6 +789,9 @@ def match(recorded: str):
     if not recorded:
         return None
     blob = str(recorded).lower()
+    named = [BY_NAME[w] for w in re.findall(r"[a-z]+(?:_[a-z]+)+", blob) if w in BY_NAME]
+    if named or blob.strip() in BY_NAME:         # the registry's own name, as `purposes.py --list` prints it, settles it
+        return named[0] if named else BY_NAME[blob.strip()]
     best = None
     for p in PURPOSES:
         for term in p.binds_on:

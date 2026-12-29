@@ -50,6 +50,11 @@ section is a distilled summary — the full notes live on the
   swings past the data, a label row never drops names in silence, and `value_labels=True` puts the numbers on the bars in the deck's own
   notation. A bar chart put together from rectangles, a bar axis that does not start at zero, hollow bars under zero and a photo lying on
   its side are named, in files made without the kit too. The count of named components is no longer asked about at hand-off; a drawn chart is.
+- **The parts line up and pass the skill's own checks**: content, columns and rows start under the first letter of the title and a clear step
+  below its rule, where a chart used to begin left of the title and a card to sit on the rule. The names of overlapping circles stand clear of
+  every circle however long they are, isometric blocks show the two sides that face you and carry their value over the middle, a
+  stack's upper layer covers the lower one, and an empty rating ball can be seen. Every part is now tried on an ordinary page against the
+  checks a finished deck goes through. A chart writes 61,2 where the words around it do, though nobody named the language.
 - **Page faults are named with the render**: hero size, ground flips, headline pages, alt text and contrast were measured only at hand-off, after the
   reviews; every full render now lists what would be refused, all at once.
 - **One or two slides are a small job**: `deck_gates.py init <dir> --slides 1` leaves out the arc, the design plan and the blind read, and keeps the

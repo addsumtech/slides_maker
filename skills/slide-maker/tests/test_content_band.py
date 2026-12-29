@@ -14,7 +14,7 @@ geometry. It was found by rendering the example and looking at the PNG.
 
 The fix measures the tagged title chrome instead of assuming it. What this suite pins:
 
-  · the no-kicker case still returns EXACTLY 1.15 — the fix reproduces the constant in the case
+  · the no-kicker case returns the y title_bar() itself returns, 0.12in under the title chrome, in the case
     the constant was tuned for, so it is a precision fix and not a silent re-layout of every deck;
   · the kicker case clears its chrome;
   · a corner `register_mark` is chrome-height geometry in the title zone and must NOT push the
@@ -74,21 +74,26 @@ def main():
     check("a two-line title still clears", dk.content_band(s)[1] >= chrome_bottom(s) - 1e-9,
           (dk.content_band(s)[1], chrome_bottom(s)))
 
-    # ---- byte-identical in the case the old constant was tuned for --------------------
-    _, s = slide(kicker="")
-    check("no-kicker title still returns EXACTLY the historical 1.15",
-          abs(dk.content_band(s)[1] - 1.15) < 1e-9, dk.content_band(s)[1])
+    # ---- one answer to "where does the content start": title_bar's returned y, and columns() and rows() ----
+    for kicker, text in (("", "One idea per slide"), ("section", "One idea per slide"), ("", "A sentence-length assertion title that is long enough to wrap onto a second line in the band")):
+        _, s = slide(title=False)
+        y = dk.title_bar(s, text, kicker=kicker)
+        got = [dk.content_band(s)[:2], dk.columns(2, slide=s)[0][:2], dk.rows(2, slide=s)[0][:2]]
+        check("content_band, columns and rows start at the y title_bar returns, flush with it",
+              all(abs(g[1] - y) < 2e-3 and abs(g[0] - got[0][0]) < 1e-9 for g in got), (y, got))
+    L, R = dk.columns(2, slide=s)
+    check("the outer margins stay equal", abs(L[0] - (dk._slide_size(s)[0] - R[0] - R[2])) < 1e-9, (L, R))
 
     # ---- only TAGGED chrome is measured ------------------------------------------------
     _, s = slide(kicker="")
     dk.register_mark(s, "arcs", corner="tr", size=2.0)      # tall, top-right, NOT a title
     check("a corner register mark does not push the band down",
-          abs(dk.content_band(s)[1] - 1.15) < 1e-9, dk.content_band(s)[1])
+          abs(dk.content_band(s)[1] - 1.22) < 1e-9, dk.content_band(s)[1])
 
     _, s = slide(kicker="")
     dk.box(s, 0, 0, 10, 5.625, fill=dk.DEEP)                # a full-bleed ground
     check("a full-bleed background does not push the band down",
-          abs(dk.content_band(s)[1] - 1.15) < 1e-9, dk.content_band(s)[1])
+          abs(dk.content_band(s)[1] - 1.22) < 1e-9, dk.content_band(s)[1])
 
     # ---- the escapes still work --------------------------------------------------------
     _, s = slide(title=False)
@@ -103,8 +108,12 @@ def main():
     _, s = slide(kicker="section")
     x, y, w, h = dk.content_band(s)
     w_in, h_in = dk._slide_size(s)
-    check("x/width still come from the real deck size",
-          abs(x - dk.GUTTER) < 1e-9 and abs(w - (w_in - 2 * dk.GUTTER)) < 1e-9, (x, w))
+    left = min(sh.left for sh in s.shapes if sh.name == dk.CHROME_TITLE) / 914400
+    check("the content starts under the title's first letter, and its right edge mirrors that",
+          abs(x - left) < 1e-3 and abs(w - (w_in - 2 * left)) < 2e-3, (x, w, left))
+    _, bare = slide(title=False)
+    check("a slide with no title of this library keeps the gutter",
+          abs(dk.content_band(bare)[0] - dk.GUTTER) < 1e-9 and abs(dk.content_band(bare, top=2.0)[2] - (w_in - 2 * dk.GUTTER)) < 1e-9)
     check("the bottom edge still clears the footer band",
           abs((y + h) - (h_in - dk.FOOTER_BAND - 0.15)) < 1e-9, y + h)
     check("footer_gap= is still honoured",

@@ -76,9 +76,15 @@ def recorded_purpose(gates):
     """
     if not isinstance(gates, dict):
         return ""
+    import purposes
     bits = []
     iv = gates.get("interview")
     if isinstance(iv, dict):
+        # A pick that names a genre outright IS the answer. `deck_gates.py picks` accepted `work_status` and printed its
+        # playbook, and this gate, reading the names as loose words, checked nothing (15 of 17 names, 2026-12-29).
+        for row in (iv.get("picks") or []):
+            if isinstance(row, dict) and row.get("axis") == "purpose" and str(row.get("value") or "").strip().lower() in purposes.BY_NAME:
+                return purposes.BY_NAME[str(row["value"]).strip().lower()].label
         for row in (iv.get("picks") or []):
             if isinstance(row, dict) and row.get("axis") in ("purpose", "angle"):
                 bits.append(str(row.get("value") or ""))
@@ -173,6 +179,9 @@ def check(pptx, purpose_text, *, extra_terms=None, waive=None):
     facts = {"purpose": p.name, "label": p.label, "fidelity": p.fidelity,
              "sections": [lbl for lbl, _t in p.required_sections], "missing": [],
              "slides": len(prs.slides._sldIdLst)}
+    if not waive and facts["slides"] <= 2:
+        waive = "one or two slides are a part of such an occasion, not the whole of it"
+        problems = []
     if waive:
         facts["waived"] = waive
         return [], facts

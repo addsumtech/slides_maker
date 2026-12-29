@@ -2341,8 +2341,8 @@ def check_design(
             try:
                 _c = json.loads(_cp.read_text(encoding="utf-8"))
             except Exception as _exc:
-                errors.append("design.direction_gate.candidates ({}) could not be read: {}"
-                              .format(_c, _exc))
+                errors.append('design.direction_gate.candidates ({}) could not be read: {}. If no alternatives were shown, the whole '
+                              'field is one string: "n/a - <locked template | mimic | user supplied the look | tiny ask>"'.format(_c, _exc))
                 _c = None
         if isinstance(_c, list) and len(_c) >= 2:
             try:
@@ -2394,7 +2394,8 @@ def check_design(
 
     carried_by = design.get("carried_by")
     if not isinstance(carried_by, list) or len(set(carried_by) & expected_slides) < min(2, len(expected_slides)):
-        errors.append("design.carried_by must show the signature move on at least two slides")
+        errors.append("design.carried_by must show the signature move on at least two slides (on a `deliberately restrained` deck: "
+                      "the pages whose type, spacing and one accent carry the restraint)")
 
     # Mirrors render_deck.py's carve with the SAME condition — the two gate paths disagreeing about
     # what an honest plan looks like has already cost this repo once (this key was spelled `path`

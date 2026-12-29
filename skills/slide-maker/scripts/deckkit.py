@@ -87,6 +87,7 @@ from pptx.oxml import parse_xml
 import math
 import re
 import unicodedata
+import weakref
 import os as _os_rg
 import sys as _sys_rg
 
@@ -2547,7 +2548,7 @@ def stat_row(slide, x, y, w, items, *, ink=DEEP, accent=MAGENTA, serif=None, div
         _r = _ink_rect(tb, _bbox_in(tb))
         fig_h = _r[0][3] if _r else measure_text(mruns, cw, fsz, font=_nface, pad=0.0)
         box_h = max(0.7, fig_h + 0.02)
-        cap_y = max(0.66, fig_h + 0.02)
+        cap_y = max(0.66, fig_h + 0.19)          # the group gap HEADLINE_CROWDED asks for: 0.02 had it name this row on every deck
         tb.height = Inches(box_h)
         cap_h = max(0.4, measure_text([(str(label), False)], cw, cap_pt, pad=0.04))
         text(slide, cx, y + cap_y, cw, cap_h, [[(str(label), cap_pt, label_c, False, False)]], space_after=0)
@@ -3180,7 +3181,7 @@ def agenda(slide, x, y, w, items, *, active=None, targets=None, numeral_style="p
     accent = _as_rgb(accent) if accent is not None else MAGENTA
     ink = _as_rgb(ink) if ink is not None else DEEP
     page = GROUND if GROUND is not None else WHITE      # GROUND is None until set_ground()
-    muted = _as_rgb(muted) if muted is not None else _on_surface(_blend(ink, page, 0.45), page)   # dimmed, still read
+    muted = _as_rgb(muted) if muted is not None else _ink_reaching(_blend(ink, page, 0.45), page)   # dimmed, still read
     face = font or FONT
     chrome_face = chrome or MONO
     if targets is not None and len(targets) != len(items):
@@ -3393,11 +3394,14 @@ def source_note(slide, sources, *, as_of=None, label="Source", x=None, y=None, w
     if isinstance(sources, str):
         sources = [sources]
     body = sep.join(str(s).strip() for s in sources if str(s).strip())
+    if label:                                       # "Source: Annual report" given as the text: the label is written once
+        import lint_deck
+        body = lint_deck._SRC_HEAD.sub("", body).strip()
     if not body:
         raise ValueError("source_note(): no source text — an empty provenance line is worse than "
                          "none, it looks sourced")
     if as_of:
-        body = f"{body}{sep}as of {as_of}" if label else f"{body}{sep}{as_of}"
+        body = f"{body}{sep}as of {as_of}" if label == "Source" else f"{body}{sep}{as_of}"      # another label is another language
     runs = ([(f"{label}: ", size, ink_c, True, False, fnt)] if label else []) + \
            [(body, size, ink_c, False, False, fnt)]
     lx = 0.62 if x is None else x
@@ -3478,17 +3482,39 @@ def venn(slide, x, y, w, h, sets, *, zones=None, accents=None, ink=None, mute=No
     x1 = max(c[0] for c in cen) + 1.0
     y0 = min(c[1] for c in cen) - 1.0
     y1 = max(c[1] for c in cen) + 1.0
-    # reserve room for the OUTER set labels, then fit the figure in what is left
-    pad_t = 0.30 if n == 3 else 0.0
-    pad_b = 0.30
-    fw, fh = w, h - pad_t - pad_b
-    if fw <= 0.4 or fh <= 0.4:
-        raise ValueError(f"venn(): {w:.2f}x{h:.2f}in leaves no room for the diagram plus its labels")
-    k = min(fw / (x1 - x0), fh / (y1 - y0))
-    r = k
-    ox = x + (w - (x1 - x0) * k) / 2.0 - x0 * k
-    oy = y + pad_t + (fh - (y1 - y0) * k) / 2.0 + y1 * k      # flip: unit +y is UP, slide +y is DOWN
-    C = [(ox + cx * k, oy - cy * k, r) for cx, cy in cen]
+    # The set NAMES stand outside, centred over their circle (under it for the lower two of three), where no circle passes:
+    # beside it they ran into the outline, and with two sets into the shared part. The figure takes the height they leave,
+    # and a name's width is up to the midline between two circles, so the two are settled together.
+    over = (0, 1) if n == 2 else (0,)
+    lsz, rows = float(label_size), [1] * n
+    for _ in range(6):
+        lh = [lsz / 72.0 * (max(_LINT_LINE_H, 1.2 * CJK_LS) if _has_cjk(str(s)) else _LINT_LINE_H) for s in sets]
+        pad_t = max(rows[i] * lh[i] for i in over) + 0.09
+        pad_b = max([rows[i] * lh[i] + 0.09 for i in range(n) if i not in over] or [0.0])
+        fh = h - pad_t - pad_b
+        if w <= 0.4 or fh <= 0.4:
+            raise ValueError(f"venn(): {w:.2f}x{h:.2f}in leaves no room for the diagram plus its labels")
+        k = min(w / (x1 - x0), fh / (y1 - y0))
+        r = k
+        ox = x + (w - (x1 - x0) * k) / 2.0 - x0 * k
+        oy = y + pad_t + (fh - (y1 - y0) * k) / 2.0 + y1 * k      # flip: unit +y is UP, slide +y is DOWN
+        C = [(ox + cx * k, oy - cy * k, r) for cx, cy in cen]
+        near = [min([w] + [abs(c[0] - o[0]) / 2 - 0.05 for j, o in enumerate(C) if j != i and (j in over) == (i in over)]) for i, c in enumerate(C)]
+        spot = []                                    # each name's box: centred if it fits on one line, else it may spread outward
+        for i, c in enumerate(C):
+            half = min(near[i], c[0] - x, x + w - c[0])
+            lo, hi = c[0] - half, c[0] + half
+            if near[i] < w and _natural_width_in([(str(sets[i]), True)], lsz, fnt) > 2 * half - TEXT_INSET_LR:
+                lo, hi = (max(x, c[0] - 1.1 * r), hi) if c[0] < ox + 0.01 else (lo, min(x + w, c[0] + 1.1 * r))
+            spot.append((lo, hi - lo))
+        room = [s[1] for s in spot]
+        word = max(_natural_width_in([(part, True)], lsz, fnt) / (room[i] - TEXT_INSET_LR)
+                   for i, s in enumerate(sets) for part in ([" "] if _has_cjk(str(s)) else str(s).split() or [" "]))
+        fits = max(_fl(9), math.floor(lsz / word * 2) / 2) if word > 1 else lsz
+        now = [_measure_lines([(str(s), True)], fits, room[i] - TEXT_INSET_LR, font=fnt) for i, s in enumerate(sets)]
+        if (fits, now) == (lsz, rows):
+            break
+        lsz, rows = fits, now
 
     for i, (cx, cy, rr) in enumerate(C):
         col = acc[i % len(acc)]
@@ -3564,27 +3590,10 @@ def venn(slide, x, y, w, h, sets, *, zones=None, accents=None, ink=None, mute=No
 
     for i, name in enumerate(sets):
         cx, cy, rr = C[i]
-        # the set NAME goes outside its own circle, on the side facing away from the others
-        vx = cx - sum(c[0] for c in C) / n
-        vy = cy - sum(c[1] for c in C) / n
-        m = math.hypot(vx, vy) or 1.0
-        lx = cx + vx / m * (rr + 0.16)
-        ly = cy + vy / m * (rr + 0.16)
-        bw = min(1.9, max(0.9, w / 2.6))
-        al = PP_ALIGN.CENTER
-        if abs(vx) > abs(vy):
-            al = PP_ALIGN.LEFT if vx > 0 else PP_ALIGN.RIGHT
-            lx = lx - (0 if vx > 0 else bw)
-            ly = ly - 0.14
-        else:
-            lx = lx - bw / 2
-            ly = ly - (0.30 if vy > 0 else 0.0)
-        # the region handed in is a promise: clamp the outer label inside it rather than letting a
-        # bottom-left set label walk off the canvas (which the render lint catches as OVERFLOW)
-        lx = min(max(lx, x), x + w - bw)
-        ly = min(max(ly, y), y + h - 0.28)
-        text(slide, lx, ly, bw, 0.28, [[(str(name), label_size, ink_c, True, False, fnt)]],
-             align=al, anchor=MSO_ANCHOR.MIDDLE, space_after=0)
+        nh = rows[i] * lh[i] + 0.04
+        text(slide, spot[i][0], cy - rr - 0.05 - nh if i in over else cy + rr + 0.05, room[i], nh,
+             [[(str(name), lsz, ink_c, True, False, fnt)]], align=PP_ALIGN.CENTER,
+             anchor=MSO_ANCHOR.BOTTOM if i in over else MSO_ANCHOR.TOP, space_after=0)
 
     for kk, lab in (zones or {}).items():
         key = "".join(sorted(str(kk)))
@@ -3817,7 +3826,7 @@ MOTIF_LOUD = MOTIF_TAG + "-loud"
 MOTIF_QUIET = MOTIF_TAG + "-quiet"
 
 CHROME_TITLE = "deckkit-chrome-title"
-# Resolved once: qn() is a dict lookup plus string formatting, and _chrome_bottom calls it per
+# Resolved once: qn() is a dict lookup plus string formatting, and _chrome_edges calls it per
 # shape per slide on every build.
 _QN_CNVPR, _QN_OFF, _QN_EXT = qn("p:cNvPr"), qn("a:off"), qn("a:ext")
 # The title chrome, tagged for the same reason the motif is: so a measurement can ask "where does
@@ -5402,7 +5411,7 @@ def gif(slide, path, x, y, w, h, *, fit="contain", alt=None, max_mb=8.0, warn=Tr
     return picture(slide, path, x, y, w, h, fit=fit, alt=alt)
 
 
-def columns(n=2, *, slide=None, w_in=None, h_in=None, top=1.15, bottom=0.55, margin=None, gap=None,
+def columns(n=2, *, slide=None, w_in=None, h_in=None, top=None, bottom=0.55, margin=None, gap=None,
             weights=None):
     """Return ``n`` equal-width content-column rects ``(x, y, w, h)`` with **symmetric**
     outer margins and equal gutters between columns — or, with ``weights=``, a **measured
@@ -5440,8 +5449,9 @@ def columns(n=2, *, slide=None, w_in=None, h_in=None, top=1.15, bottom=0.55, mar
     construction; a mis-sized ``weights`` tuple raises ``ValueError`` (like ``n < 1``).
     Default ``weights=None`` keeps today's equal split exactly.
 
-    ``margin`` (outer left == outer right) and ``gap`` (between columns) default to
-    ``GUTTER``. ``top``/``bottom`` reserve room for the title bar and footer. Returns a
+    With ``slide=`` the grid starts where the slide's own title does: ``margin`` (outer left == outer right) is the title's
+    left edge and ``top`` its measured end, as in :func:`content_band`; without one they are ``GUTTER`` and 1.22in. ``gap``
+    (between columns) defaults to ``GUTTER``. ``top``/``bottom`` reserve room for the title bar and footer. Returns a
     list of ``(x, y, w, h)`` tuples in inches, left to right.
     """
     if slide is not None:
@@ -5452,7 +5462,8 @@ def columns(n=2, *, slide=None, w_in=None, h_in=None, top=1.15, bottom=0.55, mar
             h_in = prs.slide_height / 914400
     w_in = 10.0 if w_in is None else w_in
     h_in = 5.625 if h_in is None else h_in
-    margin = GUTTER if margin is None else margin
+    left, under = _content_origin(slide)
+    margin, top = left if margin is None else margin, under if top is None else top
     gap = GUTTER if gap is None else gap
     if n < 1:
         raise ValueError("columns(n) needs n >= 1")
@@ -5479,7 +5490,7 @@ def columns(n=2, *, slide=None, w_in=None, h_in=None, top=1.15, bottom=0.55, mar
     return out
 
 
-def rows(n=2, *, slide=None, w_in=None, h_in=None, x=None, y=None, w=None, top=1.15, bottom=0.55, gap=None,
+def rows(n=2, *, slide=None, w_in=None, h_in=None, x=None, y=None, w=None, top=None, bottom=0.55, gap=None,
          weights=None):
     """Return ``n`` equal-**height** row rects ``(x, y, w, h)`` stacked top-to-bottom with
     equal gaps — the vertical counterpart of :func:`columns`.
@@ -5494,7 +5505,7 @@ def rows(n=2, *, slide=None, w_in=None, h_in=None, x=None, y=None, w=None, top=1
     cards) so the gaps — and any ``arrow(..., direction="down")`` connectors you drop between
     them — are **equal by construction** rather than eyeballed. Pass ``x``/``w`` to confine the
     stack to one column (e.g. the left half from ``columns``); they default to a full-width
-    band inset by ``GUTTER`` (derived from the deck's real width when ``slide=`` is given)::
+    band under the slide's title and flush with it (inset by ``GUTTER`` when no ``slide=`` or title is there)::
 
         L, R = dk.columns(2, slide=s)
         top_box, bot_box = dk.rows(2, slide=s, x=L[0], w=L[2], top=1.5, bottom=1.3)
@@ -5516,8 +5527,10 @@ def rows(n=2, *, slide=None, w_in=None, h_in=None, x=None, y=None, w=None, top=1
     w_in = 10.0 if w_in is None else w_in
     h_in = 5.625 if h_in is None else h_in
     gap = GUTTER if gap is None else gap
-    x = GUTTER if x is None else x
-    w = (w_in - 2 * GUTTER) if w is None else w
+    left, under = _content_origin(slide)
+    top = under if top is None else top
+    x = left if x is None else x
+    w = (w_in - 2 * left) if w is None else w
     y = top
     if n < 1:
         raise ValueError("rows(n) needs n >= 1")
@@ -5542,12 +5555,12 @@ def rows(n=2, *, slide=None, w_in=None, h_in=None, x=None, y=None, w=None, top=1
     return out
 
 
-CHROME_GAP = 0.05      # breathing room between the title chrome and the first content block
-TITLE_BAND_DEFAULT = 1.15   # the fallback top when a slide carries no measurable title chrome
+CHROME_GAP = 0.12      # from the title rule to the first block, the y title_bar() returns; at 0.05 a filled card sat on the rule
+TITLE_BAND_DEFAULT = 1.22   # the fallback top when a slide carries no measurable title chrome
 
 
-def _chrome_bottom(slide):
-    """The bottom edge (inches) of this slide's TITLE chrome, or None if it has none.
+def _chrome_edges(slide):
+    """The left and bottom edge (inches) of this slide's TITLE chrome, or None if it has none.
 
     Only shapes :func:`title_bar` tagged are measured. Measuring "whatever is near the top"
     instead would be wrong on exactly the decks that matter: a `register_mark(corner="tr")` is
@@ -5572,10 +5585,15 @@ def _chrome_bottom(slide):
         off, ext = sp.find(".//" + _QN_OFF), sp.find(".//" + _QN_EXT)
         if off is None or ext is None:
             continue
-        b = (int(off.get("y")) + int(ext.get("cy"))) / 914400.0
-        if best is None or b > best:
-            best = b
+        l, b = int(off.get("x")) / 914400.0, (int(off.get("y")) + int(ext.get("cy"))) / 914400.0
+        best = (l, b) if best is None else (min(best[0], l), max(best[1], b))
     return best
+
+
+def _content_origin(slide):
+    """(left, top) of the content under this slide's title chrome: flush with the title, CHROME_GAP below it."""
+    title = _chrome_edges(slide) if slide is not None else None
+    return (GUTTER, TITLE_BAND_DEFAULT) if title is None else (round(title[0], 4), round(title[1] + CHROME_GAP, 4))
 
 
 def chrome_band(slide, *, gap=CHROME_GAP, footer_gap=0.15):
@@ -5636,24 +5654,21 @@ def content_band(slide, *, top=None, footer_gap=0.15):
     The bottom edge is ``h_in - FOOTER_BAND - footer_gap``, so anything placed within the
     returned rect clears ``footer()``. Pair with :func:`vstack` / :func:`bottom_callout`.
 
-    The TOP edge is MEASURED from the slide's own title chrome. It used to be the constant
-    1.15, which is `title_bar()`'s bottom (1.100) plus a 0.05 gap — but only for a title with
-    NO kicker. Add a kicker and the same call returns 1.15 for chrome that ends at 1.240, so the
-    first block lands 0.09in INSIDE the title rule. That was shipping in this skill's own worked
-    example, in the helper SKILL.md offers as the cure for hand-picked y-coordinates: the safe
-    helper was unsafe against the deck's own default chrome. Measuring reproduces 1.15 exactly
-    in the case the constant was tuned for, and is correct in the case it was not.
+    The TOP edge is MEASURED from the slide's own title chrome, and is the y `title_bar()` returns. It used to be a
+    constant that held only for a title with NO kicker: with one, the first block landed 0.09in INSIDE the title rule, in
+    this skill's own worked example.
+
+    The LEFT edge is measured from the same chrome, and the right edge mirrors it. It was GUTTER, 0.15in outside the
+    title: the chart, its heading and its source line all began left of the title over them (a one-page deck, 2026-12-29).
 
     Pass ``top=`` explicitly when the deck has its OWN title treatment (a custom `style.py`), or
     to override; a slide with no tagged chrome yet falls back to ``TITLE_BAND_DEFAULT``.
     """
     w_in, h_in = _slide_size(slide)
-    if top is None:
-        cb = _chrome_bottom(slide)
-        top = TITLE_BAND_DEFAULT if cb is None else round(cb + CHROME_GAP, 4)
-    y = top
+    x, y = _content_origin(slide)
+    y = y if top is None else top
     bottom_y = h_in - FOOTER_BAND - footer_gap
-    return (GUTTER, y, w_in - 2 * GUTTER, bottom_y - y)
+    return (x, y, w_in - 2 * x, bottom_y - y)
 
 
 def vstack(slide, x, y, w, blocks, *, gap=GUTTER, bottom=None, anchor="top"):
@@ -7543,10 +7558,10 @@ _COMMA_LCID = {"de": "407", "fr": "40C", "es": "C0A", "it": "410", "pt": "816", 
                "ro": "418", "bg": "402", "hr": "41A", "sr": "C1A", "sl": "424", "et": "425", "lv": "426", "lt": "427", "id": "421", "vi": "42A"}
 
 
-def _local_fmt(value_fmt, values=()):
+def _local_fmt(value_fmt, values=(), lang=None):
     """A number format that shows 3,5 where the deck's language (dk.LANG) writes 3,5: "0.0" becomes "[$-407]0.0" on a German deck.
     A chart keeps numbers, not words, so this is where the notation belongs."""
-    tag = str(LANG or "").replace("_", "-").lower()
+    tag = str(lang or LANG or "").replace("_", "-").lower()
     code = _COMMA_LCID.get(tag.split("-")[0])
     if not code or tag in ("es-mx", "es-us", "es-pr", "de-ch", "de-li", "it-ch"):
         return value_fmt
@@ -7555,6 +7570,35 @@ def _local_fmt(value_fmt, values=()):
         places = max([len(f"{abs(v):.2f}".rstrip("0").partition(".")[2]) for v in values] or [0])
         fmt = "#,##0" + ("." + "0" * places if places else "")
     return fmt if "[$" in fmt or not re.search(r"[#0][.,][#0]", fmt) else ";".join("[$-{}]{}".format(code, p) if p else p for p in fmt.split(";"))
+
+
+_OWN_CHARTS = weakref.WeakSet()      # the chart parts native_chart wrote: a chart that came with the user's template is left alone
+
+
+def _deck_charts(prs, lang):
+    """At save, the numbers of this library's charts follow the notation the deck's own words use.
+
+    `_local_fmt` needs LANG while the chart is drawn, and a build that never set it showed 61.2 on the bars beside 61,2 in the
+    table (a Spanish deck, 2026-12-29). By now the words are all there: text that writes 3,5 settles it in any language, one
+    this library cannot name included; text that says nothing leaves it to the language."""
+    own = [sh.chart for sl in prs.slides for sh in sl.shapes if getattr(sh, "has_chart", False) and sh.chart.part in _OWN_CHARTS]
+    if not own:
+        return
+    import deck_versions
+    comma = deck_versions.decimal_comma("\n".join(t.text or "" for sl in prs.slides for t in sl.shapes._spTree.iter(qn("a:t"))))
+    if LANG is None and comma is not None:
+        lang = None if not comma else lang if _local_fmt("0.0", lang=lang or "en") != "0.0" else "de"
+    if not lang:
+        return
+    for ch in own:
+        vals = [float(v.text) for v in ch._chartSpace.xpath(".//c:ser/c:val//c:v") if v.text]
+        labels = [s.data_labels for p in ch.plots for s in p.series if s._element.find(qn("c:dLbls")) is not None]
+        axes = [ch.value_axis.tick_labels] if ch._chartSpace.findall(".//" + qn("c:valAx")) else []
+        for shown in labels + axes:
+            now = shown.number_format
+            fmt = _local_fmt(None if now == "General" else now, vals, lang)
+            if fmt and fmt != now:
+                shown.number_format, shown.number_format_is_linked = fmt, False
 
 
 def _label_marks(ch, kind, fmt, font, dark):
@@ -7680,6 +7724,7 @@ def _theme_chart(ch, series, *, palette, dark, font, highlight, legend, value_fm
     # serif display face therefore keeps its register on the words and stops bobbing on the digits.
     nfname = numeral_face(_skin_number_face("0", font) or font, fallback=fname)
     cfname = numeral_run_face("".join(str(c) for c in (categories or [])), font, fallback=fname)
+    _OWN_CHARTS.add(ch.part)
     try:
         ch.font.name = fname; ch.font.size = Pt(11); ch.font.color.rgb = ink
     except Exception:
@@ -8787,7 +8832,7 @@ def open_template(path):
 
     def _save(file):
         _deck_marks(prs)
-        _deck_lang(prs)
+        _deck_charts(prs, _deck_lang(prs))
         _deck_rtl(prs)
         return save(file)
     prs.save = _save      # the slides' language tag and direction; the template keeps its own theme
@@ -8849,7 +8894,7 @@ def blank_deck(w_in=10.0, h_in=5.625):
         _deck_glue(prs)
         _deck_theme(prs)
         _deck_marks(prs)
-        _deck_lang(prs)
+        _deck_charts(prs, _deck_lang(prs))
         _deck_rtl(prs)
         return save(file)
     prs.save = _save      # a build script's plain `prs.save(OUT)` writes the deck's own theme and language first
@@ -9455,7 +9500,7 @@ def title_bar(slide, title, kicker="", accent=BLUE, title_c=DEEP, w_in=None):
     _tag_chrome(tb)
     rule_y = max(ty + 0.62, ty + nlines * lh + 0.06)   # floor keeps the one-line render byte-identical
     _tag_chrome(box(slide, 0.57, rule_y, 1.1, 0.045, fill=accent))
-    return rule_y + 0.20
+    return _content_origin(slide)[1]
 
 
 def footer(slide, tag="", page=None, w_in=None, h_in=None):
@@ -11953,9 +11998,9 @@ def dumbbell_board(slide, x, y, w, rows, *, row_h=0.52, label_w=None, accent=Non
     signal — the number and the ▾ carry it too). `label_w` defaults to the MEASURED widest row
     label (capped), so short metric names don't strand a huge empty gutter — pass it for very long
     names. Budget ~0.52in/row + margins; keep w ≥ ~8 so value labels clear. Returns the bottom y."""
-    acc = accent if accent is not None else _th("highlight", RGBColor(0x4C, 0xC3, 0x8A))
     bc = before_c if before_c is not None else MUTE
     tc = track_c if track_c is not None else _th("track", RGBColor(0xE3, 0xE6, 0xEC))
+    acc = accent if accent is not None else _ink_reaching(_th("highlight", RGBColor(0x4C, 0xC3, 0x8A)), tc, 3.0)   # drawn on the track
     ic_ = ink if ink is not None else DEEP
     mc = mute if mute is not None else MUTE
     reg = set(regress or ())
@@ -12890,8 +12935,12 @@ def _inter_xy(a, b):
 
 
 def _drawn_in(sh, bb, r):
-    """Whether what `sh` DRAWS reaches the rect `r`, for two boxes already known to overlap. A straight-edged freeform (a
-    diagonal, several strokes in one shape, an L-shaped panel) is empty in much of its box; any other shape answers True."""
+    """Whether what `sh` DRAWS reaches the rect `r`, for two boxes already known to overlap. A circle is empty in the
+    corners of its box, and a straight-edged freeform (a diagonal, several strokes in one shape, an L-shaped panel) in much of
+    it; any other shape answers True."""
+    if sh._element.xpath("./p:spPr/a:prstGeom[@prst='ellipse']") and getattr(bb, "poly", None) is None:
+        dx, dy = (max(p - c, c - p - s, 0.0) for p, s, c in ((r[0] + 0.02, r[2] - 0.04, bb[0] + bb[2] / 2), (r[1] + 0.02, r[3] - 0.04, bb[1] + bb[3] / 2)))
+        return (dx / (bb[2] / 2)) ** 2 + (dy / (bb[3] / 2)) ** 2 < 1
     paths = sh._element.xpath("./p:spPr/a:custGeom/a:pathLst/a:path")
     xfrm = sh._element.xpath("./p:spPr/a:xfrm")
     if not paths or getattr(bb, "poly", None) is not None or not xfrm or any(xfrm[0].get(k) not in (None, "0", "false") for k in ("rot", "flipH", "flipV")):
@@ -14848,8 +14897,8 @@ def fit_text_size(runs, w, h, start_size, *, font=None, min_size=9.0, line_h=_LI
 #     y = depth -> left-and-down, z = height -> straight up. Parallel projection is the right call
 #     for slides: it is deterministic, tiles cleanly, and never distorts a value (a perspective bar
 #     chart would foreshorten the far bars and lie about the data).
-#   FACE SHADING — top = the base colour (brightest, catches the light); the right face (y=0) at
-#     x0.80; the left face (x=0) at x0.55. One light source, upper-front. These three ratios are the
+#   FACE SHADING — top = the base colour (brightest, catches the light); the right face (x=w) at
+#     x0.80; the left face (y=d) at x0.55. One light source, upper-front. These three ratios are the
 #     whole "3D" illusion; keep them fixed so a prism on slide 3 matches a slab on slide 9.
 #   TEXT — python-pptx cannot shear text onto an isometric face, so labels sit BESIDE the geometry,
 #     never on it. A value/label is placed at the shape's top-centre or to its side in flat type.
@@ -15061,21 +15110,17 @@ def iso_prism(slide, ox, oy, w, d, h, base, *, line=None):
     label at the face *centre* lands it on the top face — muted text there is invisible.)
     """
     def P(x, y, z):
-        return _iso_pt(x, y, z, ox, oy)
+        return _iso_pt(x - w, y - d, z, ox, oy)
+    # the two sides that MEET at the near edge. The far two were drawn until 2026-12-29: the top hid their upper part, and
+    # what was left of them read as a hollow corner instead of a block.
+    right = [P(w, 0, 0), P(w, d, 0), P(w, d, h), P(w, 0, h)]
+    left = [P(0, d, 0), P(w, d, 0), P(w, d, h), P(0, d, h)]
     top = [P(0, 0, h), P(w, 0, h), P(w, d, h), P(0, d, h)]
-    right = [P(0, 0, 0), P(w, 0, 0), P(w, 0, h), P(0, 0, h)]
-    left = [P(0, 0, 0), P(0, d, 0), P(0, d, h), P(0, 0, h)]
     _iso_poly(slide, left, _iso_shade(base, 0.55), line=line)
     _iso_poly(slide, right, _iso_shade(base, 0.80), line=line)
-    _iso_poly(slide, top, base, line=line)
-    cx = ox + (w - d) * _ISO_COS30 / 2.0
-    # the top face's HIGHEST screen point is its far-back corner P(0,d,h); a label must clear THAT,
-    # not the face centre — returning the centre and saying "put a label above it" lands text ON
-    # the rhombus (measured 1.33:1, invisible). Return the cleared apex.
-    apex_y = oy + 0.0 * _ISO_SIN30 - h                 # near-top corner P(0,0,h) screen y
-    far_top_y = oy - d * _ISO_COS30 * 0.0 + d * _ISO_SIN30 - h   # not used; keep the math explicit
-    top_hi = min(P(0, 0, h)[1], P(0, d, h)[1], P(w, 0, h)[1], P(w, d, h)[1])
-    return (cx, top_hi - 0.06)
+    decorative(_iso_poly(slide, top, base, line=line), "the lit top of a block whose sides are judged against the page")
+    # a label must clear the top face's HIGHEST corner, the far one, not its centre: on the face it was 1.33:1
+    return (ox + (d - w) * _ISO_COS30 / 2.0, P(0, 0, h)[1] - 0.06)
 
 
 def iso_bars(slide, x, y, w, h, values, *, labels=None, base=None, highlight=None,
@@ -15103,25 +15148,22 @@ def iso_bars(slide, x, y, w, h, values, *, labels=None, base=None, highlight=Non
                          "room). Use native_chart for a dense series, or split the data.")
     vmax = max(values) or 1.0
     bw = max(0.30, min(0.58, (w - (n - 1) * gap) / n * 0.62))
-    hmax = h * 0.60                       # 0.60 not 0.72: reserve real headroom for value labels
-    pitch = bw + gap                      # bars step by this in SCREEN x -> a clean row
-    row_w = (n - 1) * pitch + bw
-    ox0 = x + (w - row_w) / 2.0 + depth * _ISO_COS30 * 0.5
-    oy0 = y + h - depth * _ISO_SIN30 - 0.30
+    side = (bw + depth) * _ISO_COS30      # how wide one block is drawn
+    pitch = max(bw + gap, side + 0.05)    # bars step by this in SCREEN x -> a clean row, no block over its neighbour
+    fit = min(1.0, w / ((n - 1) * pitch + side))
+    bw, depth, side, pitch = bw * fit, depth * fit, side * fit, pitch * fit
+    foot, head = (0.36 if labels else 0.05), (bw + depth) * _ISO_SIN30 + 0.40      # the names; the top face and the value
+    hmax = min(h * 0.60, h - foot - head)
+    if hmax <= 0.2:
+        raise ValueError(f"iso_bars(): {h:.2f}in of height leaves no room for the bars; it needs about {foot + head + 0.8:.1f}in")
+    x0, oy = x + (w - (n - 1) * pitch - side) / 2.0 + bw * _ISO_COS30, y + h - foot
     for i, v in enumerate(values):
-        bh = hmax * (v / vmax)
-        ox, oy = ox0 + i * pitch, oy0
-        cx, cy = iso_prism(slide, ox, oy, bw, depth, max(bh, 0.02),
-                           hi if highlight == i else base)
-        # the top face's highest screen point is its far-back corner, ~ (bw+depth)/2*SIN30 above cy;
-        # clear the label above ALL of it, not just the centre, or it lands on the face.
-        top_apex = oy - bh - depth * _ISO_SIN30
-        text(slide, ox - 0.7, top_apex - 0.34, bw + 1.4, 0.3,
+        cx, cy = iso_prism(slide, x0 + i * pitch, oy, bw, depth, max(hmax * (v / vmax), 0.02), hi if highlight == i else base)
+        text(slide, cx - 1.0, cy - 0.30, 2.0, 0.3,
              [[(_fmt_value(value_fmt, v), label_size + 2, hi if highlight == i else _as_rgb(DEEP),
                 True, False, font or FONT)]], align=PP_ALIGN.CENTER, space_after=0, wrap=False)
         if labels and i < len(labels):
-            base_y = oy + depth * _ISO_SIN30 + 0.08
-            text(slide, ox - 0.6, base_y, bw + 1.2, 0.3,
+            text(slide, cx - 0.9, oy + 0.06, 1.8, 0.3,
                  [[(labels[i], label_size, _as_rgb(MUTE), False, False, font or FONT)]],
                  align=PP_ALIGN.CENTER, space_after=0, wrap=False)
     return y + h
@@ -15157,21 +15199,16 @@ def iso_stack(slide, x, y, w, h, layers, *, base=None, accents=None, slab=0.14, 
     ox = x + sd * _ISO_COS30 + 0.25
     oy_top = y + max(0.4, (h - total) / 2.0) + slab    # top slab (min top margin for a label)'s near corner
     lx = ox + sw * _ISO_COS30 + 0.28        # tighter to the slabs so a label can't drift to a neighbour
+    for i in reversed(range(n)):            # the lowest first: seen from above, a slab covers the ones under it
+        iso_prism(slide, ox + (sw - sd) * _ISO_COS30, oy_top + i * pitch + far, sw, sd, slab, _as_rgb(cols[n - 1 - i]))
     for i in range(n):
-        idx = n - 1 - i                     # top slab first; lower (front) slabs overpaint
-        label, sub = items[idx]
-        oy = oy_top + i * pitch
-        iso_prism(slide, ox, oy, sw, sd, slab, _as_rgb(cols[idx]))
-        # a slab's OWN visible band (before the next slab overpaints it) is only ~one pitch tall,
-        # centred a bit above oy. Seat BOTH label lines inside that band so the sub-caption never
-        # falls into the trough beside the NEXT slab (the decodability bug the review found).
-        band_mid = oy - slab - (sw + sd) * _ISO_SIN30 * 0.12
-        two = 0.30 if sub else 0.0
-        text(slide, lx, band_mid - 0.02 - two / 2, w - (lx - x) - 0.15, 0.3,
+        label, sub = items[n - 1 - i]
+        yc = oy_top + i * pitch + sw * _ISO_SIN30 - slab / 2.0      # beside the slab's own right corner, not its neighbour's
+        text(slide, lx, yc - (0.29 if sub else 0.15), w - (lx - x) - 0.15, 0.3,
              [[(label, label_size, _as_rgb(DEEP), True, False, font or FONT)]],
              space_after=0, wrap=False)
         if sub:
-            text(slide, lx, band_mid + 0.20, w - (lx - x) - 0.15, 0.28,
+            text(slide, lx, yc - 0.03, w - (lx - x) - 0.15, 0.28,
                  [[(sub, _fl(label_size - 2.5), _as_rgb(MUTE), False, False, font or FONT)]],
                  space_after=0, wrap=False)
     return y + h
@@ -15437,7 +15474,7 @@ def harvey_ball(slide, cx, cy, level, *, d=0.24, accent=None, track=None):
     lvl = max(0, min(4, int(round(level))))
     r = d / 2.0
     x0, y0 = cx - r, cy - r
-    outline = tr if contrast_ratio(tr, _th("card", WHITE)) >= 1.25 else _blend(acc, _th("card", WHITE), 0.5)
+    outline = _ink_reaching(tr, _th("card", WHITE), 3.5)      # 3:1 on a light tint too: a pale ring made an empty ball vanish
     ring = _flat(slide.shapes.add_shape(MSO_SHAPE.OVAL, Inches(x0), Inches(y0), Inches(d), Inches(d)))
     ring.fill.solid(); ring.fill.fore_color.rgb = _th("card", WHITE)
     ring.line.color.rgb = outline; ring.line.width = Pt(1.1); ring.shadow.inherit = False

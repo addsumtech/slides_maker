@@ -164,7 +164,8 @@ EXAMPLES = {
              '    surface = dk.skin_card(s, bx, by, bw, bh, fill=fill, emphasis=(i == 0))   # the language\'s card\n'
              '    dk.text(s, bx + 0.2, by + 0.15, bw - 0.4, bh - 0.3,\n'
              '            [[("tile %d" % i, 16 if i else 22,\n'
-             '               dk.on(surface), i == 0, False)]])   # ink picked for what it sits on',
+             '               dk.on(surface), i == 0, False)],\n'
+             '             [("what it says", 14, dk.on(surface), False, False)]])   # ink picked for what it sits on',
     # qr_panel needs a PRE-RENDERED png unless segno/qrcode is installed; `size` is held to the
     # 10:1 scan rule and the caption/URL are sized from the CANVAS, not from the code.
     "qr_panel": 'dk.qr_panel(s, 0.7, 2.4, 1.8, "https://example.org/preprint",\n'
@@ -234,7 +235,7 @@ EXAMPLES = {
                    '               ["speed", "cost", "risk"],\n'
                    '               [[4, 2], [3, 4], [1, 3]], recommend=1)',
     "heat_matrix": 'dk.heat_matrix(s, 1.2, 1.4, 6.2, 3.2, [[10, 20, 30], [40, 50, 60]],\n'
-                   '               ["r1", "r2"], ["c1", "c2", "c3"], scale="div")',
+                   '               ["North", "South"], ["Jan", "Feb", "Mar"], scale="div")',
     "table": 'dk.table(s, 0.6, 1.5, 6.0, [["Metric", "Value"], ["Dice", "0.91"]], highlight=1)',
     "native_chart": 'dk.native_chart(s, 0.6, 1.0, 6.0, 3.2, ["Q1", "Q2", "Q3"],\n'
                     '                [("revenue", [3, 5, 4])], kind="column")',
@@ -286,19 +287,23 @@ EXAMPLES = {
     "waterfall": 'dc.waterfall("waterfall.png",\n'
                  '             [("Start", 120), ("Q1", 25), ("Q2", -12), ("", None)],\n'
                  '             total_label="End")\n'
-                 'dk.picture(s, "waterfall.png", 0.8, 1.2, 8.4, 3.6, fit="contain")',
+                 'dk.picture(s, "waterfall.png", 0.8, 1.2, 8.4, 3.6, fit="contain",\n'
+                 '           alt="How 120 at the start becomes the end value")',
     "distribution": 'dc.distribution("dice.png",\n'
                     '                [("baseline", [0.81, 0.86, 0.79, 0.9, 0.84]),\n'
                     '                 ("ours", [0.88, 0.92, 0.9, 0.94, 0.89])],\n'
                     '                value_label="Dice", highlight=1)\n'
-                    'dk.picture(s, "dice.png", 0.8, 1.2, 8.4, 3.6, fit="contain")',
+                    'dk.picture(s, "dice.png", 0.8, 1.2, 8.4, 3.6, fit="contain",\n'
+                 '           alt="Dice of both methods, one dot a case")',
     "marimekko": 'dc.marimekko("mix.png", [("EU", 5, [3, 2]), ("US", 9, [4, 5])],\n'
                  '             ["hardware", "services"], width_label="$B")\n'
-                 'dk.picture(s, "mix.png", 0.8, 1.2, 8.4, 3.6, fit="contain")',
+                 'dk.picture(s, "mix.png", 0.8, 1.2, 8.4, 3.6, fit="contain",\n'
+                 '           alt="Sales by region and kind")',
     "radar": 'dc.radar("profile.png", ["speed", "cost", "risk", "reach", "effort"],\n'
              '         [("baseline", [2, 4, 3, 2, 5]), ("ours", [5, 3, 2, 4, 3])],\n'
              '         axis_range=(0, 5), highlight=1)\n'
-             'dk.picture(s, "profile.png", 0.8, 1.2, 8.4, 3.6, fit="contain")',
+             'dk.picture(s, "profile.png", 0.8, 1.2, 8.4, 3.6, fit="contain",\n'
+                 '           alt="Both options on five criteria")',
     # The four clinical / evidence recipes. Each one's DEFAULT is the thing a hand-roll gets wrong
     # (a linear axis for ratios, a line for survival, a correlation for agreement, a stretched ROC).
     # 🔴 Every number below is a PLACEHOLDER — an effect size, interval, survival time or AUC on a
@@ -308,23 +313,27 @@ EXAMPLES = {
                    '               [("Trial A", 0.82, 0.61, 1.10, 120),\n'
                    '                ("Trial B", 0.74, 0.55, 0.99, 200)],\n'
                    '               summary=("Pooled", 0.77, 0.63, 0.94), xlabel="Hazard ratio")\n'
-                   'dk.picture(s, "forest.png", 0.8, 1.2, 8.4, 3.6, fit="contain")',
+                   'dk.picture(s, "forest.png", 0.8, 1.2, 8.4, 3.6, fit="contain",\n'
+                 '           alt="Effect of each study with its interval")',
     "km_curve": '# placeholder data: times and events (1 = event, 0 = censored) come from the source\n'
                 'dc.km_curve("km.png", [\n'
                 '    ("Control", [3, 5, 8, 12, 15, 20], [1, 1, 0, 1, 1, 0]),\n'
                 '    ("Treated", [6, 9, 14, 18, 24, 30], [1, 0, 1, 0, 1, 0]),\n'
                 '], xlabel="Months")\n'
-                'dk.picture(s, "km.png", 0.8, 1.2, 8.4, 3.6, fit="contain")',
+                'dk.picture(s, "km.png", 0.8, 1.2, 8.4, 3.6, fit="contain",\n'
+                 '           alt="Survival of both arms over time")',
     "bland_altman": '# placeholder data: one pair of measurements per subject, from the source\n'
                     'dc.bland_altman("agreement.png",\n'
                     '                [10, 11, 12, 13, 14, 15, 16, 17, 18, 19],\n'
                     '                [10.5, 10.8, 12.4, 12.9, 14.6, 14.8, 16.7, 16.9, 18.5, 19.1],\n'
                     '                names=("MRI", "CT"))\n'
-                    'dk.picture(s, "agreement.png", 0.8, 1.2, 8.4, 3.6, fit="contain")',
+                    'dk.picture(s, "agreement.png", 0.8, 1.2, 8.4, 3.6, fit="contain",\n'
+                 '           alt="Difference of the two readers against their mean")',
     "roc_curve": '# placeholder data: true labels and model scores come from the source\n'
                  'dc.roc_curve("roc.png",\n'
                  '             [("Model", [0, 0, 1, 1, 0, 1], [0.1, 0.4, 0.35, 0.8, 0.2, 0.7])])\n'
-                 'dk.picture(s, "roc.png", 2.6, 1.0, 4.8, 4.3, fit="contain")   # keep it square',
+                 'dk.picture(s, "roc.png", 2.6, 1.0, 4.8, 4.3, fit="contain",\n'
+                 '           alt="ROC curve of the model")   # keep it square',
     # The editorial forms. frosted_panel RETURNS the content rect and the ink measured on the
     # glass; mark() is a run, used INSIDE a text() paragraph; the ornaments are motif-tagged.
     "frosted_panel": 'bd = dk.picture(s, "skyline.png", 0, 0, 10, 5.625, fit="cover",\n'

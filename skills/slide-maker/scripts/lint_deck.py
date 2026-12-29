@@ -4436,7 +4436,7 @@ def lint(path, mode="presented", json_out=None, renders_dir=None, static_ok=Fals
                     if covers:
                         finds.append(f"FOOTER collision  {s['st']}'{s['txt']}' overlaps footer '{covers[0]['txt']}' "
                                      f"— keep content above {round(fb_top,2)}in (content_band()/bottom_callout())")
-                    else:
+                    elif not s.get("motif") or s["text"]:      # a corner device clear of the footer's words is where it belongs
                         finds.append(f"FOOTER-ZONE intrusion  {s['st']}'{s['txt']}' (ink bottom {round(eff_b,2)}in) "
                                      f"dips into the reserved footer band — keep content above {round(fb_top,2)}in")
         # 4) editability: a slide that is ~one whole-page image with no native text/objects
@@ -4736,6 +4736,8 @@ def lint(path, mode="presented", json_out=None, renders_dir=None, static_ok=Fals
             ratio = _contrast(s["fill"], back)
             if s.get("line") and _contrast(s["line"], back) >= 3.0:
                 continue                                 # a pale swatch in a clear outline is seen by the outline
+            if s["fill"] == back and min(s["w"], s["h"]) <= 0.06:
+                continue                                 # two strokes of one colour meeting: a tree's bus and its drop
             if ratio < 3.0 and (s["fill"], back) not in seen_pairs:
                 seen_pairs.add((s["fill"], back))
                 warns.append(f"NON-TEXT CONTRAST: icon/chip #{s['fill']} on #{back} — {ratio:.2f}:1 "

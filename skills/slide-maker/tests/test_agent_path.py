@@ -167,6 +167,149 @@ def _():
     check("no such section" in str(got) and "UNKNOWN SECTION NAME" in str(got), "a section name nothing reads is named, with the ones that exist", got)
 
 
+@case("a genre by its registered name")
+def _():
+    import purposes
+    bad = [p.name for p in purposes.PURPOSES if getattr(purposes.match(p.name), "name", None) != p.name]
+    check(not bad, "every genre the registry lists is recognised by that name", bad)
+    rec = {"interview": {"goal": "support a decision", "picks": [{"axis": "angle", "value": "grow the training budget"}, {"axis": "purpose", "value": "work_status"}]}}
+    got = purposes.match(check_purpose.recorded_purpose(rec))
+    check(getattr(got, "name", None) == "work_status", "and it beats loose words in the other answers", got and got.name)
+    check(purposes.match("defense against floods") is None or purposes.match("defense against floods").name != "defense", "an ordinary word is not taken for one")
+    probs = [check_purpose.check(pages(TMP / "p{}".format(n), TITLES[:n], None), "thesis defense")[0] for n in (1, 2, 6)]
+    check([bool(p) for p in probs] == [False, False, True], "one or two slides are not asked for a whole defence's sections", [len(p) for p in probs])
+
+
+@case("one page read, one answer")
+def _():
+    d = TMP / "one"
+    pages(d, TITLES[:1], {"content": {"slides": [{"slide": 1, "takeaway": "Overview of the method"}]}})
+    from PIL import Image
+    (d / "render").mkdir()
+    Image.new("RGB", (640, 360), "white").save(d / "render" / "slide01.png")
+    keys = [k for k, _q in blind_read.QUESTIONS]
+    (d / "a.json").write_text(json.dumps(dict({k: "" for k in keys}, claim="An overview of the method")), encoding="utf-8")
+    rc, out = tool("blind_read.py", "compare", d, "--answers", d / "a.json")
+    check("expected a list" not in out and "finding(s)" in out, "is accepted without a list round it", (rc, out[-300:]))
+
+
+@case("a source line")
+def _():
+    said = []
+    for text in ("Source: Annual report 2025", "Annual report 2025", "Quelle: Jahresbericht"):
+        s = dk.add_slide(dk.blank_deck(13.333, 7.5))
+        dk.source_note(s, text)
+        said.append(s.shapes[-1].text_frame.text)
+    check(said == ["Source: Annual report 2025"] * 2 + ["Source: Jahresbericht"], "says its label once", said)
+    s = dk.add_slide(dk.blank_deck(13.333, 7.5))
+    dk.source_note(s, "Hoja de resultados", label="Fuente", as_of="2025")
+    check("as of" not in s.shapes[-1].text_frame.text and "2025" in s.shapes[-1].text_frame.text, "and no English beside a label in another language")
+
+
+@case("numbers on a chart")
+def _():
+    from pptx import Presentation
+    want = {"es": ("Ventas del año por línea", "La vajilla ganó 61,2 y los hoteles perdieron 6,9 mil euros", True),
+            "de": ("Umsatz nach Sparte", "Geschirr brachte 61,2 und Hotels verloren 6,9 Tausend", True),
+            "es-MX": ("Ventas del año por línea", "La vajilla ganó 61.2 y los hoteles perdieron 6.9 mil pesos en el año", False),
+            "en": ("Sales by line", "Tableware made 61.2 and hotels lost 6.9 thousand", False),
+            "zh": ("各产品线的结果", "餐具盈利 61.2 万，酒店亏损 6.9 万", False)}
+    got = {}
+    for k, (title, words, _comma) in want.items():
+        prs = dk.blank_deck(13.333, 7.5)
+        s = dk.add_slide(prs)
+        dk.title_bar(s, title)
+        dk.text(s, 1, 5.5, 11, 1, [[(words, 16, dk.DEEP, False, False)]])
+        dk.native_chart(s, 1, 1.6, 10, 3.6, ["A", "B"], [("x", [61.2, -6.9])], kind="column", value_fmt="0.0", value_labels=True)
+        prs.save(str(TMP / "n.pptx"))
+        ch = [x.chart for x in Presentation(str(TMP / "n.pptx")).slides[0].shapes if x.has_chart][0]
+        got[k] = {c.startswith("[$-") for c in ch._chartSpace.xpath(".//c:numFmt/@formatCode") if c != "General"}
+    check(got == {k: {v[2]} for k, v in want.items()}, "follow the notation of the words around it, though nobody named the language", got)
+
+
+@case("what a component draws passes the skill's own checks")
+def _():
+    import designed_charts as dc, sigs
+    ORNAMENT = {"chalk_box", "scallop", "starfield_png", "ui_window", "squiggle", "mark", "vertical_title"}      # composed by hand, on a ground of their own
+    prs, on, keep = dk.blank_deck(13.333, 7.5), {}, os.getcwd()
+    os.chdir(TMP)
+    try:
+        for name in sigs.EXAMPLES:
+            if name in ORNAMENT:
+                continue
+            try:
+                code = sigs.placed_example(name, "swiss").split('x, y, w, h = rs.ground(s, k.name, role="content", index=1)')[1]
+            except (ValueError, IndexError):
+                continue                                                    # nothing to place, or a page of a visual language
+            s = dk.add_slide(prs)
+            dk.title_bar(s, "Page {}: what {} shows".format(len(prs.slides), name.replace("_", " ")))
+            x, y, w, h = dk.content_band(s)
+            s.notes_slide.notes_text_frame.text = "Say what the page shows; the figures come from the annual report."
+            try:
+                with contextlib.redirect_stdout(io.StringIO()):
+                    exec(compile(code.replace("k.new_slide()", "dk.add_slide(prs)"), name, "exec"),
+                         {"dk": dk, "dc": dc, "s": s, "prs": prs, "x": x, "y": y, "w": w, "h": h})
+                on[prs.slides.index(s) + 1] = name
+            except FileNotFoundError:
+                pass                                                        # an example that places the reader's own picture
+        said = ["{}: {}".format(on.get(f[0]), f[2]) for f in dk.lint_layout(prs, verbose=False) if f[0] in on]
+        prs.save("parts.pptx")
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            lint_deck.lint("parts.pptx", static_ok=True)
+    finally:
+        os.chdir(keep)
+    for line in buf.getvalue().splitlines():
+        m = re.search(r"slide (\d+): (?:\[warn\] )?([A-Z][A-Z -]+)", line)
+        if m and "[stats]" not in line and int(m.group(1)) in on and "UNSOURCED" not in line:
+            said.append("{}: {}".format(on[int(m.group(1))], m.group(2).strip()))
+    check(len(on) > 45 and not said, "{} components, each on an ordinary page".format(len(on)), said[:12])
+
+
+@case("circles and blocks")
+def _():
+    import math
+    bad = []
+    for names in (["Fast", "Cheap"], ["Fast", "Cheap", "Good"], ["Regulatory approval", "Patients enrolled in time"],
+                  ["Regulatory approval", "Patients enrolled in time", "Funding for two years"], ["旧系统覆盖", "新系统覆盖", "两套都要的客户"]):
+        for w, h in ((4.1, 2.9), (3.0, 2.9), (12, 5)):
+            s = dk.add_slide(dk.blank_deck(13.333, 7.5))
+            dk.venn(s, 0.5, 0.5, w, h, names)
+            rings = [(b[0] + b[2] / 2, b[1] + b[3] / 2, b[2] / 2) for b in (dk._bbox_in(x) for x in s.shapes if not x.text_frame.text)]
+            for x in (x for x in s.shapes if x.text_frame.text):
+                l, t, iw, ih = dk._ink_rect(x, dk._bbox_in(x))[0]
+                if l < 0.45 or l + iw > 0.55 + w or t < 0.45 or t + ih > 0.55 + h:
+                    bad.append((names[0], w, "off its area", x.text_frame.text))
+                for cx, cy, r in rings:
+                    if math.hypot(max(l - cx, cx - l - iw, 0), max(t - cy, cy - t - ih, 0)) < r - 0.02:
+                        bad.append((names[0], w, "on a circle", x.text_frame.text))
+    check(not bad, "a set's name stands clear of every circle, long, short or Chinese, wide or narrow", bad[:4])
+    s = dk.add_slide(dk.blank_deck(13.333, 7.5))
+    dk.iso_prism(s, 5, 5, 1.2, 0.8, 1.0, "3E6E9E")
+    left, right, top = [dk._bbox_in(x) for x in s.shapes]
+    check(abs(left[1] + left[3] - 5) < 0.02 and abs(right[1] + right[3] - 5) < 0.02 and abs(left[0] + left[2] - 5) < 0.02 and abs(right[0] - 5) < 0.02,
+          "a block's two sides meet at the near edge, its lowest point", [[round(v, 2) for v in b] for b in (left, right, top)])
+    s = dk.add_slide(dk.blank_deck(13.333, 7.5))
+    dk.iso_bars(s, 1, 1, 8, 4, [10, 90, 40], labels=["a", "b", "c"])
+    face = [dk._bbox_in(x) for x in s.shapes if "FREEFORM" in str(x.shape_type)]
+    mid = [min(face[i][0], face[i + 1][0]) / 2 + max(face[i][0] + face[i][2], face[i + 1][0] + face[i + 1][2]) / 2 for i in (0, 3, 6)]
+    words = {x.text_frame.text: dk._bbox_in(x) for x in s.shapes if x.has_text_frame and x.text_frame.text}
+    check(all(abs(words[k][0] + words[k][2] / 2 - m) < 0.02 for k, m in zip(("10", "90", "40", "a", "b", "c"), mid * 2)), "a value and a name stand over the middle of their bar")
+
+
+@case("the hand-off says what to write")
+def _():
+    d = TMP / "words"
+    pages(d, TITLES, {"provenance": {"claims": [{"claim": "<the claim>", "verdict": "<CONFIRMED|WRONG|…>", "url": "<primary-source URL>"}]},
+                      "design_plan": {"direction_gate": "n/a - tiny ask"}})
+    rc, out = tool("render_deck.py", "--gate-check", d / "deck.pptx")
+    check("delete the `provenance`" in " ".join(out.split()), "the template's own claim row gets the advice for a deck built from the user's material", out[-900:])
+    err = io.StringIO()
+    with contextlib.redirect_stderr(err), contextlib.suppress(SystemExit):
+        render_deck._direction_gate({"direction_gate": {"candidates": "none"}}, str(d))
+    check("n/a - <locked template" in err.getvalue(), "a choice that was never staged is told how to be recorded", err.getvalue()[:300])
+
+
 @case("measured versions of a page")
 def _():
     prs = dk.blank_deck(13.333, 7.5)

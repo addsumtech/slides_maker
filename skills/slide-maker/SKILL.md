@@ -1834,7 +1834,7 @@ A slide whose visible title is not first in reading order (a kicker above it) or
 "<title>")` declares it — a TITLE placeholder above the canvas, nothing drawn; the visual-language pages call it themselves.
 
 **🔴 RECORD the delivery mode once, in the build script, instead of retyping a flag:**
-`dk.declare_delivery(OUT, "selfread")` beside `prs.save(OUT)` — one of `presented` · `textheavy` · `selfread` · `surface`.
+`dk.declare_delivery(OUT, "selfread")` after `prs.save(OUT)` — one of `presented` · `textheavy` · `selfread` · `surface`.
 🔴 **And `notes="none"` when the user declined the spoken script** —
 `dk.declare_delivery(OUT, "presented", builds="static", notes="none")`, so `NO NOTES` does not fire on their
 decision (why: `references/troubleshooting-faq.md`).

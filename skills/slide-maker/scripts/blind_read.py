@@ -961,6 +961,8 @@ def main(argv=None) -> int:
         return 2
     answers = next((parsed[k] for k in ("answers", "slides", "pages") if isinstance(parsed.get(k), list)), None) \
         if isinstance(parsed, dict) else parsed
+    if answers is None and isinstance(parsed, dict) and len(set(parsed) & {k for k, _q in QUESTIONS}) > 1:
+        answers = [dict({"n": 1}, **parsed)]                           # one page read, one answer given: no list to wrap it in
     deck_ans = parsed.get("deck") if isinstance(parsed, dict) else None
     if not isinstance(answers, list):
         print("[blind-read] expected a list of answers, or {\"answers\": [...], \"deck\": {...}}.",
