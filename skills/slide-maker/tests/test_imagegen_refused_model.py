@@ -31,8 +31,9 @@ def rollout(folder, message):
     return f
 
 
-def batch(folder, has, *flags):
-    """Three pictures from an account that has only the models in `has`; (exit code, stderr, model of each job)."""
+def batch(folder, has, *flags, unlisted=None, busy=0):
+    """Three pictures from an account that has only the models in `has`; (exit code, stderr, model of each job).
+    `unlisted`: the configured model, when the account's list lacks it; `busy`: so many first jobs answer 429."""
     folder = Path(folder)
     man = folder / "m.json"
     man.write_text(json.dumps([{"id": f"slide-0{i}", "slide": i, "filename": f"slide-0{i}.png",
@@ -43,18 +44,21 @@ def batch(folder, has, *flags):
         asked.append(model)
         if model not in has:
             return None
+        if len(asked) <= busy:
+            return "busy"
         Path(out_path).parent.mkdir(parents=True, exist_ok=True)
         Path(out_path).write_bytes(b"x")
         return True
-    old = gic._generate_one, gic._have_codex, gic.usable_models
+    old = gic._generate_one, gic._have_codex, gic.usable_models, gic._unlisted_model
     gic._generate_one, gic._have_codex, gic.usable_models = job, lambda: True, lambda: ["big", "mid", "small"]
+    gic._unlisted_model = lambda: unlisted
     gic._REFUSED.clear()
     err = io.StringIO()
     try:
         with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
             code = gic.main([str(man), "--out-dir", str(folder / "out"), "--overwrite", "--allow-generic", *flags])
     finally:
-        gic._generate_one, gic._have_codex, gic.usable_models = old
+        gic._generate_one, gic._have_codex, gic.usable_models, gic._unlisted_model = old
     return code, err.getvalue(), asked
 
 
@@ -69,6 +73,16 @@ with tempfile.TemporaryDirectory() as tmp:
         code, err, asked = batch(tmp, {"mid"}, "--concurrency", conc)
         check(code == 0 and err.count("going on with --model mid") == 1, f"the batch goes on with a model the account has (concurrency {conc})")
         check(asked.count("mid") == 3, f"every picture is made with it (concurrency {conc})")
+    code, err, asked = batch(tmp, {"small"}, "--concurrency", "3", unlisted="gone")
+    check(code == 0 and asked == ["small"] * 3 and "does not list gone" in err, "a model the account does not list is not tried at all")
+    old_wait, gic.BUSY_WAIT = gic.BUSY_WAIT, 0
+    code, err, asked = batch(tmp, {None}, "--concurrency", "1", busy=1)
+    check(code == 0 and len(asked) == 4, "a job turned away with 429 is tried again after a wait")
+    gic.BUSY_WAIT = old_wait
+    check(gic._unlisted_model(tmp) is None, "no Codex files: nothing to say")
+    Path(tmp, "config.toml").write_text('model = "gone"\n', encoding="utf-8")
+    Path(tmp, "models_cache.json").write_text(json.dumps({"models": [{"slug": "here", "visibility": "list"}]}), encoding="utf-8")
+    check(gic._unlisted_model(tmp) == "gone", "the configured model is looked up in the account's list")
     code, err, asked = batch(tmp, set(), "--concurrency", "1")
     check(code == 1 and asked[:4] == [None, "small", "mid", "big"], "when all are refused the batch fails, after trying each once")
     code, err, asked = batch(tmp, {"small"}, "--concurrency", "1", "--model", "gone")
