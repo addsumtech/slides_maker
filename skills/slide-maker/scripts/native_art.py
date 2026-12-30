@@ -119,8 +119,50 @@ def _custom(slide, x, y, w, h, path_xml, *, fill=None, alpha=None, line=None, li
     return orn._shape(slide, x, y, w, h, path_xml, fill=fill, alpha=alpha, line=line, line_w=line_w)
 
 
-def poly(slide, pts, *, fill=None, alpha=None, line=None, line_w=0.75):
-    """A straight-edged polygon, clipped to the page; None when nothing of it is on the page."""
+# ── light: a solid thing has a lit side, its own colour and a dark side ───────────────────────────────────────
+# Wherever a fill is taken (poly here; rect, disc and poly of scene.World) one of these stands in for "RRGGBB". Flat one-colour
+# shapes read as clip art: of two agents given one brief, the one whose shapes were nearly all shaded was preferred
+# (2026-12-30), and nothing in this kit had said that a shape can be shaded.
+def lit(color, light=0.34, dark=0.42):
+    """Cloth, paper, paint, skin of a fruit: lighter where the light falls, the colour, then its shade."""
+    c = hexstr(color)
+    return [(0.0, dk._blend(c, "FFFFFF", light), 1.0), (0.4, c, 1.0), (1.0, dk._blend(c, "000000", dark), 1.0)]
+
+
+def metal(color):
+    """Gold, steel, brass: hard jumps between bright and dark, which is what makes metal look like metal."""
+    c = hexstr(color)
+    hi, lo = dk._blend(c, "FFFFFF", 0.62), dk._blend(c, "000000", 0.45)
+    return [(0.0, lo, 1.0), (0.16, c, 1.0), (0.3, hi, 1.0), (0.42, c, 1.0), (0.62, lo, 1.0), (0.78, c, 1.0), (0.88, hi, 1.0), (1.0, lo, 1.0)]
+
+
+def haze(color, strength=0.5):
+    """Light in the air, water, glass: one colour from `strength` to nothing."""
+    return [(0.0, hexstr(color), strength), (1.0, hexstr(color), 0.0)]
+
+
+def shade(shape, stops, angle=90.0, radial=False):
+    """Fill `shape` with lit(), metal(), haze() or stops of your own, [(0..1, "RRGGBB", opacity 0..1), ...], running along
+    `angle` (0 left to right, 90 top to bottom) or, radial=True, from the middle outwards."""
+    return dk._grad_fill(shape, stops, angle, radial)
+
+
+def curve(*anchors, n=24):
+    """The points of a smooth line for poly(): curve(p0, c1, c2, p1) bends from p0 to p1 towards c1 and c2; three more
+    points (c, c, p) carry it on. Join two curves and it is a leaf, a sail, a fold of cloth."""
+    if len(anchors) < 4 or len(anchors) % 3 != 1:
+        raise ValueError("curve(): a point, then three for every bend (two it bends towards, one it ends on); got %d" % len(anchors))
+    out = [tuple(anchors[0])]
+    for i in range(0, len(anchors) - 1, 3):
+        a, b, c, d = anchors[i:i + 4]
+        out += [tuple((1 - t) ** 3 * a[q] + 3 * (1 - t) ** 2 * t * b[q] + 3 * (1 - t) * t * t * c[q] + t ** 3 * d[q] for q in (0, 1))
+                for t in (k / float(n) for k in range(1, n + 1))]
+    return out
+
+
+def poly(slide, pts, *, fill=None, alpha=None, line=None, line_w=0.75, angle=90.0):
+    """A straight-edged polygon, clipped to the page; None when nothing of it is on the page. `fill` is "RRGGBB" or light:
+    lit(...), metal(...), haze(...) or stops, along `angle`."""
     W, H = page_size(slide)
     pts = clip_to_page(pts, W, H)
     if len(pts) < 3:
@@ -131,8 +173,10 @@ def poly(slide, pts, *, fill=None, alpha=None, line=None, line_w=0.75):
     u = [((px - x0) / w * U, (py - y0) / h * U) for px, py in pts]
     path = '<a:path w="{u}" h="{u}"{f}>{d}</a:path>'.format(u=U, d=orn._ring(u),
                                                             f="" if fill is not None else ' fill="none"')
-    return _custom(slide, x0, y0, w, h, path, fill=None if fill is None else hexstr(fill), alpha=alpha,
-                   line=line, line_w=line_w)
+    stops = fill if isinstance(fill, list) else None
+    sh = _custom(slide, x0, y0, w, h, path, fill=None if fill is None else hexstr(stops[0][1] if stops else fill), alpha=alpha,
+                 line=line, line_w=line_w)
+    return shade(sh, stops, angle) if stops else sh
 
 
 def multipoly(slide, polys, fill, *, alpha=None, box=None):

@@ -56,7 +56,8 @@ def _rgb(c):
 
 class World:
     """Items in world inches (or any unit of the thing's own): rect, disc, poly, line, text, picture; then shoot().
-    Keys must be unique: they are the Morph identity across slides."""
+    Keys must be unique: they are the Morph identity across slides. `fill` is "RRGGBB" or light: native_art's lit(), metal(),
+    haze() or stops, along `angle` (0 left to right, 90 top to bottom)."""
 
     def __init__(self):
         self.items = []
@@ -71,19 +72,19 @@ class World:
         self._keys.add(key)
         self.items.append((kind, key, box, attrs, float(lod or 0)))
 
-    def rect(self, key, x, y, w, h, fill=None, line=None, line_w=1.0, lod=0.0, bleed=False, decor=False):
-        self._add("rect", key, (x, y, w, h), dict(fill=fill, line=line, lw=line_w, bleed=bleed, decor=decor), lod)
+    def rect(self, key, x, y, w, h, fill=None, line=None, line_w=1.0, lod=0.0, bleed=False, decor=False, angle=90.0):
+        self._add("rect", key, (x, y, w, h), dict(fill=fill, line=line, lw=line_w, bleed=bleed, decor=decor, angle=angle), lod)
 
-    def disc(self, key, x, y, d, fill=None, line=None, line_w=1.0, lod=0.0, bleed=False, decor=False):
-        self._add("disc", key, (x, y, d, d), dict(fill=fill, line=line, lw=line_w, bleed=bleed, decor=decor), lod)
+    def disc(self, key, x, y, d, fill=None, line=None, line_w=1.0, lod=0.0, bleed=False, decor=False, angle=90.0):
+        self._add("disc", key, (x, y, d, d), dict(fill=fill, line=line, lw=line_w, bleed=bleed, decor=decor, angle=angle), lod)
 
-    def poly(self, key, pts, fill=None, line=None, line_w=1.0, lod=0.0, bleed=False, decor=False):
+    def poly(self, key, pts, fill=None, line=None, line_w=1.0, lod=0.0, bleed=False, decor=False, angle=90.0):
         """Any outline, as its corner points (a curve: enough of them). The frame cuts it like everything else."""
         xs, ys = [p[0] for p in pts], [p[1] for p in pts]
         if len(pts) < 3:
             raise ValueError("scene poly %r needs three points" % key)
         self._add("poly", key, (min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)),
-                  dict(pts=list(pts), fill=fill, line=line, lw=line_w, bleed=bleed, decor=decor), lod)
+                  dict(pts=list(pts), fill=fill, line=line, lw=line_w, bleed=bleed, decor=decor, angle=angle), lod)
 
     def text(self, key, x, y, w, h, runs, lod=0.0, align=None):
         """`runs` as for dk.text(); each run's SIZE is in world points and scales with the camera."""
@@ -159,19 +160,22 @@ class World:
                 shp = dk.text(slide, X, Y, ww, hh, runs, **kw)
             elif kind == "rect":                            # clipped to the page: nothing hangs off it
                 cx0, cy0, cx1, cy1 = max(X, L), max(Y, U), min(X + ww, R), min(Y + hh, B)
-                shp = dk.box(slide, cx0, cy0, max(cx1 - cx0, 0.01), max(cy1 - cy0, 0.01), fill=a["fill"],
+                shp = dk.box(slide, cx0, cy0, max(cx1 - cx0, 0.01), max(cy1 - cy0, 0.01), fill=_flat_fill(a["fill"]),
                              line=a["line"], line_w=a["lw"] * min(max(s, 1.0), 3.0))
+                _light(shp, a)
             elif kind == "disc":
                 if X < L or Y < U or X + ww > R or Y + hh > B:
                     continue                                # a circle cannot be clipped; it stays whole or out
-                shp = dk.disc(slide, X, Y, ww, fill=a["fill"], line=a["line"],
+                shp = dk.disc(slide, X, Y, ww, fill=_flat_fill(a["fill"]), line=a["line"],
                               line_w=a["lw"] * min(max(s, 1.0), 3.0))
+                _light(shp, a)
             elif kind == "poly":
                 pts = _clip_polygon([T(*q) for q in a["pts"]], L, U, R, B)
                 if len(pts) < 3:
                     continue
                 import native_art as na
-                shp = na.poly(slide, pts, fill=a["fill"], line=a["line"], line_w=a["lw"] * min(max(s, 1.0), 3.0))
+                shp = na.poly(slide, pts, fill=a["fill"], line=a["line"], line_w=a["lw"] * min(max(s, 1.0), 3.0),
+                              angle=a["angle"])
             elif kind == "pic":
                 cx0, cy0, cx1, cy1 = max(X, L), max(Y, U), min(X + ww, R), min(Y + hh, B)
                 shp = slide.shapes.add_picture(dk._upright(a["path"]), Inches(cx0), Inches(cy0), Inches(cx1 - cx0),
@@ -186,6 +190,16 @@ class World:
                 shp = _polyline(slide, runs, a["color"], a["width"] * min(max(s, 0.6), 2.0), a["dash"])
             shp.name = "!!" + key + (_DECOR if a.get("decor") else _CROP)   # the same on every camera
         return T
+
+
+def _flat_fill(fill):
+    return fill[0][1] if isinstance(fill, list) else fill
+
+
+def _light(shape, a):
+    """A lit fill goes on once the shape stands. Clipped at the frame, a rectangle keeps the light of the part that shows."""
+    if isinstance(a["fill"], list):
+        dk._grad_fill(shape, a["fill"], a["angle"])
 
 
 def _clip_polygon(q, x0, y0, x1, y1):
