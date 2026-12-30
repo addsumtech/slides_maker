@@ -91,8 +91,12 @@ def fetch_icons(names, n, folder, stem):
 
 
 def value_fmt(page):
-    """Whole numbers of a thousand and more carry their separator, as they do in the user's own sentences beside them."""
+    """Whole numbers of a thousand and more carry their separator, as they do in the user's own sentences beside them. Sample values that
+    are all alike stand for figures to come, and print as a dash: made-up bars of unequal length answered the very question the
+    meeting was called for (a quarterly review, 2026-12-30)."""
     vals = [v for _n, vs in page["series"] for v in vs]
+    if page.get("sample") and len(set(vals)) == 1:
+        return '"\u2013"'
     return "#,##0" if all(float(v).is_integer() for v in vals) and max(map(abs, vals)) >= 1000 else None
 
 

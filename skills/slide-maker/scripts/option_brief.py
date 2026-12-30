@@ -13,12 +13,12 @@ from pathlib import Path
 
 ME = Path(__file__).resolve().parent / "option_pages.py"
 
-BRIEF = """THE OPTIONS PAGE: three looks the user picks one from, as real slides. Everything needed is on this screen.
+BRIEF = """THE OPTIONS PAGE: three looks the user picks one from, as real slides. Everything this step needs is on this screen.
 The look is half the deck: a set in which nothing feels made for the occasion loses the user here.
 
 THE OCCASION
 {occasion}
-Write down in one line, before anything else: who watches, where and from how far, what they should feel, and what the user said about
+{turned_down}Write down in one line, before anything else: who watches, where and from how far, what they should feel, and what the user said about
 tone, colour and what they do not want. Every choice below answers to that line.
 
 1. THE WORDS, `words.json`: the pages THIS deck will have, in the user's own words (`--help` shows the shape). Always a title and subtitle,
@@ -96,7 +96,20 @@ def occasion(ask):
     return "\n".join(out)
 
 
+def turned_down():
+    """What this user has vetoed on earlier decks, and the last look they were given, from their own memory on this machine."""
+    import memory
+    try:
+        known = memory.recall("interview")
+    except (OSError, ValueError, KeyError):                    # no memory, or one that cannot be read: the step goes on without it
+        return ""
+    out = ["THIS USER HAS TURNED DOWN: " + "; ".join(str(v)[:220] for v in known["nogos"][:6]) + ". Hold every option to it, a ready-made one and a form too."] if known["nogos"] else []
+    if known["last_look"]:
+        out.append("Their last deck looked like this, so do not offer the same again: " + str(known["last_look"])[:200])
+    return "\n".join(out + [""]) if out else ""
+
+
 def brief(ask):
     from render_deck import sandbox_block
     host = "\nTHIS HOST: " + sandbox_block() if sandbox_block() else ""
-    return BRIEF.format(occasion=occasion(ask), me=ME, python="python3" if sys.platform != "win32" else "python", host=host)
+    return BRIEF.format(occasion=occasion(ask), turned_down=turned_down(), me=ME, python="python3" if sys.platform != "win32" else "python", host=host)

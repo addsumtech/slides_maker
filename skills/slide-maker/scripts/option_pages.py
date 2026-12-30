@@ -56,7 +56,8 @@ and `words.json`, the words every option shares:
 An image-led language also takes "images": ["photo.jpg", ...] beside words.json (the user's pictures; bundled stand-ins
 without it). Take the words from the user's request and material. Never invent a number: with no figures yet, leave `chart` out,
 or set "sample": true and the page says itself, in place of a source, that its data is made up (in a language other
-than English, Chinese, Japanese or Korean, write that note in place of `true`).
+than English, Chinese, Japanese or Korean, write that note in place of `true`). Where the chart touches what the audience has to
+decide, give every category the SAME sample value: it prints as a dash, and nobody reads a result into made-up bars.
 
 Each option is built in its own process (a palette set for one never reaches the next). directions.json gets a `pages`
 record per option, which the hand-off gates read. Exit 0 ready to show · 2 something to fix (each is printed) ·

@@ -115,7 +115,7 @@ render **one real slide in the chosen style** and confirm it before the full bui
    - **`words.json`**: the words every option shares, taken from the user's request and material — a
      title and subtitle, 2-4 points (with an icon each for a structured option), 3-5 steps; a `moment` for a deck that lives on one thing
      said large (an award, a draw, a reveal), a small chart only for a deck with figures (`option_pages.py --help`
-     prints the shape; the forms `sidebar` and `tabs` also want a `nav`, the section each page belongs to). They are a draft to choose a look by, not the content plan. **Never invent a figure**: with
+     prints the shape, and what to do while the figures are still to come; the forms `sidebar` and `tabs` also want a `nav`, the section each page belongs to). They are a draft to choose a look by, not the content plan. **Never invent a figure**: with
      no real numbers yet leave `chart` out, or set `"sample": true` and the page says so itself.
    - **`python3 scripts/option_pages.py _directions --new "<Name>"`** writes the start of an option of your own, with the
      routes, the standard and the drawing kit at its top.

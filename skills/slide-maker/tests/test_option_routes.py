@@ -169,6 +169,14 @@ nav = build(op.complete([{"name": "S", "form": "sidebar", "rationale": "r", "acc
             dict(WORDS, points=dict(WORDS["points"], nav="今晚"), steps=dict(WORDS["steps"], nav="流程")))[1]
 check(not any("moment" in n for n in nav), "it is in no section, so a contents rail asks no name for it: {}".format(nav))
 
+# figures still to come: bars of one length with a dash, no result to read
+blank = dict(WORDS, chart={"title": "Days waiting", "categories": ["A", "B", "C"], "series": [["Days", [1, 1, 1]]], "sample": True})
+for d in ({"vl": "tally"}, {"name": "S", "form": "brief", "rationale": "r", "accent": "#2F5BD0"}):
+    pptx, notes = build(op.complete([d])[0][0], blank)
+    xml = next(x.chart for s in Presentation(str(pptx)).slides for x in s.shapes if x.has_chart)._chartSpace.xml
+    check(notes == [] and "\u2013" in xml, "{}: values to come print as a dash: {}".format(d, notes))
+check(sp.value_fmt({"series": [["n", [3, 3]]]}) is None and sp.value_fmt({"sample": True, "series": [["n", [3, 4]]]}) is None, "real or unlike values print as they are")
+
 # 5. names in any script: one file each, and never over another
 nd = Path(tempfile.mkdtemp()) / "_directions"
 with contextlib.redirect_stdout(io.StringIO()):
@@ -192,6 +200,12 @@ check(op.alike(folder, [own[0], {"vl": "poster"}, {"name": "S", "form": "report"
 for ask, wants in (("公司年会，300 人，晚上", ("register — stage", "each award")), ("quarterly review for the board", ("register — readout",)), ("something for my cat", ("no kind of deck is recognised",))):
     text = option_brief.brief(ask)
     check(len(text) < 10000 and all(x in text.lower() for x in wants), "{!r}: {} characters {}".format(ask, len(text), [x for x in wants if x not in text.lower()]))
+import memory
+was, memory.recall = memory.recall, lambda step: {"nogos": ["No same bottom strip on every page"], "last_look": "journal paper, Georgia"}
+told, memory.recall = option_brief.brief("a review"), lambda step: {"nogos": [], "last_look": ""}
+check("TURNED DOWN: No same bottom strip" in told and "journal paper" in told and "TURNED DOWN" not in option_brief.brief("a review"),
+      "what the user vetoed before is on the screen, and nothing when they vetoed nothing")
+memory.recall = was
 helped = io.StringIO()
 with contextlib.redirect_stdout(helped), contextlib.suppress(SystemExit):
     op.main(["--help"])

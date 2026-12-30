@@ -206,7 +206,7 @@ four template choices:
          3. **The content.** Can its pages carry what this deck is mostly made of? Every look draws charts, tables and
             processes, so ask about the rest: long text, the user's own figures placed whole, and pictures for an
             image-led look.
-         Three yeses: it takes the slot (of several, the one whose second answer is the most specific, then the one
+         Three yeses: offer it (of several, the one whose second answer is the most specific, then the one
          nearer to this audience), and
          `direction_gate.native_fit` says why in terms of this user. One no and it is out: **never offer the least bad
          one.** When none is left, the place goes to another option **made for the topic**, carried by something else than the
