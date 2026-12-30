@@ -1195,7 +1195,7 @@ def _cpu_seconds(pid):
     """The processor time a process and everything it started have used (a wrapper script waits while the real program works); None
     when that cannot be read."""
     try:
-        said = subprocess.run(["ps", "-A", "-o", "pid=,ppid=,cputime="], capture_output=True, text=True, timeout=10).stdout
+        said = subprocess.run(["ps", "-A", "-o", "pid=,ppid=,cputime="], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10).stdout
         rows = [line.split() for line in said.splitlines() if len(line.split()) == 3]
         ours, total = {str(pid)}, 0.0
         for _ in range(4):                                     # program, wrapper, its children, theirs
@@ -1254,7 +1254,7 @@ def run_office(cmd, timeout=300):
                 except subprocess.TimeoutExpired:
                     waited += OFFICE_POLL
                     now = _cpu_seconds(proc.pid) if sys.platform == "darwin" else None
-                    idle = now is not None and used is not None and now - used < 0.05
+                    idle = now is not None and used is not None and 0 <= now - used < 0.05   # less than before: a part of it finished
                     used = now
                     if waited < timeout and not idle:
                         continue

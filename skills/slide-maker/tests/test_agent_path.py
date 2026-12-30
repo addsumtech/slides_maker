@@ -640,7 +640,7 @@ def _():
         src = "".join(f.read_text(encoding="utf-8") for f in d.glob("*.py"))
         w = scene.World()
         shown = re.findall(r"w\.(poly|rect|disc|line)\(((?:[^()]|\([^()]*\))*)\)", src)
-        names = dict(x=1, y=1, wide=2, high=2, left=1, top=1, across=2, lead="112233", ink="112233")
+        names = dict(points=[(0, 0), (1, 0), (1, 1)], x=1, y=1, wide=2, high=2, left=1, top=1, across=2, lead="112233", ink="112233")
         bad = []
         for fn, given in shown:
             given = re.sub(r"\"RRGGBB\"", "'112233'", given).replace("[(x, y), ...]", "[(0, 0), (1, 0), (1, 1)]").replace("fill=...", "fill='112233'")
