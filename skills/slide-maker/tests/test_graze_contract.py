@@ -142,6 +142,16 @@ def main():
     check("an UNFILLED outline is not a mark to graze (no ink to collide with)",
           grazes(prs) == [])
 
+    # ---- a glow is light, not a mark ----------------------------------------------------
+    import native_art as na
+    found = []
+    for soft in (True, False):
+        prs, s = deck()
+        (na.radial_glow if soft else na.disc)(s, 3.9, 2.17, 1.1, "F1D9A6")
+        label(s, 0.62, 2.03, 2.96, "建筑物 structures")
+        found.append(len(grazes(prs)))
+    check("a glow that fades out has no edge to run into; the same disc in one colour has", found == [0, 1], found)
+
     # ---- it may never block a build ---------------------------------------------------
     prs, s = deck()
     dk.box(s, 3.33, 2.0, 0.28, 0.34, fill=BAR)

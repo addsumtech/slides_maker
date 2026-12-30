@@ -790,7 +790,7 @@ waiver once carried a whole deck through `all hand-off gates pass` with no indep
   `--contact-sheet` is ONE labelled PNG of every candidate plus a sha256 — the artifact that makes
   looking cheap, and that a critic's consent can name.
 - `visual_languages.py` — <!-- vl:count-all -->thirty<!-- /vl --> complete looks: <!-- vl:count-image -->four<!-- /vl --> image-led (<!-- vl:list-image-plain -->editorial, soft, collage, storybook<!-- /vl -->) and <!-- vl:count-drawn -->twenty-six<!-- /vl --> drawn (<!-- vl:list-drawn-plain -->ink, poster, cutpaper, drafting, starlit, broadsheet, journal, tally, chalkboard, interface, wayfinding, herbarium, airmail, vinyl, receipt, comic, pixel, bricks, boardgame, circuit, topo, scoreboard, periodic, recipe, stainedglass, calendar<!-- /vl -->;
-  their pages live in `vl_native.py` / `vl_native2.py` / `vl_native3.py`): palette with
+  their pages live in `vl_native.py` / `vl_native2.py` / `vl_native3.py` / `vl_process.py`): palette with
   text-safe inks, system fonts per platform (`fonts="both"` default) and per SCRIPT (Han / kana / Hangul),
   a surface, image treatments and the page compositions; registered with register_surface for
   ground/card. Never imported by deckkit/presets/register_surface. Its CLI: `--list`, `--gates` (the record
@@ -814,6 +814,10 @@ waiver once carried a whole deck through `all hand-off gates pass` with no indep
   dot chips, a device frame fitted to the picture's aspect, initials only from a name. Wayfinding: line colours
   from the section number, station signs, the strip map only when `ordered=True`, the departure board, the
   script-aware way-out label.
+- `vl_process.py` — the process page of each native look's own (all but `journal`, `tally`, `receipt`, `calendar`, whose own stands
+  beside their other pages): the steps drawn as the look's own thing a little further on each time (a moon filling, a stair of bricks,
+  a jar filled layer by layer), for wide pages of 2 to 5 steps; a tall or square page, more steps, or pictures in the steps get the
+  row of cards of `vl_content.draw_process`. Imported from the foot of `vl_native.py`.
 - `vl_contract.py` — the visual-language contract: `validate(spec)` / `validate_all(specs)` check a manifest (identity,
   offer topics, grounds with their `dark` flag and palette roles, type roles, pages, extras, derived words, samples,
   painters); pure, imports nothing from the skill. It also holds the component tiers (was `component_tiers.py`):

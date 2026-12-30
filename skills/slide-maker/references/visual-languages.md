@@ -376,8 +376,10 @@ prs.save("collage.pptx")
   - `stat=` is a number the figure does not already print; a repeated bar label is noise. A takeaway without a `stat`
     goes under the figure.
   - `journal`, `tally`, `receipt` and `calendar` draw their own versions (numbered figures and margin notes; a ledger
-    total; an itemised bill; a week of day cells). The rest share one engine that wears each language's cards, rules,
-    markers and faces (`scripts/vl_content.py`).
+    total; an itemised bill; a week of day cells). Every other drawn look draws a sequence of 2 to 5 steps on a wide page as its
+    own thing, a little further on at each step (a moon that fills, a stair of bricks; `scripts/vl_process.py`). Charts, tables,
+    longer sequences and steps with pictures share one engine that wears each language's cards, rules, markers and faces
+    (`scripts/vl_content.py`).
 - **Ordinary pages in the same look** (agenda, bullets, anything the figure pages do not draw) — every page starts with `k.new_slide()`,
   which paints the language's ground (and its grain) and marks the slide as built in the language, so the
   delivery gate counts it; a plain `dk.add_slide()` page is NOT in the language. Then:

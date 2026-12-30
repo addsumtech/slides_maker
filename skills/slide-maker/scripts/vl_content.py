@@ -332,7 +332,7 @@ def _frame(k, slide, f, kind):
     if k.name in _SHEET:
         vl.on_sheet(k.P[_SHEET[k.name]])
     if k.name == "drafting" and o == "land":                  # the source goes beside the title block, not over it
-        source_line(k, slide, f, x, H - 0.55 * s, 0.52 * W)
+        source_line(k, slide, f, x, H - max(0.55 * s, vl._FOOT), 0.52 * W)
         bottom = y + h + 0.22 * s
     else:
         bottom = source_line(k, slide, f, x, min(y + h, H - vl._FOOT), w)

@@ -190,6 +190,57 @@ def mixed(L):
     return L, why
 
 
+def procs(a):
+    """A look's own process page (vl_process.py) on one ground and canvas: 2 to 5 steps, the lead anywhere or nowhere, short copy,
+    long copy, heads alone, Chinese; it draws the short ones itself and hands over what its form has no room for."""
+    L, g, W, H = a
+    import lint_deck
+    import vl_content as vc
+    from PIL import Image
+    why, calls, real = [], [], vc.draw_process
+    os.chdir(tempfile.mkdtemp(prefix="vlc_"))
+    Image.linear_gradient("L").save("p.png")
+    en = [("Book", "Online or by phone"), ("Drop off", "Before nine, at any shop"), ("Repair", "Two days at most"), ("Test", "Ten minutes"), ("Pick up", "We write")]
+    zh = [("入场签到", "在星光墙前合影"), ("致辞回顾", "一起看看这一年"), ("年度颁奖", "为身边的人鼓掌"), ("幸运抽奖", "好运留到最后")]
+    own = [dict(steps=en[:2]), dict(steps=en[:3], lead=2), dict(steps=zh, lead=0, takeaway="抽奖券请留在手里"), dict(steps=en, lead=3), dict(steps=en),
+           dict(steps=[(h, None) for h, _l in en[:4]], lead=1)]
+    over = [dict(steps=LONG["process"]["steps"], lead=4, takeaway=LONG["process"]["takeaway"]), dict(steps=en + [("Pay", "By card")]),
+            dict(steps=[(h, ln, "p.png") for h, ln in en[:3]])]
+    prs = dk.blank_deck(W, H)
+    vc.draw_process = lambda *q, **kw: (calls.append(1), real(*q, **kw))[1]
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            k = vl.use(L, prs, ground=g)
+            for i, f in enumerate(own + over):
+                s, before = k.new_slide(), len(calls)
+                k.process(s, title="Three visits, no waiting", **f)
+                if i < len(own) and len(calls) > before:
+                    why.append("page {}: the row of cards was drawn, not its own page".format(i + 1))
+                if i > len(own) and len(calls) == before:
+                    why.append("page {}: {} steps with pictures or more than five are not the cards'".format(i + 1, len(f["steps"])))
+                texts = [q for q in s.shapes if q.has_text_frame and q.text_frame.text.strip() and q.top >= 0]     # the outline title sits above it
+                said = re.sub(r"\s", "", " ".join(q.text_frame.text for q in texts)).lower()
+                miss = [t for st in f["steps"] for t in st[:2] if t and re.sub(r"\s", "", t).lower() not in said]
+                if miss or L != "starlit" and not all(str(j + 1) in said for j in range(len(f["steps"]))):       # starlit counts by its moon
+                    why.append("page {}: missing {} or a number".format(i + 1, miss))
+                if any(q.left < 0 or q.left + q.width > (W + .02) * E or q.top + q.height > (H + .02) * E for q in texts):
+                    why.append("page {}: words run off the page".format(i + 1))
+            faults = dk.lint_layout(prs, verbose=False)
+    except vl.VLTextOverflow as e:
+        return "{}/{} {:g}x{:g}".format(L, g, W, H), ["refused: {}".format(e)]
+    finally:
+        vc.draw_process = real
+    if sys.platform == "darwin" or not any(dk._font_substituted(k.face(r)) for r in ("display", "body")):
+        why += ["slide {}: {} {}".format(n, code, msg[:90]) for n, sev, code, msg in faults if sev == "CRITICAL" or code.startswith("TEXT_")]
+    prs.save("d.pptx")
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
+        lint_deck.lint("d.pptx", static_ok=True)
+    why += [ln.strip()[:150] for ln in buf.getvalue().splitlines() if re.search(r"slide \d", ln) and not re.search(r"\[(warn|declared)\]", ln) and ("INVISIBLE" in ln or "CONTRAST" in ln)]
+    dk.set_theme(None)
+    return "{}/{} {:g}x{:g}".format(L, g, W, H), sorted(set(why))
+
+
 def main():
     ok, bad = [], []
 
@@ -201,12 +252,16 @@ def main():
         jobs += [(L, g, 13.333, 7.5, ("short", "long")[j % 2]) for j, g in enumerate(gs)]
         W, H = CANVAS[i % len(CANVAS)]
         jobs.append((L, gs[i % len(gs)], W, H, "short" if i % 2 else "long"))
-    for L in vl_own():                                       # a language's own pages meet every canvas
+    for L in vl_own(False):                                  # a language's own pages meet every canvas
         jobs += [(L, "light", W, H, c) for W, H in CANVAS for c in ("short", "long")]
+    jobs.append(("drafting", "light", 10.0, 5.625, "short"))  # its source stands beside the title block, over the footer band
     jobs = list(dict.fromkeys(jobs))
     with ProcessPoolExecutor(max_workers=min(4, os.cpu_count() or 1)) as ex:
         for name, why in ex.map(job, jobs, chunksize=2):
             check(not why, "{}: figure pages build, fit and read ({} faults: {})".format(name, len(why), why[:3]))
+        own = [(L, g, W, H) for L in vl_own(True) for g, (W, H) in zip(vl.VARIANTS[L], ((13.333, 7.5), (10.0, 5.625)))]
+        for name, why in ex.map(procs, own):
+            check(not why, "{}: its own process page ({} faults: {})".format(name, len(why), why[:3]))
         for name, why in ex.map(mixed, vl.LANGS, chunksize=2):
             check(not why, "{}: Chinese with Latin in it is planned as it is drawn ({} faults: {})".format(name, len(why), why[:3]))
 
@@ -281,9 +336,10 @@ def main():
     return 1 if bad else 0
 
 
-def vl_own():
+def vl_own(process):
+    """The languages whose own process page stands in vl_process.py (`process`), or those with other pages of their own."""
     import vl_content, vl_native  # noqa: F401
-    return sorted(vl_native.CONTENT)
+    return sorted(L for L, pages in vl_native.CONTENT.items() if any((fn.__module__ == "vl_process") == process for fn in pages.values()))
 
 
 if __name__ == "__main__":

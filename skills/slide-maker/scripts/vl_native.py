@@ -1680,3 +1680,4 @@ import vl_native3  # noqa: E402,F401
 # …and every language written after the fifteen, from scripts/vl_langs/<name>.py (its compositions register on import)
 import vl_langs  # noqa: E402
 vl_langs.load()
+import vl_process  # noqa: E402,F401  each look's own process page

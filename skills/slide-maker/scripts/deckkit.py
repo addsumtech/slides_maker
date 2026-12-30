@@ -14042,6 +14042,8 @@ def _graze_faults(prs):
                 continue                      # a full-bleed ground is not something to graze
             if bb[2] * bb[3] >= W * H * 0.5:
                 continue                      # a half-canvas panel is a ground, not a mark
+            if sh._element.xpath("./p:spPr/a:gradFill[a:path]/a:gsLst/a:gs[@pos='100000']/*/a:alpha[@val='0']"):
+                continue                      # a glow, clear at its rim: it has no edge for a label to run into
             marks.append((sh, _placed(bb, _shape_rot(sh))))
         if not marks:
             continue                          # nothing to collide with — never measure the ink
