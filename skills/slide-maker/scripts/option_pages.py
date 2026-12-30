@@ -1158,6 +1158,14 @@ A FORM OF YOUR OWN keeps the colours, the icons and the sizing of these; you say
   python3 {} _directions --new "<Name>" --like <the nearest form above>""".format(Path(__file__).resolve()))
 
 
+def recorded_fit(folder):
+    """What the deck's own record already says about the ready-made looks (direction_gate.native_fit), or None."""
+    try:
+        return json.loads((folder.resolve().parent / ".deck-gates.json").read_text(encoding="utf-8"))["direction_gate"]["native_fit"]
+    except (OSError, ValueError, KeyError, TypeError):          # no record yet: the note asks for it
+        return None
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="the direction options as real slides, on one page", epilog=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -1267,7 +1275,7 @@ def main(argv=None):
               "If they have not, add the other options (three in all) and run this again before you show the page")
     elif a.images is None:
         print("  [pictures] NOT CHECKED — pass --images photos|illustrations|none")
-    if len(ds) > 1 and dd.none_fits_fault(ds):
+    if len(ds) > 1 and dd.none_fits_fault(ds, recorded_fit(folder)):
         print("  [template] " + dd.none_fits_fault(ds))
     shown = [(chr(ord("A") + i), [folder / "pages" / n for n in names]) for i, (_w, names, _n) in enumerate(built) if names]
     if shown:
@@ -1279,9 +1287,10 @@ def main(argv=None):
         print("NEXT: fix the {} ✗ above and run this again before you show the page".format(faults))
         return 2
     drawn = ("  - would a stranger name the thing with the words covered? If it could be any box, draw its parts\n"
-             "  - does each step's picture show what that step does?\n") if any(d.get("draw") for d in ds) else ""
+             "  - cover the words of the inner pages: does what is left still tell how many steps there are and what each does, or is it a list "
+             "on a ground?\n") if any(d.get("draw") for d in ds) else ""
     print("NEXT: LOOK at {}, then at every page in {} at full size. The checks above cannot see a drawing. Mend what you find, and run this "
-          "again:\n{}  - does a line cross a part or a word it is not about? is "
+          "again:\n{}  - does a line cross or touch a part or a word it is not about? is "
           "anything cut in half, adrift, or lost in an empty page?\n  - is every word and figure the user's, and does the chart's "
           "takeaway agree with its numbers?\n{}\nThen give the user this link: {}\nThe pick is built at the size drawn here: "
           "dk.blank_deck({:g}, {:g})".format((folder / "pages" / "all.jpg").resolve(), (folder / "pages").resolve(), drawn,

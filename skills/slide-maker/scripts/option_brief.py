@@ -15,18 +15,19 @@ from pathlib import Path
 ME = Path(__file__).resolve().parent / "option_pages.py"
 
 BRIEF = """THE OPTIONS PAGE: three looks the user picks one from, as real slides. Everything this step needs is on this screen.
+Read no reference and no script's source for it: the effort belongs in the pages.
 
 THE OCCASION
 {occasion}
-{turned_down}First, in one line: who watches, where and from how far, what they should feel, and what the user said they want and do not want. Every
-choice below answers to it.
+{turned_down}First, in one line: who watches, where and from how far, what they should feel, what the user wants and does not want. Every choice
+below answers to it.
 
 1. THE WORDS, `words.json`: the pages THIS deck will have, in the user's own words (`--help` shows the shape). Always a title and subtitle,
    `points` (2-4) and `steps` (3-5: the evening's programme, a method, a road). Add `moment` for a deck that lives on one thing said large
    (an award, a prize draw, a reveal, the one sentence of a launch, a question to the class). Add `chart` only where the deck has figures:
    nobody at a party wants one. No invented name, number or prize.
 
-2. THE SET: three options, and two questions settle which. The same for every agent; there is no other mix.
+2. THE SET: three options; two questions settle which, the same for every agent.
    a. WATCHED OR READ? {use}
       - WATCHED: the pages are the scenery of a moment. People come to feel, to celebrate, to be told a story; nobody goes back to a page (a
         gala, a wedding, a launch on a stage, a keynote, a travel story, a lesson for small children). THREE LOOKS, nothing structured.
@@ -49,18 +50,17 @@ choice below answers to it.
 3. YOUR NEW DESIGNS, AND HOW THEY DIFFER. Before you draw, write six ideas, a line each: what it is a picture of | what carries it | its ground
    (dark, light, one strong colour) and colours | where the title stands. Strike what would do for anybody's event, and what everyone
    thinks of first. Of the rest keep those furthest apart: no two share what carries them, their colours, or the place of the title.
-   (A set with two in the same colours or the same places is refused when built.)
+   (The build refuses two in the same colours or places.)
    What can carry one, a different answer for each:
    - a THING of the occasion, drawn: the stage and its curtain, the product, the vine, the bridge. `--new "<Name>"` starts it.
-   - a PICTURE made for it, where a free image tool exists (Codex: your own image tool; elsewhere scripts/generate_images_codex.py): ask for the
-     scene with its light, a quiet part where the words will stand, and no letters in it; one plate or two per option, cropped
-     differently from page to page, words and shapes set natively on top.
+   - a PICTURE made for it{picture}. Ask for the
+     scene with its light, a quiet part for the words, no letters; one or two per option, cropped anew on each page, words native on top.
    - TYPE as the picture: the words of the occasion as large as the page holds, on fields of strong colour that change from page to page.
    - LIGHT, PATTERN or MATERIAL over the whole page: fireworks, confetti, ripples, woven cloth, paper, neon. Words stand in its quiet part.
-   Look for the object in the trade too: a bicycle chain's quarterly review has the bicycle on the stand. When there is none at all (a
-   policy, a budget): draw one or two pages of ONE of them on a ready-made look (`--new "<Name>" --on <look>`).
+   The object may come from the trade: a bicycle chain's quarterly review has the bicycle. With none at all (a policy, a budget), draw
+   one or two pages of ONE option on a ready-made look (`--new "<Name>" --on <look>`).
 
-4. WHAT MAKES IT LOOK FINISHED. The options that were turned down as rough or plain lacked these:
+4. WHAT MAKES IT LOOK FINISHED. Options turned down as rough lacked these:
    - LIGHT. A shape in one flat colour is clip art. Fill with na.lit("B5121B") for cloth, paper, skin, wood; na.metal("D9A441") for gold and
      steel; na.haze("FFE6A8") for a beam, glass, water; na.radial_glow behind what matters. One light source for the page. (Flat on purpose,
      as in cut paper or a poster, is a style too: then size, colour and composition carry it alone.)
@@ -69,21 +69,23 @@ choice below answers to it.
      curve() bends an outline: nothing alive or cloth has straight edges.
    - SIZE. The picture fills the page and runs off it; the title is large enough for the last row (a stage: 80 points and more; a talk: 50).
    - A NEW COMPOSITION PER PAGE in one world: other camera, other side, other half dark. Never four times a title on top and a row below.
+   - INNER PAGES carry the idea like the cover: with the words of `steps` covered, what is left tells how many there are and (drawn,
+     pictured) what each does. A list on the ground is no page, however it is indented.
    - COLOUR from the thing itself: one ground, one lead, two or three more, each meaning something.
-   - WORDS never lie across a busy part, and nobody has to search for them.
+   - WORDS lie on no busy part, no line touches them, and nobody has to search for them.
 
 5. THE LOOP
    a. {python} {me} <deck folder>/_directions --images photos|illustrations|none     builds, checks, writes pages/all.jpg; mend every line marked with a cross
    b. LOOK at pages/all.jpg, then at each page at full size. Write down the three weakest points of each of your own options, as a demanding art
-      director would. Mend them and build again. A first version is never the one to show.
+      director would; mend them and build again.
    c. The command then prints a short text for one fresh reader. Replace the option that reader finds weakest or made for something else. Once.
    d. Give the user the link it prints, and which one you would take and why, in a sentence.
 
-COMMANDS (all: {python} {me} ...)
+COMMANDS (after `{python} .../option_pages.py`, as in 5a)
    <folder> --new "<Name>"                 start an option of your own; the file it writes explains the drawing kit
    <folder> --new "<Name>" --on <look>     draw pages of it on a ready-made look        <folder> --new "<Name>" --like <form>    a structured form of your own
    <folder> --looks                        every ready-made look in one picture         <folder> --try starlit,vinyl             some of them (or forms) in your words
-   <folder> --images ...                   build everything                             --forms · --help                        forms · the shape of the two files
+   --forms    the structured forms          --help    the shape of the two files
 {host}"""
 
 REVIEW = """REVIEW ONCE, before the user sees it. Give one fresh reader (a subagent that has not seen this work; without one, open the picture again and
@@ -167,7 +169,10 @@ def turned_down():
 
 
 def brief(ask):
+    from generate_images_codex import _have_codex
     from render_deck import sandbox_block
+    picture = (" with the free image tool here (Codex: your own; else scripts/generate_images_codex.py). A WATCHED deck\n     has one "
+               "option like this, unless the user wants no pictures" if _have_codex() else ", only if you have a free image tool of your own: none was found here")
     host = "\nTHIS HOST: " + sandbox_block() if sandbox_block() else ""
     use, looks = start(ask)
-    return BRIEF.format(occasion=occasion(ask), use=use, looks=looks, turned_down=turned_down(), me=ME, python="python3" if sys.platform != "win32" else "python", host=host)
+    return BRIEF.format(occasion=occasion(ask), use=use, looks=looks, turned_down=turned_down(), picture=picture, me=ME, python="python3" if sys.platform != "win32" else "python", host=host)

@@ -228,8 +228,14 @@ check(not dd.check(built_own)["flagged"], "drawn pages are compared as pages: th
 check(len(dd.check([dict(d, vl="tally") for d in built_own])["flagged"]) == 3 and len(dd.check([{k: v for k, v in d.items() if k != "pages"} for d in built_own])["flagged"]) == 3,
       "on one ready-made look, or not built yet, they still are")
 check(len(op.complete([{"vl": ["poster"]}, {"dna": {"a": 1}}])[1]) == 2, "a name that is no name is said, not raised")
-use_dir = Path(tempfile.mkdtemp())
+use_dir = Path(tempfile.mkdtemp()) / "_directions"
+use_dir.mkdir()
 (use_dir / "directions.json").write_text(json.dumps([{"vl": "tally"}, {"vl": "starlit"}]), encoding="utf-8")
+fit = {"language": "none", "nearest": "starlit", "why": "made for a quiet evening"}
+check(op.recorded_fit(use_dir) is None, "no record beside the options: nothing is recorded")
+(use_dir.resolve().parent / ".deck-gates.json").write_text(json.dumps({"direction_gate": {"native_fit": fit}}), encoding="utf-8")
+check(op.recorded_fit(use_dir) == fit and dd.none_fits_fault(built_own, op.recorded_fit(use_dir)) is None and dd.none_fits_fault(built_own),
+      "a reason already on record is not asked for again")
 for use in (None, "party", "watched", "read: ", "asked: x"):
     (use_dir / "words.json").write_text(json.dumps(dict(WORDS, **({"use": use} if use else {}))), encoding="utf-8")
     told = io.StringIO()
@@ -241,6 +247,14 @@ for use in (None, "party", "watched", "read: ", "asked: x"):
 for ask, wants in (("公司年会，300 人，晚上", ("register — stage", "each award")), ("quarterly review for the board", ("register — readout",)), ("something for my cat", ("no kind of deck is recognised",))):
     text = option_brief.brief(ask)
     check(len(text) < 10000 and all(x in text.lower() for x in wants), "{!r}: {} characters {}".format(ask, len(text), [x for x in wants if x not in text.lower()]))
+import generate_images_codex as gic
+have, said = gic._have_codex, []
+for tool in (True, False):
+    gic._have_codex = lambda tool=tool: tool
+    said.append(option_brief.brief("公司年会"))
+gic._have_codex = have
+check("A WATCHED deck\n     has one option like this" in said[0] and "none was found here" in said[1] and "has one option like this" not in said[1],
+      "a picture made for the occasion is asked for where a free image tool is, and only there")
 import purposes
 import vl_specs
 check(set(option_brief.STARTS) == {p.name for p in purposes.PURPOSES}, "every kind of deck has its start: {}".format(set(option_brief.STARTS) ^ {p.name for p in purposes.PURPOSES}))

@@ -19,6 +19,9 @@ section is a distilled summary — the full notes live on the
 - **An option of its own may be carried by more than a drawn object**: a picture made for it, very large type on strong colour, or light and pattern
   over the whole page. The drawing kit has light (`na.lit`, `na.metal`, `na.haze`, curves), the set shows a page for one thing said large, and
   the agent looks at the whole set on one contact sheet, mends its weakest points and has it read once by a fresh reader before you see it.
+- **Where a free image tool is at hand, one look of a watched deck is carried by a picture made for the occasion**; the method says so on the one
+  screen every agent reads, where before Codex could miss it. It also asks that inner pages carry the idea as the cover does, not a list on a ground.
+- **The deck is held to the Chinese, Japanese or Korean face you chose**: the record of a picked option named only its Latin one.
 - **A ready-made look is offered only when it fits you**: the agent sees all thirty in one picture (`--looks`), tries the likely ones on in your own
   words (`--try`), and judges them by the audience and the occasion, by whether their world says something true about the subject, and by
   whether their pages can carry your content. When none fits, none is offered, and the record names the nearest look and why it was left out.

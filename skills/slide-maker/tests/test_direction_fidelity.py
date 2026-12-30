@@ -110,6 +110,26 @@ def _deck(tmp, *, ground, title_font, title_left, accent_used=True):
     return p
 
 
+# Chinese words are drawn in the East Asian face: two options that differ in it differ, and the deck is held to the one picked
+_look = {}
+for _face in ("Songti SC", "Hiragino Sans GB"):
+    dk.set_palette(font="Arial", display="Arial", eafont="PingFang SC", eadisplay=_face)
+    _prs = dk.blank_deck()
+    _s = dk.add_slide(_prs)
+    dk.text(_s, 1, 2, 9, 1.2, [[("今夜一起闪耀", 60, dk.DEEP, True, False, "Arial", _face)]])
+    dk.text(_s, 1, 4, 9, .6, [[("公司年会晚宴", 24, dk.DEEP, False, False, "Arial", "PingFang SC")]])
+    _p = Path(tempfile.mkdtemp()) / "c.pptx"
+    _prs.save(str(_p))
+    _look[_face] = (cda.look(str(_p), {"accent": "#111111"}), cda.facts(str(_p)))
+check([v[0]["title_face"] for v in _look.values()] == ["songti sc", "hiragino sans gb"] and _look["Songti SC"][0]["body"] == "pingfang sc",
+      "a Chinese title is recorded in the face that draws it: {}".format([v[0] for v in _look.values()]))
+_said = []
+cda._against_pages(_look["Songti SC"][0], _look["Hiragino Sans GB"][1], lambda a, m: _said.append(a), {}, [])
+check(_said == ["display"], "another Chinese face on the finished deck is seen: {}".format(_said))
+_said = []
+cda._against_pages(dict(_look["Songti SC"][0], title_face="arial", body="arial"), _look["Hiragino Sans GB"][1], lambda a, m: _said.append(a), {}, [])
+check(_said == [], "options recorded before this check read the East Asian face still pass: {}".format(_said))
+
 DIRS = [{"name": "A — Swiss", "bg": "#FFFFFF", "accent": "#E2231A", "display": "Helvetica Neue",
          "body": "Helvetica Neue", "cover": "low-left"},
         {"name": "B — Aperture", "bg": "#F2EFE6", "accent": "#2F6B5F", "display": "Georgia",

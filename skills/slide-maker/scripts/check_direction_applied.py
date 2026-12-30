@@ -108,12 +108,23 @@ def _face(stack):
     return (str(stack or "").split(",")[0].strip().strip("'\"").lower()) or None
 
 
+EASTERN = re.compile("[\u2e80-\u9fff\uac00-\ud7ff\uf900-\ufaff\uff00-\uffef]")
+
+
+def _drawn_face(rpr, text):
+    """The face these words are drawn in: PowerPoint sets Chinese, Japanese and Korean in <a:ea>, whatever <a:latin> says. Three
+    Chinese options, one of them in a Song face, were all recorded as "arial" (2026-12-30)."""
+    ea = rpr.find(_A + "ea") if EASTERN.search(text) else None
+    got = ea if ea is not None else rpr.find(_A + "latin")
+    return _face(got.get("typeface")) if got is not None else None
+
+
 def look(pptx, direction):
     """What an option's own pages show, for the comparison with the finished deck."""
     f = facts(pptx)
     cb = f["cover_block"] or {}
     return {"grounds": f["grounds"], "accent": _near(direction.get("accent"), f["colours"]),
-            "title_face": f["title_face"], "body": f["body"],
+            "title_face": f["title_face"], "body": f["body_face"],
             "left": cb and round(cb["left"] / f["canvas_w"], 3), "centre": cb and round((cb["left"] + cb["w"] / 2) / f["canvas_w"], 3)}
 
 
@@ -181,7 +192,7 @@ def facts(pptx):
                 sz = 0.0
             lat = rpr.find(_A + "latin")
             runs.append((sz, _face(lat.get("typeface") if lat is not None else None),
-                         (t.text or "").strip()))
+                         (t.text or "").strip(), _drawn_face(rpr, t.text)))
         if n == 1:
             best = None
             for sh in slide.shapes:
@@ -197,8 +208,8 @@ def facts(pptx):
                     best = (big, sh)
             if best:
                 cover_block = _block_rect(best[0], best[1])
-                lat = next((r.find(_A + "latin") for r in best[1]._element.iter(_A + "rPr") if r.find(_A + "latin") is not None), None)
-                title_face = _face(lat.get("typeface")) if lat is not None else None
+                said = ((r.find(_A + "rPr"), r.findtext(_A + "t") or "") for r in best[1]._element.iter(_A + "r"))
+                title_face = next((f for f in (_drawn_face(p, t) for p, t in said if p is not None and t.strip()) if f), None)
     ground = max(grounds, key=grounds.get) if grounds else None
     sized = [r for r in runs if r[0] > 0 and r[1]]
     display = max(sized, key=lambda r: r[0])[1] if sized else None
@@ -209,14 +220,16 @@ def facts(pptx):
         top = max(r[0] for r in sized)
         below = [r for r in sized if r[0] < top] or sized
         body_faces = {}
-        for _sz, face, _t in below:
+        for _sz, face, _t, _drawn in below:
             body_faces[face] = body_faces.get(face, 0) + 1
         body = max(body_faces, key=body_faces.get) if body_faces else None
+        drawn = [r[3] for r in below if r[3]]
     else:
-        body = None
+        body, drawn = None, []
     return {"ground": ground, "colours": colours, "display": display, "body": body,
+            "body_face": max(drawn, key=drawn.count) if drawn else None,
             "cover_block": cover_block, "canvas_w": W, "grounds": sorted(grounds),
-            "faces": {r[1] for r in runs if r[1]}, "title_face": title_face}
+            "faces": {f for r in runs for f in (r[1], r[3]) if f}, "title_face": title_face}
 
 
 def picked(gates, directions):
