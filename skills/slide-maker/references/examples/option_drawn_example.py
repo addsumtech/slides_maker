@@ -15,6 +15,7 @@ boxes round text, three or four soft hues each meaning one thing (sea, river, la
 from the sea side, so water, doors and hulls run from bright to dark the same way (na.lit, na.haze) and the doors throw a shadow.
 """
 import math
+import random
 
 import deckkit as dk
 import line_words
@@ -52,8 +53,9 @@ def barrier(shut, c, ships=(), calm=()):
         edge = [at(1, a, ARM + THICK) for a in arc]
         w.poly("sea", [(-3000, HALF)] + edge + [(x, -y) for x, y in reversed(edge)] + [(-3000, -HALF)], bleed=True, angle=0,
                fill=[(0, c["deep"], 1), (.72, c["deep"], 1), (.93, c["sea"], 1), (1, c["glint"], 1)])       # it piles up, bright, against the doors
-    for i in range(54):                                                         # long low waves, over sea and river
-        x, y, far = -1150 + (i * 137) % 1900, -HALF + 12 + (i * 61) % (2 * HALF - 30), 60 + 17 * (i % 6)
+    r = random.Random(4)                                                        # the same waves in every shot
+    for i in range(54):                                                         # long low waves, over sea and river: one to a cell, anywhere in it
+        x, y, far = -1150 + (i % 9 + r.random()) * 211, 12 - HALF + (i // 9 + r.random()) * 55, r.uniform(60, 145)
         if any(a < x + far and x < b for a, b in calm):
             continue
         w.poly("wave%d" % i, na.curve((x, y), (x + far * .3, y - 7), (x + far * .7, y - 7), (x + far, y), (x + far * .7, y + 2), (x + far * .3, y + 2), (x, y)),

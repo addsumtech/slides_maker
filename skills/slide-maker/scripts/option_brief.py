@@ -15,7 +15,7 @@ from pathlib import Path
 ME = Path(__file__).resolve().parent / "option_pages.py"
 
 BRIEF = """THE OPTIONS PAGE: three looks the user picks one from, as real slides. Everything this step needs is on this screen.
-Read no reference and no script's source for it: the effort belongs in the pages.
+Read no reference and no script's source for it, and write no notes, README or review file: the effort belongs in the pages.
 
 THE OCCASION
 {occasion}
@@ -41,8 +41,8 @@ below answers to it.
       `--looks` shows all thirty in one picture, `--try <name>,<name>` sets up to three in the user's words. Ask of each: 1. Was it made for
       such an occasion, and would this user show it there as it is? 2. Does its world say something true about the subject? A ledger for a
       quarter's figures does; a sports board for "team spirit" is a pun. 3. Can its pages carry what this deck is made of (figures, long
-      text, the user's photographs: those marked (P) are built on them)? Three yeses: it takes the place. One no, or the user has turned it down, or their last deck wore it: it is out. Never the least bad one. Record
-      direction_gate.native_fit {{"language": "<name>", "why": "..."}}, or {{"language": "none", "nearest": "<name>", "why": "<the question it failed, or: turned down, worn last>"}}.
+      text, the user's photographs: those marked (P) are built on them)? Three yeses: it takes the place. One no, or turned down, or worn by their last deck: it is out. Never the least bad one.
+      Write which into <deck folder>/.deck-gates.json: {{"direction_gate": {{"native_fit": {{"language": "<name>", "why": "..."}}}}}}, or {{"language": "none", "nearest": "<name>", "why": "<the question it failed>"}}.
    c. EVERY OTHER PLACE IS A NEW DESIGN of yours, so there is always one:
         watched   a look fits: 1 ready + 2 new            none fits: 3 new
         read      a look fits: 1 ready + 1 new + 1 structured      none fits: 2 new + 1 structured
@@ -54,7 +54,7 @@ below answers to it.
    What can carry one, a different answer for each:
    - a THING of the occasion, drawn: the stage and its curtain, the product, the vine, the bridge. `--new "<Name>"` starts it.
    - a PICTURE made for it{picture}. Ask for the
-     scene with its light, a quiet part for the words, no letters; one or two per option, cropped anew on each page, words native on top.
+     scene with its light, a quiet part for the words, no letters; one or two per option, never the same view on two pages, words native on top.
    - TYPE as the picture: the words of the occasion as large as the page holds, on fields of strong colour that change from page to page.
    - LIGHT, PATTERN or MATERIAL over the whole page: fireworks, confetti, ripples, woven cloth, paper, neon. Words stand in its quiet part.
    The object may come from the trade: a bicycle chain's quarterly review has the bicycle. With none at all (a policy, a budget), draw
@@ -69,14 +69,15 @@ below answers to it.
      curve() bends an outline: nothing alive or cloth has straight edges.
    - SIZE. The picture fills the page and runs off it; the title is large enough for the last row (a stage: 80 points and more; a talk: 50).
    - A NEW COMPOSITION PER PAGE in one world: other camera, other side, other half dark. Never four times a title on top and a row below.
-   - INNER PAGES carry the idea like the cover: with the words of `steps` covered, what is left tells how many there are and (drawn,
-     pictured) what each does. A list on the ground is no page, however it is indented.
+   - INNER PAGES carry the idea like the cover: with the words of `steps` covered, what is left tells how many there are and what each
+     does. Draw it or picture it; what nobody would know at a glance from a few lines, take from one icon family (`icons.icon_png`). A list on
+     the ground is no page.
    - COLOUR from the thing itself: one ground, one lead, two or three more, each meaning something.
    - WORDS lie on no busy part, no line touches them, and nobody has to search for them.
 
 5. THE LOOP
    a. {python} {me} <deck folder>/_directions --images photos|illustrations|none     builds, checks, writes pages/all.jpg; mend every line marked with a cross
-   b. LOOK at pages/all.jpg, then at each page at full size. Write down the three weakest points of each of your own options, as a demanding art
+   b. LOOK at pages/all.jpg, then at each page at full size. Name the three weakest points of each of your own options, as a demanding art
       director would; mend them and build again.
    c. The command then prints a short text for one fresh reader. Replace the option that reader finds weakest or made for something else. Once.
    d. Give the user the link it prints, and which one you would take and why, in a sentence.

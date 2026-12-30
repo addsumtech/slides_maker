@@ -310,8 +310,9 @@ def none_fits_fault(directions, fit=None):
     if (isinstance(fit, dict) and str(fit.get("language") or "").strip().lower() == "none" and fit.get("nearest") in ALL_LANGS
             and len(str(fit.get("why") or "").strip()) >= 8):
         return None
-    return ('no ready-made look is offered: record direction_gate.native_fit: {"language": "none", "nearest": "<the closest '
-            'one>", "why": "<what about this user, this occasion or this content it does not fit>"}')
+    return ('no ready-made look is offered: say why in the deck folder\'s .deck-gates.json (no other file is read): {"direction_gate": '
+            '{"native_fit": {"language": "none", "nearest": "<the closest one>", "why": "<what about this user, this occasion or this '
+            'content it does not fit>"}}}')
 
 
 def native_fault(images, directions, fit=None):

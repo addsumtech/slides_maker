@@ -1478,7 +1478,7 @@ def set_font(run, size, color, bold=False, italic=False, font=None, ea=None):
         raise ValueError("text colour {!r}: pass an RGBColor, 'RRGGBB' hex or an (r, g, b) tuple of 0-255 "
                          "ints".format(color))
     run.font.color.rgb = rgb
-    eaf = ea or EAFONT                     # also tag CJK font when set (mixed CN/EN stays correct)
+    eaf = ea or (font if _draws_cjk(font, getattr(run, "text", "")) else EAFONT)      # also tag CJK font when set (mixed CN/EN stays correct)
     if eaf:
         _apply_ea(run, _ea_for_text(eaf, getattr(run, "text", "")))   # a face that cannot draw the script yields
         if getattr(run, "text", "") == "√":          # a Chinese face's root carries a loose bar and a gap: √‾ dₖ
@@ -1508,6 +1508,12 @@ _CJK_ORD = ((0x1100, 0x11FF),   # Hangul Jamo (NFD-decomposed Korean)
 def _has_cjk(s):
     """True if the string contains any CJK-context glyph (the leading/EA-font classifier)."""
     return any(a <= ord(ch) <= b for ch in s for a, b in _CJK_ORD)
+
+
+def _draws_cjk(face, text):
+    """Is `face` one that draws the CJK glyphs of `text`? Then whoever named it for this run meant them: PowerPoint's own font
+    box sets both slots too. Known by name, or by the installed file's own glyphs (a list never knows every Chinese face)."""
+    return bool(face) and _has_cjk(text or "") and (_is_cjk_face(face) or _face_covers(face, "".join(c for c in text if _has_cjk(c))) is True)
 
 
 CJK_SPACING = None        # 盘古之白 convention: None (default) | 'spaced' (insert ONE ASCII space at
@@ -1897,14 +1903,9 @@ def text(slide, x, y, w, h, runs, align=PP_ALIGN.LEFT, anchor=MSO_ANCHOR.TOP,
             p.line_spacing = CJK_LS if any(_has_cjk(t) for (t, *_rest) in para) else 1.0
         for _run in para:
             (txt, size, color, bold, italic, *rest) = _run
-            # rest = [latin_face, ea_face] — the SEVENTH slot is the East-Asian face, and it
-            # exists because the sixth one cannot do that job. A run tuple's font goes to
-            # <a:latin>, and CJK glyphs render from <a:ea>, so on a Chinese deck a display face
-            # named in slot 6 reached only the Latin characters. Measured by pixels: swapping
-            # EAFONT changed 25,570 px of a rendered CJK title while swapping the run tuple's
-            # font changed none of the CJK glyphs at all. Omitting it (the default) keeps the
-            # old behaviour exactly — set_font falls back to EAFONT — so every existing call
-            # is unaffected.
+            # rest = [latin_face, ea_face] — the SEVENTH slot is the East-Asian face: CJK glyphs
+            # render from <a:ea>, Latin ones from <a:latin>. Without it set_font gives CJK glyphs
+            # the sixth slot's face where that face draws them, and EAFONT where it is a Latin one.
             for r in _add_runs(p, txt, rest[0] if rest else None):
                 set_font(r, size, color, bold, italic,
                          rest[0] if rest else None,
@@ -4902,7 +4903,7 @@ def picture(slide, path, x, y, w, h, fit="contain", alt=None, round=False, r=Non
     from PIL import Image
     if not os.path.exists(path):
         raise FileNotFoundError(f"picture(): image not found: {path} — generate it first, or fix the path")
-    path = _upright(path)
+    path = _upright(os.fspath(path))         # a pathlib.Path too: python-pptx takes a string or an open file
     with Image.open(path) as im:
         iw, ih = im.size
     if iw <= 0 or ih <= 0:
@@ -13305,6 +13306,8 @@ _CJK_FACES = (
     "pingfang", "hiragino", "yu gothic", "yu mincho", "meiryo", "ms gothic", "ms mincho",
     "noto sans cjk", "noto serif cjk", "source han", "nanum", "malgun", "batang", "gulim",
     "wenquanyi", "lisu", "youyuan", "stsong", "stkaiti", "stheiti", "sthei", "apple ligothic",
+    "lantinghei", "yuanti", "dengxian", "lxgw", "noto sans sc", "noto sans tc", "noto sans jp", "noto sans kr",
+    "noto serif sc", "noto serif tc", "noto serif jp", "noto serif kr",
 )
 
 
@@ -13316,21 +13319,18 @@ def _is_cjk_face(name):
 def _cjk_face_faults(prs):
     """A CJK face named where it cannot reach a single CJK glyph.
 
-    A run tuple carries ONE font slot in position 6, and it writes `<a:latin>`. CJK glyphs render
-    from `<a:ea>`, which takes EAFONT unless a run says otherwise. So on a Chinese deck an author who
-    writes `(title, 40, INK, True, False, "Songti SC")` has set the Latin face of a run whose Latin
-    content is a stray acronym, and every Chinese character in it still renders in EAFONT. Measured
-    by pixels on a real build: swapping EAFONT changed 25,570 px of a rendered CJK title while
-    swapping the run tuple's font changed none of the CJK glyphs. The declared display face reached
-    zero of the characters it was chosen for, and nothing said a word — the deck LOOKED right only
-    because EADISPLAY happened to be set to the same face for the components that read it.
+    CJK glyphs render from `<a:ea>`, and python-pptx's `run.font.name` writes `<a:latin>` only. So a
+    title given `run.font.name = "Songti SC"` keeps every Chinese character in the face it had
+    (measured by pixels on a real build: swapping EAFONT changed 25,570 px of a rendered CJK title,
+    swapping the Latin face none of its CJK glyphs), and nothing says a word.
 
-    This is the rule being WRONG rather than missing, which is the worse kind: the author followed
-    the documented call shape and got a silent no-op. deckkit.text() now accepts a SEVENTH slot for
-    the East-Asian face; this check is what makes the sixth-slot mistake audible.
+    text() and set_font() fell into the same hole until 2026-12-30, when an agent that had named a
+    face for each of its options found all of them in one: they now give the named face to the glyphs
+    it draws (_draws_cjk). What is left for this check is the run set by hand, and the run whose two
+    slots name two different CJK faces.
 
-    Silent on: a Latin-only run (no CJK to reach), a run whose ea already equals the named face
-    (the author set both, deliberately), and any deck that never names a CJK face in slot 6.
+    Silent on: a Latin-only run (no CJK to reach), a run whose ea already equals the named face,
+    and any deck that never names a CJK face in the Latin slot.
     """
     out = []
     for n, slide in enumerate(prs.slides, 1):
@@ -13357,8 +13357,8 @@ def _cjk_face_faults(prs):
                         out.append((n, "WARN", "CJK_FACE_UNREACHED",
                                     f"{latf!r} is a CJK face but it is set as this run's LATIN font, "
                                     f"so it reaches none of {t.strip()[:12]!r} — those glyphs render "
-                                    f"in {eaf or 'EAFONT'}. A run tuple's 6th slot is the Latin face; "
-                                    "pass the East-Asian face as the SEVENTH: "
+                                    f"in {eaf or 'EAFONT'}. python-pptx's font.name sets the Latin slot "
+                                    "only: use dk.set_font(run, size, colour, font=face), or text() with "
                                     "(text, size, colour, bold, italic, latin_face, ea_face)"))
                     except Exception:
                         pass

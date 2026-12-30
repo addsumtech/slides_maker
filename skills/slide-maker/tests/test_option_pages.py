@@ -302,6 +302,9 @@ with contextlib.redirect_stdout(io.StringIO()) as said:
     check(op.start(nd, "Tide gauge") == 0 and op.start(nd, "Tide gauge") == 2, "--new writes once and never overwrites")
 ds = json.loads((nd / "directions.json").read_text(encoding="utf-8"))
 check(len(ds) == 1 and ds[0]["draw"] == "tide_gauge.py" and op.complete(ds)[1] == [] and "words.json" in said.getvalue(), "--new lists the option: {}".format(ds))
+kit = {"__file__": str(nd / "tide_gauge.py")}
+exec(compile((nd / "tide_gauge.py").read_text(encoding="utf-8"), "tide_gauge.py", "exec"), kit)
+check(all(n in kit for n in ("icons", "random", "HERE", "na", "sc")) and kit["HERE"] == nd, "the file --new writes runs, and has at hand what its kit names")
 with contextlib.redirect_stdout(io.StringIO()):
     check(op.start(nd, "Front page", "broadsheet") == 0 and op.start(nd, "Lost", "nope") == 2, "--on starts pages on a ready-made look, and knows its names")
 ds = json.loads((nd / "directions.json").read_text(encoding="utf-8"))

@@ -857,6 +857,22 @@ def unlit(pptx):
     return flat if flat > 20 else 0
 
 
+def same_view(pptx):
+    """The pages of a file that show one picture, cut the same way, over a third of the page and more: [[1, 2], ...]."""
+    from pptx import Presentation
+    prs, seen = Presentation(str(pptx)), []
+    for n, s in enumerate(prs.slides, 1):
+        for x in _flat(s.shapes):
+            if x.shape_type == 13 and x.width * x.height * 3 > prs.slide_width * prs.slide_height:
+                cut = (x.crop_left, x.crop_top, x.crop_right, x.crop_bottom)
+                same = next((p for sha, c, p in seen if sha == x.image.sha1 and all(abs(a - b) < .08 for a, b in zip(c, cut))), None)
+                if same is None:
+                    seen.append((x.image.sha1, cut, [n]))
+                elif n not in same:
+                    same.append(n)
+    return [p for _sha, _cut, p in seen if len(p) > 1]
+
+
 # ── start a drawn option ──────────────────────────────────────────────────────────────────────────────────────
 SCAFFOLD = '''"""{name}: an option made for this topic.
 
@@ -876,14 +892,18 @@ SCAFFOLD = '''"""{name}: an option made for this topic.
 references/examples/option_drawn_example.py is one finished, for another topic. Take its method, not its look.
 """
 import math
+import random
+from pathlib import Path
 
 import deckkit as dk
+import icons
 import line_words                  # line_words.fit(words, width, size, face, bold=True) -> the lines of a heading
 import native_art as na
 import scene as sc                 # a World is drawn once in the thing's own units; shoot() is a camera, and cuts at its edge
 
 PAPER, INK, MUTE = "F5F4EF", "1E2A30", "5E6B70"        # the ground, one ink, then 3-4 colours taken from the thing, each with a meaning
 W, H = 13.333, 7.5                 # inches; another page size: prs.slide_width.inches in setup()
+HERE = Path(__file__).parent       # pictures and icons are kept beside this file
 
 # THE KIT. A fill is "RRGGBB" or light, running along `angle` (0 left to right, 90 top to bottom):
 #   na.lit("B5121B") cloth, paper, wood · na.metal("D9A441") gold, steel · na.haze("FFE6A8", .5) a beam, glass · [(0, "RRGGBB", 1), (1, "RRGGBB", 0)] your own
@@ -895,6 +915,9 @@ W, H = 13.333, 7.5                 # inches; another page size: prs.slide_width.
 #   the camera                T = thing(.5).shoot(s, window=(x, y, wide, high), **sc.fit(thing(.5), (wide, high)))
 #                             one camera for all steps: sc.fit([thing(0), thing(.5), thing(1)], (wide, high))
 #                             sc.callout(s, T, (part x, part y), x, y, head, line, size=22) sets words and a line from them to the part
+#   a small symbol            dk.icon(s, icons.icon_png("phosphor-light:trophy", str(HERE / "cup.png"), color="D9A441", px=512), x, y, 1.6); names on
+#                             phosphoricons.com. One family on every page: thin lines for a stage, "tabler:" or "phosphor-duotone:" for a report
+#   scattered (sparks, stars) one to each cell of a grid, anywhere in it: x = (col + r.random()) * wide, r = random.Random(7). i * k % n makes rows
 
 
 def setup(prs):
@@ -1260,6 +1283,9 @@ def main(argv=None):
         if names and d.get("draw") and unlit(folder / "pages" / (chr(ord("A") + i) + ".pptx")):
             print("      [light] every shape is one flat colour. Unless that is the style (cut paper, a poster), give the main ones light: "
                   "na.lit, na.metal, na.haze, na.radial_glow")
+        for pages in same_view(folder / "pages" / (chr(ord("A") + i) + ".pptx")) if names and what == "drawn" else ():
+            print("      [again] pages {} show the same view of one picture. Unless it is only the ground (paper, stars), give each its own: another "
+                  "part of it (picture(focus=...)), or a second picture".format(" and ".join(map(str, pages))))
         if what == "structured" and not d.get("form"):
             print('      [form] none named, so these are the cards. --forms lists thirteen, and how to write another; if one suits this deck better, set "form"')
     of_the_set = mix_faults(ds, words) + alike(folder, ds, built, words.get("colours")) if len(ds) > 1 else []

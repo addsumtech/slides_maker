@@ -138,6 +138,13 @@ for deck, fill in ((dark, "8FA878"), (light, na.lit("8FA878"))):
         na.poly(p, [(.2 + i * .5, 1), (.5 + i * .5, .6), (.6 + i * .5, 1.4)], fill=fill)
     deck.save(str(td / "leaves.pptx"))
     check(bool(op.unlit(td / "leaves.pptx")) is (deck is dark), "a drawing of flat shapes is named, a lit one is not")
+from PIL import Image
+shot, deck = td / "stage.png", dk.blank_deck(13.333, 7.5)
+Image.effect_noise((1600, 900), 60).convert("RGB").save(shot)
+for x, wide, focus in ((0, 13.333, (.5, .5)), (0, 13.333, (.5, .5)), (6.8, 6.533, (.8, .5)), (0, 2.0, (.5, .5)), (3, 2.0, (.5, .5))):
+    dk.picture(dk.add_slide(deck), shot, x, 0, wide, 7.5 if wide > 2 else 1.125, fit="cover", focus=focus, alt="")      # a pathlib.Path is a path
+deck.save(str(td / "views.pptx"))
+check(op.same_view(td / "views.pptx") == [[1, 2]], "one view on two pages is named; another part of the picture, or a small one, is not: {}".format(op.same_view(td / "views.pptx")))
 
 # 3. words across several fields are judged by none of them, and not by the page behind them
 for cols, seen in ((["FF6B4A", "FFC93C", "FF7EB6", "35D0BA", "B79CFF"], False), ([], True), (["1E0E3F"], True),
@@ -236,6 +243,8 @@ check(op.recorded_fit(use_dir) is None, "no record beside the options: nothing i
 (use_dir.resolve().parent / ".deck-gates.json").write_text(json.dumps({"direction_gate": {"native_fit": fit}}), encoding="utf-8")
 check(op.recorded_fit(use_dir) == fit and dd.none_fits_fault(built_own, op.recorded_fit(use_dir)) is None and dd.none_fits_fault(built_own),
       "a reason already on record is not asked for again")
+check(all(".deck-gates.json" in t and '"direction_gate"' in t for t in (dd.none_fits_fault(built_own), option_brief.brief("a gala"))),
+      "the file the reason goes into is named: a run kept it in one of its own, which nothing reads")
 for use in (None, "party", "watched", "read: ", "asked: x"):
     (use_dir / "words.json").write_text(json.dumps(dict(WORDS, **({"use": use} if use else {}))), encoding="utf-8")
     told = io.StringIO()

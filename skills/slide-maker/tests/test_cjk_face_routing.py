@@ -2,24 +2,25 @@
 # -*- coding: utf-8 -*-
 """On a 中文 deck the declared display face reached ZERO glyphs, and nothing said a word.
 
-A run tuple carries one font slot, in position 6, and it writes `<a:latin>`. CJK glyphs render
-from `<a:ea>`, which takes EAFONT unless the run says otherwise. So an author who writes
+CJK glyphs render from `<a:ea>`; a run tuple's sixth element wrote `<a:latin>` alone. So an author who wrote
 
     (title, 40, INK, True, False, "Songti SC")
 
-on a Chinese title has set the LATIN face of a run whose Latin content is a stray acronym, and
-every Chinese character still renders in EAFONT. Measured by pixels on a real build: swapping
+on a Chinese title had set the LATIN face of a run whose Latin content is a stray acronym, and
+every Chinese character still rendered in EAFONT. Measured by pixels on a real build: swapping
 EAFONT changed 25,570 px of a rendered CJK title while swapping the run tuple's font changed none
 of the CJK glyphs at all. The deck LOOKED right only because EADISPLAY happened to hold the same
 face for the components that read it — the hand-written titles were a different face entirely,
 across 6 of 14 slides, for the whole build.
 
 This is the dangerous shape: the rule was WRONG rather than missing. The author followed the
-documented call shape and got a silent no-op. So the fix is two-sided — `text()` gained a SEVENTH
-slot for the East-Asian face, and `CJK_FACE_UNREACHED` makes the sixth-slot mistake audible.
+documented call shape and got a silent no-op. First `text()` gained a SEVENTH slot for the East-Asian
+face and `CJK_FACE_UNREACHED` made the mistake audible; agents went on making it (a Codex run found its
+three options, each with a face of its own, all in one, 2026-12-30), so one face that draws the run's
+CJK glyphs is now given to them. The check stays for runs set by hand.
 
-Backward compatibility is asserted run by run: 5- and 6-element tuples must behave exactly as
-before, because every existing deck and every component in the library is built from them.
+Asserted run by run: a tuple with no face, or with a Latin one, behaves exactly as before, because every
+existing deck and every component in the library is built from them.
 
 Run:  python3 tests/test_cjk_face_routing.py
 """
@@ -83,17 +84,35 @@ def main():
     check("a Latin-only run may still name an ea face without harm",
           faces(("Leiden", 20, dk.DEEP, False, False, "Arial", "KaiTi"))[0] == "Arial")
 
-    # ---- CJK_FACE_UNREACHED: fires on the exact mistake --------------------------------
-    found = codes((CJK, 40, dk.DEEP, True, False, "Songti SC"))
-    check("a CJK face in slot 6 on a CJK run is reported", len(found) == 1, found)
-    check("the report names the call shape that fixes it",
-          found and "SEVENTH" in found[0][3])
+    # ---- one CJK face named for a CJK run is meant for its CJK glyphs ------------------
+    for face in ("Songti SC", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Lantinghei SC"):
+        check("%s alone in slot 6 reaches the CJK glyphs, and nothing is reported" % face,
+              faces((CJK, 40, dk.DEEP, True, False, face)) == (face, face)
+              and codes((CJK, 40, dk.DEEP, True, False, face)) == [])
+    check("on a run without CJK it stays a Latin face", faces(("Leiden", 20, dk.DEEP, False, False, "Songti SC"))[1] == "Hiragino Sans GB")
+    covers = dk._face_covers
+    dk._face_covers = lambda face, text: True if face == "A Face No List Knows" else covers(face, text)
+    check("a face no list knows is recognised by its own glyphs",
+          faces((CJK, 40, dk.DEEP, True, False, "A Face No List Knows"))[1] == "A Face No List Knows")
+    dk._face_covers = covers
+
+    # ---- CJK_FACE_UNREACHED: what a run set by hand, or two different faces, still does -
+    def by_hand(face):
+        dk.FONT, dk.EAFONT = "Helvetica Neue", "Songti SC"
+        prs = dk.blank_deck()
+        s = dk.add_slide(prs)
+        dk.text(s, 0.6, 1.0, 8, 1.0, [[(CJK, 40, dk.DEEP, True, False)]], space_after=0, wrap=False)
+        list(s.shapes)[0].text_frame.paragraphs[0].runs[0].font.name = face
+        return [f for f in dk.lint_layout(prs, verbose=False) if f[2] == "CJK_FACE_UNREACHED"]
+    found = by_hand("PingFang SC")
+    check("a CJK face set with python-pptx's font.name on a CJK run is reported", len(found) == 1, found)
+    check("the report names the call that fixes it", found and "set_font" in found[0][3])
     # EAFONT is deliberately something none of these equals: a slot-6 face that MATCHES the deck's
     # EAFONT is not unreached (the glyphs do render in it), and that exclusion is asserted below.
     for face in ("PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Hiragino Sans GB",
                  "SimSun", "Malgun Gothic", "Source Han Serif", "KaiTi"):
-        check("%s in slot 6 is reported too" % face,
-              len(codes((CJK, 24, dk.DEEP, False, False, face), eafont="Songti SC")) == 1)
+        check("%s in the Latin slot beside another CJK face is reported" % face,
+              len(codes((CJK, 24, dk.DEEP, False, False, face, "Songti SC"))) == 1)
 
     # ---- and the silent half, which is what makes it usable ----------------------------
     check("the SEVENTH slot used correctly is silent",
@@ -111,7 +130,7 @@ def main():
     dk.FONT, dk.EAFONT = "Helvetica Neue", "Hiragino Sans GB"
     prs = dk.blank_deck()
     s = dk.add_slide(prs)
-    dk.text(s, 0.6, 1.0, 8, 1.0, [[(CJK, 40, dk.DEEP, True, False, "Songti SC")]],
+    dk.text(s, 0.6, 1.0, 8, 1.0, [[(CJK, 40, dk.DEEP, True, False, "Songti SC", "KaiTi")]],
             space_after=0, wrap=False)
     try:
         dk.lint_layout(prs, verbose=False, strict=True)
