@@ -49,6 +49,7 @@ _TEXT = {
     "zh": {
         "head": "告诉用户（第 {k}/{n} 步）：",
         "brief": "需求已确认。下一步：规划内容和设计。",
+        "look": "需求已确认。下一步：先定样式，再规划内容和设计。",
         "plan": "内容和设计方案已定。下一步：生成第一版页面。",
         "preview": ("第一版已经生成，共 {slides} 页，先给你看全貌：{contact}\n"
                     "接下来我会逐页检查、修正，再请独立评审把关。你现在就可以提意见"
@@ -64,6 +65,7 @@ _TEXT = {
     "en": {
         "head": "TELL THE USER (step {k}/{n}):",
         "brief": "Your brief is confirmed. Next: planning the content and the design.",
+        "look": "Your brief is confirmed. Next: settling the look, then planning the content and the design.",
         "plan": "The content and design plan is set. Next: building the first version of the slides.",
         "preview": ("The first version is built, {slides} slides — here is the whole deck: {contact}\n"
                     "Next I check and fix every slide, then an independent reviewer checks it. You can "
@@ -99,6 +101,17 @@ def _lang(deck_dir):
     if v.startswith("zh") or "中" in v or "chinese" in v or "汉" in v:
         return "zh"
     return "en"
+
+
+def _look_open(deck_dir):
+    """No record in the folder names a look the user chose: that choice comes before any plan."""
+    for name in RECORDS:
+        try:
+            if json.loads((Path(deck_dir) / name).read_text(encoding="utf-8"))["direction_gate"]["picked"]:
+                return False
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+    return True
 
 
 def _asked_slides(deck_dir):
@@ -180,7 +193,7 @@ def announce(deck_dir, stage, *, slides=None, contact=None, once=True, out=None)
         if once and stage in seen:
             return ""
         t = _TEXT[_lang(deck_dir)]
-        body = t[stage].format(slides=slides if slides is not None else "?",
+        body = t["look" if stage == "brief" and _look_open(deck_dir) else stage].format(slides=slides if slides is not None else "?",
                                contact=contact or "render/contact.png")
         lines = [t["head"].format(k=STAGES.index(stage) + 1, n=len(STAGES)), "  " + body.replace("\n", "\n  ")]
         if stage in _LEFT:

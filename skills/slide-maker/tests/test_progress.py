@@ -76,6 +76,7 @@ check("state records the stage time and the slide count", "preview" in st.get("s
 en = deck_dir("en", "English")
 txt = P.announce(str(en), "brief")
 check("en deck: English, step 1/6", txt.startswith("TELL THE USER (step 1/6):") and "brief is confirmed" in txt, txt)
+check("the look comes before the plan while none is chosen", "settling the look" in txt, txt)
 check("no language recorded → English", P.announce(str(deck_dir("nolang")), "plan").startswith("TELL THE USER"))
 check("'bilingual EN+中文' reads as Chinese (the user wrote Chinese)", P._lang(str(deck_dir("bi", "bilingual EN+中文"))) == "zh")
 check("an unknown stage prints nothing", P.announce(str(en), "nonsense") == "")
