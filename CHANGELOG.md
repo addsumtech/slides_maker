@@ -9,8 +9,8 @@ section is a distilled summary — the full notes live on the
 
 ## [Unreleased]
 
-- **A retired Codex model no longer stops the pictures**: when `~/.codex/config.toml` names a model the account has lost, the image script now
-  says so in Codex's own words and goes on with one the account lists; `--model NAME` picks one. It used to say only "no image produced".
+## [7.1.0] — 2026-12-30
+
 - **Three options to pick from, and two questions settle which**: a deck that is watched (a gala, a launch on a stage, a story) gets three looks; one
   that is read, decided on or learned from gets two looks and one structured deck. A ready-made look takes one place at most, and only where it
   fits; every other look is designed for your topic, and no two of those share what carries them, their colours or their composition. What you ask
@@ -26,7 +26,7 @@ section is a distilled summary — the full notes live on the
   letters alone, so an agent that chose Songti for a title saw it in the deck's other face. A Latin face, or none, works as before.
 - **Why a ready-made look was offered or left out is written once, in `words.json`, on every host**: the build leaves it with the options, where both
   hand-off gates read it. Claude and Codex keep gate records of different names, and an agent could write it where its own gate did not look.
-- **What a second Codex run of the options still missed is on that one screen or in the build**: no notes and review files beside the pages, one
+- **That one screen, or the build, now also says**: no notes and review files beside the pages, one
   picture in the same cut on two pages (the build says so), where to take a symbol that a few lines would not make recognisable, and how to scatter
   sparks without the slanting rows a formula makes.
 - **A ready-made look is offered only when it fits you**: the agent sees all thirty in one picture (`--looks`), tries the likely ones on in your own
@@ -49,6 +49,8 @@ section is a distilled summary — the full notes live on the
 - **Figures still to come look like it**: while there are no numbers, the sample chart shows equal bars marked with a dash. Made-up unequal bars
   looked like a result, on the question the meeting was called for. The options are also held to what you turned down on earlier decks.
 - **A giant character is measured by the character**: one standing whole on the page was refused as running off it, for the empty lead of its line.
+- **A retired Codex model no longer stops the pictures**: when `~/.codex/config.toml` names a model the account has lost, the image script now
+  says so in Codex's own words and goes on with one the account lists; `--model NAME` picks one. It used to say only "no image produced".
 - **On Codex, a LibreOffice that the sandbox stops is named at once**, with what to do about it, and one that hangs is ended together with everything
   it started. A render that is stopped from outside leaves none running. It used to wait for minutes and say that no PDF came out.
 - **The classic structured deck comes in thirteen forms, not one**: soft cards, a ruled brief for a board, a report with a title bar and a
