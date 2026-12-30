@@ -1423,6 +1423,13 @@ jobs:
           grep -qE "(^[0-9]+ passed, 0 failed|\\] ok$)" /tmp/envensure.log || {
             echo "::error::test_env_ensure did not run to completion"; exit 1; }
 
+      - name: LibreOffice that cannot start here is said, not launched; a silent one is stopped, all of it
+        run: |
+          set -o pipefail
+          python tests/test_codex_host.py | tee /tmp/codex_host.log
+          grep -q "codex host: 0 failures" /tmp/codex_host.log || {
+            echo "::error::test_codex_host did not run to completion"; exit 1; }
+
       - name: Both runtimes gate the same concerns (the guard itself)
         run: |
           set -o pipefail

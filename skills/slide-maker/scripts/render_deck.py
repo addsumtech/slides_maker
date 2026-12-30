@@ -18,6 +18,7 @@ import json
 import os
 import re
 import shlex
+import signal
 import sys
 import shutil
 import tempfile
@@ -1176,6 +1177,98 @@ NOTES_FILTER = ('pdf:impress_pdf_Export:{"ExportOnlyNotesPages":{"type":"boolean
                 '"PDFUACompliance":{"type":"boolean","value":"true"}}')
 
 
+class OfficeBlocked(OSError):
+    """LibreOffice cannot run HERE; the message says what to do. Never the deck's fault."""
+
+
+def sandbox_block():
+    """Why LibreOffice cannot start in this process at all, or None. Asked BEFORE it is launched: macOS aborts it inside
+    Codex's sandbox every time (exit 134, no message), and each abort is a crash report on the user's screen."""
+    if sys.platform == "darwin" and os.environ.get("CODEX_SANDBOX") == "seatbelt":
+        return ("LibreOffice cannot start inside Codex's macOS sandbox. Nothing is wrong with the deck. Run this SAME command again "
+                "with escalated permissions (sandbox_permissions: \"require_escalated\"), and do the same from the first try for "
+                "every later command that renders: render_deck, deck_cycle --render, option_pages.")
+    return None
+
+
+def _cpu_seconds(pid):
+    """The processor time a process and everything it started have used (a wrapper script waits while the real program works); None
+    when that cannot be read."""
+    try:
+        said = subprocess.run(["ps", "-A", "-o", "pid=,ppid=,cputime="], capture_output=True, text=True, timeout=10).stdout
+        rows = [line.split() for line in said.splitlines() if len(line.split()) == 3]
+        ours, total = {str(pid)}, 0.0
+        for _ in range(4):                                     # program, wrapper, its children, theirs
+            ours |= {p for p, parent, _t in rows if parent in ours}
+        for p, _parent, clock in rows:
+            if p in ours:
+                days, _, clock = clock.rpartition("-")
+                used = 0.0
+                for part in clock.split(":"):
+                    used = used * 60 + float(part)
+                total += used + 86400 * int(days or 0)
+        return total if any(p == str(pid) for p, _parent, _t in rows) else None
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
+def _stop_all(proc):
+    """Stop a program and what it started. Homebrew's `soffice` is a script that waits for the real one: with only the script
+    stopped, LibreOffice ran on and its open pipe held this process for good."""
+    try:
+        os.killpg(proc.pid, signal.SIGKILL) if os.name == "posix" else proc.kill()
+    except OSError:                                            # gone in the meantime
+        pass
+    proc.communicate()
+
+
+OFFICE_POLL = 10            # seconds between two looks at a LibreOffice that has not finished
+
+
+def run_office(cmd, timeout=300):
+    """Run one LibreOffice conversion. Returns the CompletedProcess; raises OfficeBlocked, subprocess.TimeoutExpired or OSError.
+
+    A LibreOffice that uses no processor time between two looks is not converting, it is waiting for an answer nobody gives: after a
+    crash macOS asks "reopen its windows?", also of a --headless run (seen 2026-12-30: 300 s of nothing, then a message that
+    blamed the deck). It is stopped and started once more with a home folder of its own, where no crash is remembered."""
+    blocked = sandbox_block()
+    if blocked:
+        raise OfficeBlocked(blocked)
+    home = None
+    try:
+        for own_home in (False, True):
+            env = None
+            if own_home:
+                home = tempfile.mkdtemp(prefix="lo_home_")
+                env = dict(os.environ, CFFIXED_USER_HOME=home)
+            proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8",
+                                    errors="replace", env=env, start_new_session=os.name == "posix")
+            waited, used = 0, None
+            while True:
+                try:
+                    out, err = proc.communicate(timeout=min(OFFICE_POLL, timeout - waited))
+                    return subprocess.CompletedProcess(cmd, proc.returncode, out, err)
+                except KeyboardInterrupt:
+                    _stop_all(proc)
+                    raise
+                except subprocess.TimeoutExpired:
+                    waited += OFFICE_POLL
+                    now = _cpu_seconds(proc.pid) if sys.platform == "darwin" else None
+                    idle = now is not None and used is not None and now - used < 0.05
+                    used = now
+                    if waited < timeout and not idle:
+                        continue
+                    _stop_all(proc)
+                    if not idle:
+                        raise subprocess.TimeoutExpired(cmd, timeout)
+                    break
+        raise OfficeBlocked("LibreOffice starts and then does nothing, twice. Nothing points at the deck. Look for an open LibreOffice "
+                            "or crash dialog on the screen, close it, and run the same command again.")
+    finally:
+        if home:
+            shutil.rmtree(home, ignore_errors=True)
+
+
 def render_accessible_pdf(soffice, src, dest):
     """Export the DELIVERABLE pdf with PDF/UA, so the alt text reaches the reader. None on failure.
 
@@ -1189,8 +1282,7 @@ def render_accessible_pdf(soffice, src, dest):
         cmd = [soffice, "-env:UserInstallation=" + Path(profile.path).as_uri(),
                "--headless", "--convert-to", PDF_UA_FILTER, "--outdir", out, src]
         try:
-            r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                               text=True, encoding="utf-8", errors="replace", timeout=300)
+            r = run_office(cmd)
         except (subprocess.TimeoutExpired, OSError) as exc:
             # OSError too: a missing or unrunnable soffice must come back as "no accessible copy",
             # not as a traceback out of a public function an agent may call directly.
@@ -1242,8 +1334,7 @@ def render_notes_pdf(soffice, src, dest):
         cmd = [soffice, "-env:UserInstallation=" + Path(profile.path).as_uri(),
                "--headless", "--convert-to", NOTES_FILTER, "--outdir", out, src]
         try:
-            r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                               text=True, encoding="utf-8", errors="replace", timeout=300)
+            r = run_office(cmd)
         except (subprocess.TimeoutExpired, OSError) as exc:
             profile.release(discard=True)
             print("note: the speaker handout could not be rendered (%s); the deck itself is "
@@ -1280,8 +1371,10 @@ def _render_pdf(soffice, src, outdir):
         cmd = [soffice, "-env:UserInstallation=" + Path(profile.path).as_uri(),
                "--headless", "--convert-to", filt, "--outdir", outdir, src]
         try:
-            result = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                    text=True, encoding="utf-8", errors="replace", timeout=300)
+            result = run_office(cmd)
+        except OfficeBlocked as exc:
+            profile.release(discard=True)
+            die(str(exc))
         except subprocess.TimeoutExpired:
             profile.release(discard=True)
             die("LibreOffice render exceeded 300s and was killed — the .pptx may be malformed or "

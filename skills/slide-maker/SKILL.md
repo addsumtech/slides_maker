@@ -1804,9 +1804,9 @@ first: it maps every error surface (build exceptions · `lint_layout` codes · r
 you surface a finding to the user (in a checkpoint, FYI, or hand-off), say it in that page's
 plain language — *what broke, why, and the fix applied or proposed* — never as a raw lint code
 the user would need documentation to decode.
-**Codex sandbox note:** LibreOffice may abort or produce no PDF when launched inside a managed
-sandbox even though `check_env.py` passes; in that case rerun only the render command with elevated /
-unsandboxed execution, then continue the normal render -> lint -> critic loop. This is an environment
+**Codex sandbox note:** macOS aborts LibreOffice inside Codex's sandbox. The scripts say so before they launch it: run
+the SAME command again with escalated permissions, and every later one that renders from the first try. In another
+managed sandbox a render that produces no PDF gets the same rerun. This is an environment
 permission issue, not evidence that the deck is malformed.
 
 **Then run the layout lint** — `python3 scripts/lint_deck.py <deck.pptx>` (add `--json out.json` for a structured copy of findings + the stats block — hand THAT to dispatched critics instead of re-parsing console text; the lint auto-reads the `./render` PNGs beside the deck to add the colour/value-pacing row + the `FLAT RHYTHM` warn, or pass `--renders <dir>` — silently skipped when no renders exist, so it never changes a render-less run). `render_deck.sh` also emits `render/thumb_first.png` + `thumb_last.png` (~240px) for the critic's poster test. The build-time

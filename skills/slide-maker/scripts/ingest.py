@@ -286,7 +286,11 @@ def office(path, outdir="."):
     cmd = [soffice, "--headless", f"-env:UserInstallation=file://{profile}",
            "--convert-to", "pdf", "--outdir", workdir, path]
     try:
-        r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180)
+        from render_deck import OfficeBlocked, run_office      # the one place that knows how LibreOffice can fail to start
+        r = run_office(cmd, 180)
+    except OfficeBlocked as exc:
+        shutil.rmtree(workdir, ignore_errors=True)
+        _die(str(exc))
     except subprocess.TimeoutExpired:
         shutil.rmtree(workdir, ignore_errors=True)
         _die("LibreOffice conversion timed out (180s).")

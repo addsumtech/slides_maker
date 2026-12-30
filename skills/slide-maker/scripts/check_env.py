@@ -15,7 +15,7 @@ import tempfile
 
 # Reuse the one LibreOffice finder so check + render agree on what counts as "found".
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from render_deck import find_soffice  # noqa: E402
+from render_deck import find_soffice, sandbox_block  # noqa: E402
 
 # Copy-pasteable pip commands for THIS interpreter (handles python vs python3 vs py).
 PIP = '"{}" -m pip install'.format(sys.executable)
@@ -145,6 +145,8 @@ def ensure():
               "        macOS: brew install --cask libreoffice · Ubuntu: sudo apt install "
               "libreoffice · Windows: winget install TheDocumentFoundation.LibreOffice")
         return 3
+    if sandbox_block():
+        print("[env] " + sandbox_block())
     return 0
 
 
