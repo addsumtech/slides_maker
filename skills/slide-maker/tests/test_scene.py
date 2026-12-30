@@ -18,6 +18,7 @@ import io
 import pathlib
 import sys
 import tempfile
+import warnings
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "scripts"))
@@ -115,6 +116,20 @@ def main():
         x >= box[0] - 0.02 and y >= box[1] - 0.02 and x + ww <= box[0] + box[2] + 0.02 and y + hh <= box[1] + box[3] + 0.02
         for x, y, ww, hh in at), at)
     check("...and maps the world into it", abs(T(9, 6)[0] - 4.3) < 1e-6 and abs(T(9, 6)[1] - 4.6) < 1e-6, T(9, 6))
+    # a wheel the frame cuts used to vanish without a word (a repair chain's options, 2026-12-30)
+    bike, w3 = dk.add_slide(dk.blank_deck()), scene.World()
+    w3.disc("near_wheel", 0, 0, 4, line="1E2A30", line_w=3, bleed=True)
+    w3.disc("hub", 1.8, 1.8, .4, fill="1E2A30")
+    w3.rect("tag", 4.9, 1, .6, .4, fill="D9602B")
+    w3.rect("far_away", 40, 1, .6, .4, fill="D9602B")
+    with warnings.catch_warnings(record=True) as said:
+        warnings.simplefilter("always")
+        T = w3.shoot(bike, cx=0.2, view_w=10, cy=2, window=(1, 1, 5, 3))
+    kept = [str(sh.name) for sh in bike.shapes]
+    check("a circle the frame cuts shows the part that is in the frame, its rim not drawn along the cut",
+          sum("near_wheel" in n for n in kept) == 1 and all(dk._bbox_in(sh)[0] >= .99 for sh in bike.shapes if "near_wheel" in str(sh.name)), kept)
+    check("...and a part left out is named, one far outside is not", T.left_out == ["tag"] and any("tag" in str(m.message) for m in said),
+          (T.left_out, [str(m.message) for m in said]))
     # a roof set across two walls is one drawing, not a collision; a card laid half over the street is one
     pd, tmp = dk.blank_deck(13.333, 7.5), pathlib.Path(tempfile.mkdtemp(prefix="scene-"))
     one, w2 = dk.add_slide(pd), scene.World()

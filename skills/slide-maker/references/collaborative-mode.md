@@ -40,8 +40,8 @@ render **one real slide in the chosen style** and confirm it before the full bui
    occasion decides. What each kind asks beyond that screen:
    - **one or more made for this topic** (`"draw"`), at the level of the ready-made templates; give them the work. Each
      is carried by something else: a drawn thing, a picture made for it, very large type, light or pattern over the whole
-     page. When the topic has no object of its own (a quarterly review, a policy, a budget), take a visual language that
-     fits, another one than the set already offers, and draw one or two of its pages, the steps first
+     page. When neither the topic nor the trade it is about has an object of its own (a policy, a budget; a
+     quarterly review of repair shops has the bicycle on the stand), take a visual language that fits, another one than the set already offers, and draw one or two of its pages, the steps first
      (`--new "<Name>" --on <look>`). The template carries the rest, so this is also the safer one;
    - **a ready-made visual language** (`"vl"`), where one was made for this kind of occasion. Judge it by the user, not the
      title, with `--looks` and `--try` (`references/interview-protocol.md` → "Does a ready-made look fit THIS user?").

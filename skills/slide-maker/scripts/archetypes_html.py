@@ -62,7 +62,7 @@ _DEFAULTS = {
     "accents": None,
     "font_display": "Georgia, 'Times New Roman', serif",
     "font_body": "'Helvetica Neue', Arial, sans-serif",
-    "density": "minimal",
+    "density": "",              # shown when the direction states one
     # COMPOSITION — the axis this preview could not express before. Two directions can share a
     # palette family and still read as different decks if the ink lands somewhere else; the
     # converse (different hues, identical layout) is the "three colourways of one idea" failure.
@@ -651,7 +651,7 @@ def _direction_block(S, idx, deck_title="Deck Title", base=".", ui=None):
     name = S["name"]
     rat = f' — <span class="rat">{_esc(S["rationale"])}</span>' if S["rationale"] else ""
     fonts = (f'<span class="fmeta">display: {_esc(S["font_display"].split(",")[0])} · '
-             f'body: {_esc(S["font_body"].split(",")[0])} · {_esc(S["density"])}</span>')
+             f'body: {_esc(S["font_body"].split(",")[0])} {" · " + _esc(S["density"]) if S["density"] else ""}</span>')
     # each slide is laid out at ONE design size (560x315) and scaled to its cell — like a picture — so the page shows
     # the same composition at every window width; with px type and %-placed motifs, a narrow cell had moved the
     # motifs onto the words (tests/test_direction_cover_legibility.py probes two widths)

@@ -380,7 +380,7 @@ for text, want in (
         ("我们公司的年会，300 人，晚上六点开始", "celebration"), ("年终盛典暨颁奖晚宴", "celebration"), ("awards ceremony for our sales team", "celebration"),
         ("a slideshow for our wedding reception", "celebration"), ("2027届毕业典礼", "celebration"), ("会社の忘年会", "celebration"), ("송년회", "celebration"),
         ("annual meeting of the whole company", "all_hands"), ("中国物理学会年会口头报告", "conference_talk"), ("在学术年会上作报告", "conference_talk"),
-        ("公司股东年会", "exec_readout"), ("annual general meeting of shareholders", "exec_readout"), ("a talk about how a galaxy forms", None),
+        ("公司股东年会", "exec_readout"), ("annual general meeting of shareholders", "exec_readout"), ("our quarterly business review", "exec_readout"), ("a talk about how a galaxy forms", None),
         # traps: a retrospective is not a lesson, the Keynote APP is not a keynote, a seed is not a round
         ("lessons learned retrospective", None), ("make it in keynote please", None),
         ("a talk about seed germination", None), ("我们的培训手册里写了", "training")):

@@ -315,7 +315,7 @@ PURPOSES = (
         "A room that must DECIDE and has less time than you think. Minto applies literally: the "
         "answer first, the number that supports it, and the risk you are asking them to accept.",
         binds_on=("stakeholder readout", "investor readout", "board readout", "exec readout",
-                  "executive readout", "steering committee", "quarterly review", "board meeting",
+                  "executive readout", "steering committee", "quarterly review", "business review", "QBR", "board meeting",
                   "business case", "decision deck", "approval request", "proposal to leadership",
                   "proposal to management", "投资人汇报", "董事会", "管理层汇报",
                   "季度汇报", "立项", "决策汇报", "方案评审", "高层汇报",

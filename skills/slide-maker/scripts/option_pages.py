@@ -588,11 +588,16 @@ def form_faults(pptx, d, words, size, folder):
 
 
 # ── build one option (its own process) ────────────────────────────────────────────────────────────────────────
+FRAME = "[frame] "          # a note that is no fault: printed, never recorded
+
+
 def build_one(folder, index, out, size):
     import deckkit as dk
     d = json.loads((folder / "directions.json").read_text(encoding="utf-8"))[index]
     words = json.loads((folder / "words.json").read_text(encoding="utf-8"))
     prs, what, notes = dk.blank_deck(*size), kind(d), []
+    import scene
+    scene.LEFT_OUT.clear()
     if what == "structured":
         notes += build_structured(prs, d, words, out, folder)
     else:
@@ -614,6 +619,11 @@ def build_one(folder, index, out, size):
         notes += drawn_faults(pptx, out / "plain.pptx", words)
     if what == "structured" and structured_pages.own(d):
         notes += form_faults(pptx, d, words, size, folder)
+    if d.get("draw"):
+        page = {s.slide_id: n for s, n in zip(prs.slides, pages_of(words))}
+        for sid, keys in scene.LEFT_OUT:
+            notes.append(FRAME + "the {} page's frame cuts these parts, so they were left out: {}{}. Look: if the thing is still there without them, "
+                         "give them bleed=True, or move the camera away (scene.fit)".format(page.get(sid, "same"), ", ".join(keys[:6]), " ..." if len(keys) > 6 else ""))
     (out / "notes.json").write_text(json.dumps(notes, ensure_ascii=False), encoding="utf-8")
 
 
@@ -1162,6 +1172,7 @@ def main(argv=None):
     faults = 0
     built, looks = build_all(folder, size)
     for i, (d, (what, names, notes)) in enumerate(zip(ds, built)):
+        cut, notes = [n for n in notes if n.startswith(FRAME)], [n for n in notes if not n.startswith(FRAME)]
         d["pages"] = {"made": what, "files": ["pages/" + n for n in names], "faults": notes}
         if i in looks:
             d["pages"]["look"] = looks[i]                       # what the finished deck is held to (check_direction_applied.py)
@@ -1174,6 +1185,8 @@ def main(argv=None):
         for n in notes:
             faults += 1
             print("      ✗ " + n)
+        for n in cut:
+            print("      " + n)
         if names and d.get("draw") and unlit(folder / "pages" / (chr(ord("A") + i) + ".pptx")):
             print("      [light] every shape is one flat colour. Unless that is the style (cut paper, a poster), give the main ones light: "
                   "na.lit, na.metal, na.haze, na.radial_glow")

@@ -45,7 +45,8 @@ tone, colour and what they do not want. Every choice below answers to that line.
      differently from page to page, words and shapes set natively on top.
    - TYPE as the picture: the words of the occasion as large as the page holds, on fields of strong colour that change from page to page.
    - LIGHT, PATTERN or MATERIAL over the whole page: fireworks, confetti, ripples, woven cloth, paper, neon. Words stand in its quiet part.
-   A subject without an object of its own: draw one or two pages on a ready-made look instead (`--new "<Name>" --on <look>`).
+   Look for the object in the trade, not only in the occasion: a bicycle chain's quarterly review has the bicycle on the stand. When there
+   is none at all (a policy, a budget): draw one or two pages on a ready-made look instead (`--new "<Name>" --on <look>`).
 
 4. WHAT MAKES IT LOOK FINISHED. The options that were turned down as rough or plain lacked these:
    - LIGHT. A shape in one flat colour is clip art. Fill with na.lit("B5121B") for cloth, paper, skin, wood; na.metal("D9A441") for gold and

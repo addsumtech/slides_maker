@@ -33,14 +33,18 @@ continuous runs past the trim — ground, road, river, sky band, a curve — mar
 always may). `decor=True` marks a detail that belongs to an object — the windows of a tower, the leaves of
 a tree — so the 3:1 non-text contrast floor judges the object, not each of its parts.
 
-Nothing hangs off the page: a rectangle, picture or line the frame cuts is CLIPPED to the canvas (the
-render is identical, and the file opens as one page in PowerPoint, not a 50-inch drawing around it), and
-a circle the frame would cut is left out. Every shape is named `!!<key>+bleed:camera crop…` — the `!!` key pairs it with the same key on the
+Nothing hangs off the page: whatever the frame cuts and does not leave out is CLIPPED to the canvas (the
+render is identical, and the file opens as one page in PowerPoint, not a 50-inch drawing around it). What a camera
+left out it says: a warning names the parts, and `T.left_out` lists them. A wheel gone from a bicycle that is still there
+wants `bleed=True` on the wheel, or a camera a little further away (fit). Every shape is named `!!<key>+bleed:camera crop…` — the `!!` key pairs it with the same key on the
 neighbouring slide (Morph needs the WHOLE name identical, so the bleed declaration rides on every
 camera, cut or not), and `+bleed` is how deckkit's lint reads a deliberate crop. Text the camera cuts is dropped instead — a half word is
 never a design. LibreOffice renders each slide's end state only; the motion shows in PowerPoint.
 """
 from __future__ import annotations
+
+import math
+import warnings
 
 import deckkit as dk
 from deckkit import RGBColor
@@ -48,6 +52,9 @@ from pptx.util import Inches, Pt
 
 _CROP = "+bleed:camera crop, the world continues past the frame"
 _DECOR = "+bleed+decor:camera crop, a detail of a drawn object (the object carries the meaning)"
+
+
+LEFT_OUT = []      # (slide id, [keys]) for every camera that left parts out, which option_pages prints
 
 
 def _rgb(c):
@@ -137,8 +144,15 @@ class World:
             unit = a.get("kind") == "text" or sizes[(round(w, 2), round(h, 2))] >= 3
             return unit or max(ww / W, hh / H) < 0.5
 
-        dropped = [(x, y, w, h) for kind, key, (x, y, w, h), a, lod in self.items
-                   if kind != "line" and sliced(x, y, w, h, dict(a, kind=kind))]
+        gone = [(key, (x, y, w, h)) for kind, key, (x, y, w, h), a, lod in self.items
+                if kind != "line" and sliced(x, y, w, h, dict(a, kind=kind))]
+        dropped = [box for _key, box in gone]
+        T.left_out = [key for key, (x, y, w, h) in gone
+                      if T(x + w, 0)[0] > L and T(0, y + h)[1] > U and T(x, 0)[0] < R and T(0, y)[1] < B]
+        if T.left_out:
+            LEFT_OUT.append((slide.slide_id, T.left_out))
+            warnings.warn("scene: the frame cuts these parts, so this camera leaves them out whole: {}{} (bleed=True keeps a part and cuts it; "
+                          "or move the camera)".format(", ".join(T.left_out[:8]), " ..." if len(T.left_out) > 8 else ""), stacklevel=2)
         for kind, key, (x, y, w, h), a, lod in self.items:
             X, Y = T(x, y)
             ww, hh = w * s, h * s
@@ -164,11 +178,24 @@ class World:
                              line=a["line"], line_w=a["lw"] * min(max(s, 1.0), 3.0))
                 _light(shp, a)
             elif kind == "disc":
-                if X < L or Y < U or X + ww > R or Y + hh > B:
-                    continue                                # a circle cannot be clipped; it stays whole or out
-                shp = dk.disc(slide, X, Y, ww, fill=_flat_fill(a["fill"]), line=a["line"],
-                              line_w=a["lw"] * min(max(s, 1.0), 3.0))
-                _light(shp, a)
+                lw = a["lw"] * min(max(s, 1.0), 3.0)
+                if X < L or Y < U or X + ww > R or Y + hh > B:      # the part of the circle that shows
+                    ring = [(X + ww / 2 * (1 + math.cos(math.pi * i / 48)), Y + hh / 2 * (1 + math.sin(math.pi * i / 48))) for i in range(97)]
+                    pts = _clip_polygon(ring[:-1], L, U, R, B)
+                    if len(pts) < 3:
+                        continue
+                    import native_art as na
+                    shp = na.poly(slide, pts, fill=a["fill"], angle=a["angle"]) if a["fill"] is not None else None
+                    if a["line"] is not None:                       # its rim only where it is round: never along the cut
+                        if shp is not None:
+                            shp.name = "!!" + key + "_fill" + (_DECOR if a.get("decor") else _CROP)
+                        runs = [[(px + L, py + U) for px, py in run] for run in dk._clip_polyline([(px - L, py - U) for px, py in ring], W, H) or []]
+                        shp = _polyline(slide, runs, a["line"], lw, False) if runs else shp
+                    if shp is None:
+                        continue
+                else:
+                    shp = dk.disc(slide, X, Y, ww, fill=_flat_fill(a["fill"]), line=a["line"], line_w=lw)
+                    _light(shp, a)
             elif kind == "poly":
                 pts = _clip_polygon([T(*q) for q in a["pts"]], L, U, R, B)
                 if len(pts) < 3:

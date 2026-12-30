@@ -23,6 +23,8 @@ section is a distilled summary — the full notes live on the
   Both hand-off gates used to refuse such a set.
 - **An evening is planned as an evening**: galas, award nights, weddings and graduations are a kind of deck of their own, read by a hall and hosted by a
   person. A company's year-end party used to be planned as a staff meeting with a readout.
+- **A part the frame cuts no longer vanishes without a word**: a wheel at the edge of a drawn step picture is shown cut, and what a camera leaves
+  out is named, in the build and beside the option it belongs to.
 - **On Codex, a LibreOffice that the sandbox stops is named at once**, with what to do about it, and one that hangs is ended together with everything
   it started. It used to wait for minutes and say that no PDF came out.
 - **The classic structured deck comes in thirteen forms, not one**: soft cards, a ruled brief for a board, a report with a title bar and a
