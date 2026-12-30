@@ -16,8 +16,7 @@ colourways, and the invented option always looked weaker than the finished deck 
 Now each option is built as a .pptx, rendered, and shown as it really is:
 
   drawn      "draw": "<module>.py" in directions.json: the pages are made for THIS topic by the agent, carried by a drawn thing, a
-             picture made for it, very large type, or light and pattern over the whole page. At least one per set; two or
-             three where nothing ready was made for the occasion.
+             picture made for it, very large type, or light and pattern over the whole page. One to three per set.
   language   "vl": "<name>": a ready-made visual language composes the pages. Nothing to write. With "draw":
              "<module>.py" the pages you draw on it yourself (steps first) replace its own, each taking the kit as a third
              argument: def steps(s, w, k): x, y, width, height = k.frame(s, title=w["title"]). That also counts as an
@@ -29,7 +28,9 @@ Now each option is built as a .pptx, rendered, and shown as it really is:
              structure, "<module>.py", a form you write for it (--new "<Name>" --like <the nearest>).
   plain      a preset ("dna"): quiet pages in its register. Nothing to write. Only when the user asks for that register
              (minimal, dark business, terminal ...).
-Three options in all, and no kind has a reserved place: what suits this occasion decides (the user, 2026-12-30).
+Three options in all. A deck that is watched gets three looks, one that is read two looks and a structured deck; of the looks at most
+one is ready-made, and only where it fits, the others are made for the topic and differ in what carries them, in colours and in
+composition (the user, 2026-12-30; mix_faults and alike below hold it, --brief says how to decide).
 
 The folder holds two files. `directions.json`, the options in the order they are shown (a ready-made one needs only its name):
 
@@ -43,7 +44,8 @@ The folder holds two files. `directions.json`, the options in the order they are
 
 and `words.json`, the words every option shares:
 
-    {"title": "...", "subtitle": "...",
+    {"use": "watched: a gala, the host talks",                    or "read: ...", or "asked: <the user's words>"; it settles the set
+     "title": "...", "subtitle": "...",
      "points": {"title": "...", "items": [["head", "one line"], ...],                        2-4 of them
                 "icons": ["tabler:ship", ...]},                                              one per item (tabler.io/icons)
      "steps":  {"title": "...", "items": [["head", "one line"], ...]},                       3-5 of them; "icons" optional
@@ -766,8 +768,51 @@ def try_on(folder, names, size):
     return 0
 
 
-def alike(folder, ds, built):
-    """What the set of own options has in common that it should not, read from their pages: [sentences]."""
+USE = re.compile(r"\s*(watched|read|asked)\b\W*(.*)", re.I | re.S)
+
+
+def mix_faults(ds, words):
+    """Whether the set is one of the four that option_brief.py describes: watched, three looks; read, two looks and one structured deck; at
+    most one ready-made look, every other place a design made for this deck. The user's own wish ("asked") goes before it."""
+    use = USE.match(str(words.get("use") or ""))
+    kinds = {}
+    for i, d in enumerate(ds):
+        kinds.setdefault("new" if d.get("draw") else kind(d), []).append(chr(65 + i))
+    if use.group(1).lower() == "asked":
+        return []
+    want, form, ready, out = use.group(1).lower() == "read", kinds.get("structured", []), kinds.get("language", []), []
+    if want and not form:
+        out.append("{}: none is structured, and words.json says this deck is read. Two looks and one structured deck: --forms".format(", ".join(sum(kinds.values(), []))))
+    if len(form) > want:
+        out.append("{}: {}".format(", ".join(form), "one structured deck is enough, the other places are looks: make them your own (--new)" if want else
+                                   "a deck that is watched has no structured option: three looks, make this one your own (--new)"))
+    if len(ready) > 1:
+        out.append("{}: one ready-made look at most. Keep the one that fits best and make the other your own (--new)".format(", ".join(ready)))
+    return out
+
+
+def colours(pics):
+    """{colour: its share of these pages}, coarse: black, a dark tone of one hue, or a hue. White, paper and grey are nobody's colour."""
+    import colorsys
+    from PIL import Image
+    got, n = {}, 0
+    for p in pics:
+        im = Image.open(p).convert("RGB").resize((48, 27), Image.BOX)
+        for r, g, b in (im.getpixel((x, y)) for x in range(48) for y in range(27)):
+            h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            n += 1
+            key = (("dark", int(h * 6 + .5) % 6) if s >= .35 and v >= .1 else "black") if v < .35 else None if s < .18 else int(h * 12 + .5) % 12
+            if key is not None:
+                got[key] = got.get(key, 0) + 1
+    return {k: c / n for k, c in got.items()}
+
+
+SAME_COLOURS = .6              # shared by two options, of their whole pages: two in red and gold 0.67, every pair of seven other sets under 0.25
+
+
+def alike(folder, ds, built, asked=""):
+    """What the new designs of a set have in common that they should not, read from their pages: [sentences, each begins with an
+    option's letter]. `asked`: the colours the user wants, which every option then shares."""
     import composition_probe as cp
     from pptx import Presentation
     own = [(chr(65 + i), folder / "pages" / (chr(65 + i) + ".pptx")) for i, (d, b) in enumerate(zip(ds, built)) if d.get("draw") and not d.get("vl") and b[1]]
@@ -782,7 +827,12 @@ def alike(folder, ds, built):
             if len(same) > 1:
                 out.append("{} and {} put things in the same places on pages {}: the user would compare two colourings of one layout. Compose "
                            "one of them anew".format(a, b, ", ".join(map(str, same))))
-    if len(ways) > 2 and not any(set().union(*w) - {"drawing"} for w in ways.values()):
+    used = {chr(65 + i): colours([folder / "pages" / n for n in b[1]]) for i, b in enumerate(built) if all((folder / "pages" / n).is_file() for n in b[1])}
+    for a, b in ((a, b) for a in used for b in used if a < b and not asked and (ds[ord(a) - 65].get("draw") or ds[ord(b) - 65].get("draw"))):
+        if sum(min(v, used[b].get(k, 0)) for k, v in used[a].items()) >= SAME_COLOURS:
+            out.append("{} and {} are in the same colours: beside each other they read as one idea. Give one of them another ground and other colours "
+                       "(only where the user asked for these: say so in words.json, \"colours\": \"<their words>\")".format(a, b))
+    if len(ways) > 2 and not any(sum(bool(p - {"drawing"}) for p in w) * 2 > len(w) for w in ways.values()):
         out.append("{} are all an object drawn on a ground. Let one be carried by something else: a picture made for it, very large type on strong "
                    "colour, light or pattern over the whole page".format(" and ".join(ways)))
     return out
@@ -1161,6 +1211,10 @@ def main(argv=None):
     for name, faults in (("directions.json", wrong), ("words.json", bad)):
         if faults:
             print("[options] {}:\n  - {}".format(name, "\n  - ".join(faults)))
+    if len(ds) > 1 and not (USE.match(str(words.get("use") or "")) and len(USE.match(str(words["use"])).group(2).strip()) >= 4):
+        bad.append('say what the pages are for, it settles the set: "use": "watched: <why>" (three looks), "read: <why>" (two looks and one '
+                   'structured deck), or "asked: <the user\'s words>" where they chose the kinds themselves. --brief says how to tell')
+        print("[options] words.json:\n  - " + bad[-1])
     if wrong or bad:
         return 2
     (folder / "directions.json").write_text(json.dumps(ds, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -1193,9 +1247,12 @@ def main(argv=None):
                   "na.lit, na.metal, na.haze, na.radial_glow")
         if what == "structured" and not d.get("form"):
             print('      [form] none named, so these are the cards. --forms lists thirteen, and how to write another; if one suits this deck better, set "form"')
+    of_the_set = mix_faults(ds, words) + alike(folder, ds, built, words.get("colours")) if len(ds) > 1 else []
+    for text in of_the_set:                                     # kept with the option it begins with: both hand-off gates read it there
+        ds[ord(text[0]) - 65]["pages"]["faults"].append(text)
     (folder / "directions.json").write_text(json.dumps(ds, ensure_ascii=False, indent=1), encoding="utf-8")
     r = dd.check(ds)
-    for text in dd.set_faults(r, ds, a.images) + alike(folder, ds, built):
+    for text in dd.set_faults(r, ds, a.images) + of_the_set:
         faults += 1
         print("  ✗ " + text)
     if len(ds) == 1:

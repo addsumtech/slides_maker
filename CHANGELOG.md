@@ -11,8 +11,10 @@ section is a distilled summary — the full notes live on the
 
 - **A retired Codex model no longer stops the pictures**: when `~/.codex/config.toml` names a model the account has lost, the image script now
   says so in Codex's own words and goes on with one the account lists; `--model NAME` picks one. It used to say only "no image produced".
-- **Three options to pick from, and no kind has a reserved place**: at least one is made for your topic; ready-made looks and structured decks
-  stand beside it where they suit the occasion, and a gala or a launch may get two or three made for it. One command,
+- **Three options to pick from, and two questions settle which**: a deck that is watched (a gala, a launch on a stage, a story) gets three looks; one
+  that is read, decided on or learned from gets two looks and one structured deck. A ready-made look takes one place at most, and only where it
+  fits; every other look is designed for your topic, and no two of those share what carries them, their colours or their composition. What you ask
+  for yourself goes first. The build and both hand-off gates hold it, whichever agent does the work. One command,
   `option_pages.py --brief "<your request>"`, prints the whole method on one screen, the same for every agent, with what the occasion asks for.
 - **An option of its own may be carried by more than a drawn object**: a picture made for it, very large type on strong colour, or light and pattern
   over the whole page. The drawing kit has light (`na.lit`, `na.metal`, `na.haze`, curves), the set shows a page for one thing said large, and

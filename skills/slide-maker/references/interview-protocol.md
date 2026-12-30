@@ -95,8 +95,7 @@ batch: *a conference talk* → ask which venue, then research it; *a new templat
 hand over the file; *"design a clean one" (no template)* → run the **direction gate**
 (DEFAULT on this branch — see Q1's design-one branch for the named skip carves; a Q4 Mode-A
 mimic example decides the look and skips it) — show **3** options as real slides to pick
-from before the full build (at least one made for the topic; ready-made and structured ones where they suit the
-occasion — see Q1(c)); *"generate a template with an image tool"* → run the mini-interview + generation
+from before the full build (which three: Q1(c), watched or read, and whether a ready-made look fits); *"generate a template with an image tool"* → run the mini-interview + generation
 + feedback loop in `references/generated-template.md` (its style gate shows **3** best-fit
 image-backed styles), then **skip the direction gate** (the look is already decided).
 **The count is 3 on both branches; a fourth only when the user asks to see more.** The
@@ -182,13 +181,16 @@ four template choices:
        different colours", and for an invented option that could only show a cover ornament while its
        points, steps and chart were the same drawn boxes as everyone's: it now shows its own pages, so it
        can win.
-       - 🔴 **On this no-image-tool branch, offer THREE options, and give no kind a reserved place.** Start with
-         `python3 scripts/option_pages.py --brief "<the ask and the answers>"`; it prints the whole method. At least one is **made for
-         this topic**; beside it stands whatever suits the occasion: more of your own (a gala, a wedding, a launch, a brand's own
-         world), a **ready-made visual language** made for such an occasion (`{"vl": "<name>"}`), a **STRUCTURED** deck or two in
-         different forms (a name, an `accent` and one of thirteen classic `form`s, `option_pages.py --forms`, or a form you
-         write) for a deck that is read, decided on or learned from. A set filled by quota put a sports board and a
-         conclusion strip in front of a gala (2026-12-30). The page labels them A–C and **D — describe your own** as the last slot (the own-letter is
+       - 🔴 **On this no-image-tool branch, offer THREE options; two questions settle which.** Start with
+         `python3 scripts/option_pages.py --brief "<the ask and the answers>"`; it prints the whole method. **Watched or read?** A
+         deck that is the scenery of a moment (a gala, a wedding, a launch on a stage, a story, a lesson for small children) gets
+         three looks; one that is compared, decided on or learned from gets two looks and one **STRUCTURED** deck (a name, an
+         `accent` and one of thirteen classic `form`s, `option_pages.py --forms`, or a form you write). **Does a ready-made look
+         fit?** A **ready-made visual language** (`{"vl": "<name>"}`) takes ONE of the places for a look when it passes the three
+         questions below; every other one is a **new design made for this topic**, and no two of those share what carries them,
+         their colours or their composition. The user's own wish goes before both. `words.json` records the answer as `use`, and
+         the build refuses another mix: a set filled by quota put a sports board and a conclusion strip in front of a gala
+         (2026-12-30). The page labels them A–C and **D — describe your own** as the last slot (the own-letter is
          dynamic). A **quiet** preset (`{"dna": "<name>"}`) is not a slot: add one as a FOURTH option only when the
          user asks for that register (minimal, dark business, terminal, …) or to see more. *(With an image tool it's the
          OTHER branch — Q1(d)'s style gate — which shows 3 of its own.)*
@@ -210,7 +212,7 @@ four template choices:
          nearer to this audience), and
          `direction_gate.native_fit` says why in terms of this user. One no and it is out: **never offer the least bad
          one.** When none is left, the place goes to another option **made for the topic**, carried by something else than the
-         first and composed differently, or to a structured one where the deck is a report. Record what came nearest and which of the
+         first, in other colours and composed differently. Record what came nearest and which of the
          three it failed: `direction_gate.native_fit: {"language": "none", "nearest": "<name>", "why": "<reason>"}`.
          Both gates accept that set, with or without pictures, and hold it without the record.
        - 🔴 **AT LEAST ONE of the offered directions MUST be a bespoke register invented for THIS
@@ -624,8 +626,7 @@ four template choices:
    unsure; carry the choice into the plan (steps 1–2) and the build (step 4).
    - **Direction gate (when to show rendered options first).** Two cases call for it:
      (a) **"design a clean one" / no template** → it's the *recommended default* there —
-     offer **3** options as described in Q1's design-one branch above (at least one made for the topic, the others whatever
-     suits the occasion); (b) any other case where the user is **unsure on style** or it's a
+     offer **3** options as described in Q1's design-one branch above (watched or read, a look that fits or none); (b) any other case where the user is **unsure on style** or it's a
      **brand-defining / high-stakes** deck → offer **2–3 directions** as a lighter opt-in. Either way it's the same machinery
      (collaborative mode Gate A, `references/collaborative-mode.md` + `scripts/option_pages.py`):
      **one HTML link** showing real slides of each direction, which the user opens and picks

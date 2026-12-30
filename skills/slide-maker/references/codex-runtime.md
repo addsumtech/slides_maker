@@ -150,7 +150,9 @@ and drawn charts (bars put together from rectangles become `native_chart`, or `d
      FYI, the stops are what disappear. Silence is not that answer; only saying so is.
 1. **Make design visible before building.** On the `design a clean one` branch the user picks from REAL SLIDES, on Codex
    as everywhere. Run `python3 "$SKILL/scripts/option_pages.py" --brief "<the ask and the answers>"` and work from the screen it
-   prints: it is the whole method, short enough to arrive uncut. Give this step the time you would give a third of the deck.
+   prints: it is the whole method, short enough to arrive uncut. **It also settles which three**: a deck that is watched gets three
+   looks, one that is read two looks and a structured deck; one look at most is ready-made and only where it fits, the others are new designs that
+   differ in what carries them, in colours and in composition. The build refuses another mix, and so does the gate. Give this step the time you would give a third of the deck.
    Post the link it ends with AND the contact sheet `_directions/pages/all.jpg` in the chat, one line per option, and wait
    for the pick; never a prose palette description. If the user says to decide, record the auto carve and the rejected
    alternatives. **Your own image tool is free here: for an occasion, a launch or a story let at least one option be carried by a
@@ -536,8 +538,7 @@ interview answer at all — each reads the built file itself):
    `imagery` is `series`) is refused as a contradiction. With pictures, at least ONE candidate is a visual language
    (`visual_languages.direction("<name>")`: photos → editorial / soft / collage, illustrations → storybook),
    or the gate holds the deck; the set's named `waived` is the escape.
-   **When no ready-made look fits this user**, offer none, with or without pictures: the options are made for the topic
-   (or a structured form where the deck is a report). Record `"native_fit": {"language": "none", "nearest": "<the closest one>", "why":
+   **When no ready-made look fits this user**, offer none, with or without pictures: its place goes to one more design made for the topic. Record `"native_fit": {"language": "none", "nearest": "<the closest one>", "why":
    "<what it does not fit>"}` (the three questions: `references/interview-protocol.md` → "Does a ready-made look fit
    THIS user?"). Otherwise, with `images: none`, at least ONE candidate is a native language (`visual_languages.direction("<a native language>")` — <!-- vl:list-drawn -->`ink` · `poster` · `cutpaper` · `drafting` · `starlit` · `broadsheet` · `journal` · `tally` · `chalkboard` · `interface` · `wayfinding` · `herbarium` · `airmail` · `vinyl` · `receipt` · `comic` · `pixel` · `bricks` · `boardgame` · `circuit` · `topo` · `scoreboard` · `periodic` · `recipe` · `stainedglass` · `calendar`<!-- /vl -->) and the record carries `native_fit` BESIDE `images`; `codex_delivery_gate.py`
    holds a set without it:

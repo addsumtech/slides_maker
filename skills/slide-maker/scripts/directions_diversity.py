@@ -19,9 +19,8 @@ REDIVERGE the pair, or keep it WITH A NAMED JUSTIFICATION recorded on the `direc
 (a brand-locked accent is a legitimate reason for a palette match — the shared hue is a mandate,
 and divergence then has to move onto the other three axes).
 
-It ALSO enforces the SET's STRUCTURE, not just its pairs. No kind of option has a reserved place (the user,
-2026-12-30: a set filled by quota put a sports board and a conclusion strip in front of a gala): at least one is
-invented for the topic, and the others are whatever suits this user. But two directions may not both be a
+It ALSO enforces the SET's STRUCTURE, not just its pairs: at least one is invented for the topic (which kinds the
+others are, option_pages.py holds, from what the deck is for: mix_faults). And two directions may not both be a
 *motif-less colourway* (no preset `dna`, no bespoke motif, no `form` of its own). A set of several bare
 colourways passes every PAIRWISE test — each pair can differ on palette/type — while being exactly
 the "the options were just different colours" failure the whole preset-driven gate exists to end.

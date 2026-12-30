@@ -36,11 +36,18 @@ render **one real slide in the chosen style** and confirm it before the full bui
    prints.** One screen holds the method, the same for every agent: the occasion, the words, how the set is chosen, what can
    carry an option, what makes one look finished, the loop. The user picks from REAL SLIDES: every option is built as a .pptx
    in the user's own words and rendered. Three options (one is enough only when the user has already NAMED the look; the design
-   plan then records `direction_gate`: `"n/a - user supplied the look"`). **No kind has a reserved place**; what suits this
-   occasion decides. What each kind asks beyond that screen:
-   - **one or more made for this topic** (`"draw"`), at the level of the ready-made templates; give them the work. Each
+   plan then records `direction_gate`: `"n/a - user supplied the look"`). **Which three is settled by two questions**
+   (section 2 of the screen; `words.json` records the first as `use`, and the build refuses another mix):
+
+   | the deck is … | a ready-made look fits | none fits |
+   |---|---|---|
+   | **watched** (a gala, a launch on a stage, a story, small children) | 1 ready-made + 2 new | 3 new |
+   | **read** (compared, decided on, learned from) | 1 ready-made + 1 new + 1 structured | 2 new + 1 structured |
+
+   The user's own wish goes before the table (`"use": "asked: <their words>"`). What each kind asks beyond that screen:
+   - **the new designs, made for this topic** (`"draw"`), at the level of the ready-made templates; give them the work. Each
      is carried by something else: a drawn thing, a picture made for it, very large type, light or pattern over the whole
-     page. When neither the topic nor the trade it is about has an object of its own (a policy, a budget; a
+     page; and no two share their colours or their composition (six ideas of one line each come first, the build compares the pages). When neither the topic nor the trade it is about has an object of its own (a policy, a budget; a
      quarterly review of repair shops has the bicycle on the stand), take a visual language that fits, another one than the set already offers, and draw one or two of its pages, the steps first
      (`--new "<Name>" --on <look>`). The template carries the rest, so this is also the safer one;
    - **a ready-made visual language** (`"vl"`), where one was made for this kind of occasion. Judge it by the user, not the
@@ -48,8 +55,8 @@ render **one real slide in the chosen style** and confirm it before the full bui
      Where none was, leave it out; `direction_gate.native_fit` records the nearest one and why it does not fit;
    - **a STRUCTURED deck** (`{"name": …, "form": …, "rationale": …, "accent": "#…", "bg": "#…"}`; a form you wrote adds
      `cover` and `skeleton`), the deck most people expect of a report, a review, a bid, a class with much to explain: soft
-     blocks, one icon family, numbered steps, the chart with its message beside it. Two may stand in one set, in two
-     different forms. **It has thirteen forms, and you choose one**: `python3 scripts/option_pages.py --forms` lists each with the
+     blocks, one icon family, numbered steps, the chart with its message beside it. One stands in a set for a deck that is read, none
+     where it is watched. **It has thirteen forms, and you choose one**: `python3 scripts/option_pages.py --forms` lists each with the
      deck it is for and, under them, the order to choose in; `cards` is for when nothing more particular is
      true. **The thirteen are a start, not the limit.** Say in one sentence how the parts of this deck relate: when no form says
      that (they come round again, narrow down, face each other, work at the same time and hand over, follow a road …), or the user

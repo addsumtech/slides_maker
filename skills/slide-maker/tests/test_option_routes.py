@@ -5,7 +5,7 @@ had its slot). Held here: every one of those routes passes the check that names 
 large, the names of Chinese options, candidates tried on in the user's words, and what a set of own options may not have in common."""
 from __future__ import annotations
 import _hermetic  # noqa: F401,E402 — never read the user's own taste.md / taste ledger
-import contextlib, io, json, sys, tempfile
+import contextlib, io, json, re, sys, tempfile
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -196,10 +196,52 @@ got = op.alike(folder, own, [("drawn", ["x.jpg"], [])] * 3)
 check(any(g.startswith("A and B put things in the same places") for g in got) and not any("C" in g.split(" put")[0] for g in got), "two of them are one layout: {}".format(got))
 check(op.alike(folder, [own[0], {"vl": "poster"}, {"name": "S", "form": "report"}], [("drawn", ["x.jpg"], [])] * 3) == [], "ready-made ones are not compared here")
 
+# ... nor their colours; and which kinds of options make a set (the user, 2026-12-30: watched, three looks; read, two and a structured one;
+# of the looks one at most is ready-made)
+def plate(name, rgb, band):
+    im = Image.new("RGB", (160, 90), rgb)
+    im.paste(band, (0, 0, 160, 25))
+    im.save(folder / "pages" / name)
+    return ("drawn", [name], [])
+RED, GOLD, INK, PAPER = (178, 24, 32), (214, 160, 40), (12, 20, 60), (246, 244, 238)
+shown = [plate("r1.jpg", RED, GOLD), plate("r2.jpg", RED, GOLD), plate("n.jpg", INK, GOLD), plate("p1.jpg", PAPER, INK), plate("p2.jpg", PAPER, GOLD)]
+def same_colours(i, j, **kw):
+    return [g for g in op.alike(folder, [{"name": "a", "vl": "x", "draw": "a.py"}, {"name": "b", "vl": "y"}], [shown[i], shown[j]], **kw) if "same colours" in g]
+check(len(same_colours(0, 1)) == 1 and same_colours(0, 1)[0].startswith("A and B"), "two in red and gold are one idea: {}".format(same_colours(0, 1)))
+check(not same_colours(0, 2) and not same_colours(3, 4), "red beside midnight blue is not, and white paper is nobody's colour")
+check(not same_colours(0, 1, asked="our red and gold"), "colours the user asked for are shared by every option")
+NEW, VL, FORM = {"draw": "a.py"}, {"vl": "tally"}, {"form": "report"}
+ON = dict(VL, draw="b.py")
+for use, sets in (("watched: a gala", {(0, 0, 0): "", (0, 0, 1): "", (0, 3, 0): "", (0, 0, 2): "C: a deck that is watched", (0, 1, 1): "B, C: one ready-made look"}),
+                  ("read: a review", {(0, 0, 2): "", (0, 1, 2): "", (0, 3, 2): "", (0, 0, 1): "A, B, C: none is structured", (0, 2, 2): "B, C: one structured deck is enough",
+                                      (1, 1, 2): "A, B: one ready-made look"}),
+                  ("Asked: \"only structured ones\"", {(2, 2, 2): "", (1, 1, 1): ""})):
+    for kinds, want in sets.items():
+        got = op.mix_faults([(NEW, VL, FORM, ON)[i] for i in kinds], {"use": use})
+        check(len(got) == bool(want) and all(g.startswith(want) for g in got), "{} {}: {}".format(use, kinds, got))
+use_dir = Path(tempfile.mkdtemp())
+(use_dir / "directions.json").write_text(json.dumps([{"vl": "tally"}, {"vl": "starlit"}]), encoding="utf-8")
+for use in (None, "party", "watched", "read: "):
+    (use_dir / "words.json").write_text(json.dumps(dict(WORDS, **({"use": use} if use else {}))), encoding="utf-8")
+    told = io.StringIO()
+    with contextlib.redirect_stdout(told):
+        code = op.main([str(use_dir), "--images", "none"])
+    check(code == 2 and "say what the pages are for" in told.getvalue(), "use = {!r} settles no set: {}".format(use, told.getvalue()[:200]))
+
 # 7. the screen that holds the method: whole on every host, the occasion in it, every file and command it names is there
 for ask, wants in (("公司年会，300 人，晚上", ("register — stage", "each award")), ("quarterly review for the board", ("register — readout",)), ("something for my cat", ("no kind of deck is recognised",))):
     text = option_brief.brief(ask)
     check(len(text) < 10000 and all(x in text.lower() for x in wants), "{!r}: {} characters {}".format(ask, len(text), [x for x in wants if x not in text.lower()]))
+import purposes
+import vl_specs
+check(set(option_brief.STARTS) == {p.name for p in purposes.PURPOSES}, "every kind of deck has its start: {}".format(set(option_brief.STARTS) ^ {p.name for p in purposes.PURPOSES}))
+check(all(n in vl_specs.load() for _u, looks in option_brief.STARTS.values() for n in (re.findall("`(\\w+)`", looks) if isinstance(looks, str) else looks)), "and names looks that exist")
+check(all(u in (option_brief.WATCHED, option_brief.READ) or "WATCHED" in u and "READ" in u for u, _l in option_brief.STARTS.values()), "and says which it is, or what decides")
+for ask, use, looks in (("公司年会晚宴，有年度回顾", "is WATCHED.", "None was made for a lively evening"), ("季度汇报，硬件部门", "is READ.", "tally, broadsheet (this kind of deck), circuit (\"硬件\")"),
+                        ("a product launch", "on a stage is WATCHED", "interface, poster"), ("Bereavement leave, a talk", "Say which", "go through the library before you say none fits"),
+                        ("apply for funding", "is READ.", "journal, drafting (this kind of deck); a start")):          # "app" is no word of it
+    got = option_brief.start(ask)
+    check(use in got[0] and looks in got[1], "{!r} starts from: {}".format(ask, got))
 import memory
 was, memory.recall = memory.recall, lambda step: {"nogos": ["No same bottom strip on every page"], "last_look": "journal paper, Georgia"}
 told, memory.recall = option_brief.brief("a review"), lambda step: {"nogos": [], "last_look": ""}
@@ -216,7 +258,6 @@ check((ROOT / "scripts/generate_images_codex.py").is_file() and all(callable(get
 # 8. the library in one picture, and candidates tried on
 with contextlib.redirect_stdout(io.StringIO()) as said:
     check(op.main([str(nd), "--looks"]) == 0 and Image.open(nd / "looks.jpg").width > 2000, "--looks writes one picture")
-import vl_specs
 check(all("  " + n in said.getvalue() for n in vl_specs.load()), "and says what each was made for")
 with contextlib.redirect_stdout(io.StringIO()) as said:
     check(op.main([str(nd), "--try", "starlit"]) == 1, "nothing to try on without words.json")

@@ -8,45 +8,57 @@ that makes them, small enough to arrive whole on any host (tests/test_codex_host
 """
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
 ME = Path(__file__).resolve().parent / "option_pages.py"
 
 BRIEF = """THE OPTIONS PAGE: three looks the user picks one from, as real slides. Everything this step needs is on this screen.
-The look is half the deck: a set in which nothing feels made for the occasion loses the user here.
 
 THE OCCASION
 {occasion}
-{turned_down}Write down in one line, before anything else: who watches, where and from how far, what they should feel, and what the user said about
-tone, colour and what they do not want. Every choice below answers to that line.
+{turned_down}First, in one line: who watches, where and from how far, what they should feel, and what the user said they want and do not want. Every
+choice below answers to it.
 
 1. THE WORDS, `words.json`: the pages THIS deck will have, in the user's own words (`--help` shows the shape). Always a title and subtitle,
    `points` (2-4) and `steps` (3-5: the evening's programme, a method, a road). Add `moment` for a deck that lives on one thing said large
    (an award, a prize draw, a reveal, the one sentence of a launch, a question to the class). Add `chart` only where the deck has figures:
    nobody at a party wants one. No invented name, number or prize.
 
-2. THE SET: three options, each one you would be glad to see picked. No kind has a reserved place.
-   - AT LEAST ONE is yours, made for this occasion. Where nothing ready was made for it (a gala, a wedding, a festival, a launch, a
-     brand's own world) take two or all three of your own, each carried by something else (3).
-   - A READY-MADE LOOK earns its place, it is not owed one. Look there first all the same: `--looks` shows all of them in one picture,
-     `--try <name>,<name>` sets up to three in the user's words. Then ask of each: was this made for such an occasion, and would the user show it there as it is? A pun
-     on a word (a sports board for "team spirit") is a no. Two yeses: offer it. None left: never offer the least bad one, record
-     direction_gate.native_fit {{"language": "none", "nearest": "<name>", "why": "<what about this user it does not fit>"}}; an offered one
-     records {{"language": "<name>", "why": "..."}}.
-   - A STRUCTURED deck (soft blocks, icons, numbered steps; `--forms` lists thirteen, and how to write your own) is for decks that are read,
-     decided on or learned from: a report, a review, a bid, a course. There it is often the best one, and two different forms may
-     take two places. Not for an evening, a launch or a story.
+2. THE SET: three options, and two questions settle which. The same for every agent; there is no other mix.
+   a. WATCHED OR READ? {use}
+      - WATCHED: the pages are the scenery of a moment. People come to feel, to celebrate, to be told a story; nobody goes back to a page (a
+        gala, a wedding, a launch on a stage, a keynote, a travel story, a lesson for small children). THREE LOOKS, nothing structured.
+      - READ: somebody compares, checks, decides, learns or takes notes from the pages (a report, a review, a bid, a pitch for money, a
+        course, a defence). TWO LOOKS AND ONE STRUCTURED deck: soft blocks, icons, numbered steps; `--forms` lists thirteen and how to
+        write your own (no boxes wanted: `brief` and `table` have none).
+      - Both: what most of the time is for. Still open: read. The user's own wish goes first (no structured one, only such, a look they
+        named): do that, and `use` begins with "asked".
+      Write the answer into words.json: "use": "watched: <why, from what the user said>", or "read: ...", or "asked: <their words>".
+   b. DOES A READY-MADE LOOK FIT? It may take ONE of the places for a look, never two. {looks}
+      `--looks` shows all thirty in one picture, `--try <name>,<name>` sets up to three in the user's words. Ask of each: 1. Was it made for
+      such an occasion, and would this user show it there as it is? 2. Does its world say something true about the subject? A ledger for a
+      quarter's figures does; a sports board for "team spirit" is a pun. 3. Can its pages carry what this deck is made of (figures, long
+      text, the user's photographs: those marked (P) are built on them)? Three yeses: it takes the place. One no, or the user has turned it down, or their last deck wore it: it is out. Never the least bad one. Record
+      direction_gate.native_fit {{"language": "<name>", "why": "..."}}, or {{"language": "none", "nearest": "<name>", "why": "<the question it failed, or: turned down, worn last>"}}.
+   c. EVERY OTHER PLACE IS A NEW DESIGN of yours, so there is always one:
+        watched   a look fits: 1 ready + 2 new            none fits: 3 new
+        read      a look fits: 1 ready + 1 new + 1 structured      none fits: 2 new + 1 structured
 
-3. WHAT CARRIES YOUR OWN OPTION. Pick for each one a different answer:
+3. YOUR NEW DESIGNS, AND HOW THEY DIFFER. Before you draw, write six ideas, a line each: what it is a picture of | what carries it | its ground
+   (dark, light, one strong colour) and colours | where the title stands. Strike what would do for anybody's event, and what everyone
+   thinks of first. Of the rest keep those furthest apart: no two share what carries them, their colours, or the place of the title.
+   (A set with two in the same colours or the same places is refused when built.)
+   What can carry one, a different answer for each:
    - a THING of the occasion, drawn: the stage and its curtain, the product, the vine, the bridge. `--new "<Name>"` starts it.
    - a PICTURE made for it, where a free image tool exists (Codex: your own image tool; elsewhere scripts/generate_images_codex.py): ask for the
      scene with its light, a quiet part where the words will stand, and no letters in it; one plate or two per option, cropped
      differently from page to page, words and shapes set natively on top.
    - TYPE as the picture: the words of the occasion as large as the page holds, on fields of strong colour that change from page to page.
    - LIGHT, PATTERN or MATERIAL over the whole page: fireworks, confetti, ripples, woven cloth, paper, neon. Words stand in its quiet part.
-   Look for the object in the trade, not only in the occasion: a bicycle chain's quarterly review has the bicycle on the stand. When there
-   is none at all (a policy, a budget): draw one or two pages on a ready-made look instead (`--new "<Name>" --on <look>`).
+   Look for the object in the trade too: a bicycle chain's quarterly review has the bicycle on the stand. When there is none at all (a
+   policy, a budget): draw one or two pages of ONE of them on a ready-made look (`--new "<Name>" --on <look>`).
 
 4. WHAT MAKES IT LOOK FINISHED. The options that were turned down as rough or plain lacked these:
    - LIGHT. A shape in one flat colour is clip art. Fill with na.lit("B5121B") for cloth, paper, skin, wood; na.metal("D9A441") for gold and
@@ -57,8 +69,7 @@ tone, colour and what they do not want. Every choice below answers to that line.
      curve() bends an outline: nothing alive or cloth has straight edges.
    - SIZE. The picture fills the page and runs off it; the title is large enough for the last row (a stage: 80 points and more; a talk: 50).
    - A NEW COMPOSITION PER PAGE in one world: other camera, other side, other half dark. Never four times a title on top and a row below.
-   - COLOUR from the thing itself: one ground, one lead, two or three more, each meaning something. Red and gold is one answer to a feast, not
-     the only one.
+   - COLOUR from the thing itself: one ground, one lead, two or three more, each meaning something.
    - WORDS never lie across a busy part, and nobody has to search for them.
 
 5. THE LOOP
@@ -81,6 +92,52 @@ read as that person) the picture {sheet} and only this:
    made for, and is it finished enough to be shown there tomorrow? 2. Which row is the weakest, and which page makes it so? 3. Do two rows look
    like the same idea? Three short answers, no praise.
 Replace or mend the weakest where answer 1 names another occasion or says no. One round, then go on."""
+
+
+# What each kind of deck is for, and the ready-made looks made for such decks: where every agent starts, never the verdict. A kind that
+# may be either says what decides; one the library has nothing for says so, and no word of the request brings a look back in ("a review of
+# the year" led a small model from a gala to the starry page of a letter, 2026-12-30).
+WATCHED, READ = "An occasion like this is WATCHED.", "A deck like this is READ."
+STARTS = {
+    "celebration": (WATCHED, "None was made for a lively evening: expect to design all three. `starlit` is for a quiet one (thanks, a remembrance), `collage` for "
+                             "one told in the family's own photographs."),
+    "product_pitch": ("A launch on a stage is WATCHED; a sales meeting or a product introduction is READ.", ("interface", "poster")),
+    "teaching": ("A lesson for small children is WATCHED; a course people take notes in is READ.", ("chalkboard", "bricks", "periodic")),
+    "all_hands": ("A keynote or a kick-off that should lift the room is WATCHED; a town hall with updates and figures is READ.", ("broadsheet", "poster")),
+    "grant": (READ, ("journal", "drafting")),
+    "committee": (READ, ("journal",)),
+    "journal_club": (READ, ("journal",)),
+    "clinical_case": (READ, ("journal",)),
+    "defense": (READ, ("journal",)),
+    "conference_talk": (READ, ("journal", "drafting")),
+    "job_talk": (READ, ("journal",)),
+    "research_meeting": (READ, ("journal", "chalkboard")),
+    "exec_readout": (READ, ("tally", "broadsheet")),
+    "work_status": (READ, ("tally", "broadsheet")),
+    "client_proposal": (READ, ("wayfinding", "drafting")),
+    "investor_pitch": (READ, ("poster", "interface")),
+    "student_presentation": (READ, ("chalkboard", "comic")),
+    "training": (READ, ("chalkboard", "boardgame", "wayfinding")),
+}
+
+
+def start(ask):
+    """(watched or read, where to look first among the ready-made looks) for this request, as two sentences."""
+    import purposes
+    import vl_specs
+    p = purposes.resolve(ask)
+    use, looks = STARTS[p.name] if p else ("Say which this one is.", ())
+    if isinstance(looks, str):
+        return use, looks
+    low = ask.lower()
+    by_word = {}
+    for n, spec in vl_specs.load().items():
+        said = [t for t in spec["offer"].get("en", []) + spec["offer"].get("zh", []) if re.search(r"(?<![a-z]){}(?![a-z])".format(re.escape(t.lower())), low)]
+        if said and n not in looks:
+            by_word[n] = said[0]
+    first = ([", ".join(looks) + " (this kind of deck)"] if looks else []) + ["{} (\"{}\")".format(n, w) for n, w in list(by_word.items())[:3]]
+    return use, ("Look first at {}; a start, not a verdict.".format(", ".join(first)) if first else
+                 "No word of this request names one, which says nothing yet: go through the library before you say none fits.")
 
 
 def occasion(ask):
@@ -112,4 +169,5 @@ def turned_down():
 def brief(ask):
     from render_deck import sandbox_block
     host = "\nTHIS HOST: " + sandbox_block() if sandbox_block() else ""
-    return BRIEF.format(occasion=occasion(ask), turned_down=turned_down(), me=ME, python="python3" if sys.platform != "win32" else "python", host=host)
+    use, looks = start(ask)
+    return BRIEF.format(occasion=occasion(ask), use=use, looks=looks, turned_down=turned_down(), me=ME, python="python3" if sys.platform != "win32" else "python", host=host)

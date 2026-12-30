@@ -220,7 +220,7 @@ PURPOSES = (
         "An expert committee that will probe. The three sections below are what a defense is "
         "SCORED on: what you contributed, what you know is wrong with it, and what comes next. A "
         "defense that names no limitations reads as one that has not found them yet.",
-        binds_on=("thesis defense", "phd defense", "doctoral defense", "viva", "dissertation "
+        binds_on=("thesis defense", "phd defense", "doctoral defense", "thesis defence", "phd defence", "doctoral defence", "viva", "dissertation "
                   "defense", "promotie", "答辩", "博士答辩", "论文答辩"),
         required_sections=(
             ("contributions", ("contribution", "contributions", "we propose", "this thesis",
@@ -629,7 +629,7 @@ PURPOSES = (
         "(purpose · problem · solution · why now · market · competition · model · team · vision); Kawasaki and YC add "
         "the traction and the single ask.",
         binds_on=("investor pitch", "pitch deck", "startup pitch", "fundraising", "fund raising", "seed round",
-                  "pre-seed", "series a", "series b", "demo day", "vc pitch", "pitch to investors", "pitch to vcs",
+                  "pre-seed", "series a", "series b", "demo day", "vc pitch", "pitch to investors", "seed investors", "pitch to vcs",
                   "融资路演", "路演", "融资", "天使轮", "商业计划书", "创业大赛", "创业比赛"),
         required_sections=(
             ("problem", ("problem", "pain", "today people", "the gap", "问题", "痛点")),
