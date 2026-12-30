@@ -25,6 +25,9 @@ section is a distilled summary — the full notes live on the
   person. A company's year-end party used to be planned as a staff meeting with a readout.
 - **A part the frame cuts no longer vanishes without a word**: a wheel at the edge of a drawn step picture is shown cut, and what a camera leaves
   out is named, in the build and beside the option it belongs to.
+- **Figures still to come look like it**: while there are no numbers, the sample chart shows equal bars marked with a dash. Made-up unequal bars
+  looked like a result, on the question the meeting was called for. The options are also held to what you turned down on earlier decks.
+- **A giant character is measured by the character**: one standing whole on the page was refused as running off it, for the empty lead of its line.
 - **On Codex, a LibreOffice that the sandbox stops is named at once**, with what to do about it, and one that hangs is ended together with everything
   it started. It used to wait for minutes and say that no PDF came out.
 - **The classic structured deck comes in thirteen forms, not one**: soft cards, a ruled brief for a board, a report with a title bar and a

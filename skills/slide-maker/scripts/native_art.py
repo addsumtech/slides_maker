@@ -257,6 +257,13 @@ def soft_shadow(shape, *, blur=0.10, dist=0.04, alpha=0.25, color="2A1E10", dire
 
 
 def disc(slide, cx, cy, d, fill, *, shadow=False):
+    """A round of one colour. One the page edge cuts is clipped there, as poly() is; None when nothing of it is on the page."""
+    W, H = page_size(slide)
+    r = d / 2.0
+    if min(cx, cy, W - cx, H - cy) < r - 0.005:
+        n = max(48, int(2 * math.pi * r * 24))                  # enough corners for its size that no facet shows
+        b = poly(slide, [(cx + r * math.cos(2 * math.pi * i / n), cy + r * math.sin(2 * math.pi * i / n)) for i in range(n)], fill=fill)
+        return soft_shadow(b, blur=0.12, dist=0.05, alpha=0.24) if b is not None and shadow else b
     b = dk.box(slide, cx - d / 2.0, cy - d / 2.0, d, d, fill=hexstr(fill))
     b._element.spPr.find(qn("a:prstGeom")).set("prst", "ellipse")
     return soft_shadow(b, blur=0.12, dist=0.05, alpha=0.24) if shadow else b
@@ -742,7 +749,10 @@ def radial_glow(slide, cx, cy, d, color, *, alpha=0.42):
     """A soft glow behind a figure or a star, shrunk until it is whole on the page."""
     W, H = page_size(slide)
     d = max(0.05, min(d, 2 * cx, 2 * (W - cx), 2 * cy, 2 * (H - cy)))
-    sh = _radial(disc(slide, cx, cy, d, color), color, alpha)
+    sh = disc(slide, cx, cy, d, color)
+    if sh is None:                                              # its centre is off the page: there is nothing to see
+        return None
+    _radial(sh, color, alpha)
     dk.decorative(sh, "a soft glow behind a figure; the words beside it carry the meaning")
     return sh
 

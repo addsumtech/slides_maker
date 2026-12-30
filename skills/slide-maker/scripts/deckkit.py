@@ -14614,6 +14614,14 @@ def _lint_layout_impl(prs, *, verbose=True, strict=False, overlap_tol=0.05, esca
             if slack > 0: subbed_any = True
             # ---- OFF_CANVAS (ink for text; frame for cards/tables; pictures & watermarks get a bleed budget)
             ext = ink if ink is not None else bb
+            if is_wm and ink is None:
+                # one or a few giant characters: their frame and the empty lead of their line hang past the page long before
+                # the glyphs do (a 440 pt character standing whole on a 7.5 in page was refused, 2026-12-30)
+                gr = _ink_rect(sh, bb)
+                if gr:
+                    (gx, gy, gw, gh), lead = gr[0], gr[2][0] / 72.0 * (_LINT_LINE_H - 1.0) / 2.0
+                    x0, y0 = max(bb[0], gx), max(bb[1], gy + lead)
+                    ext = (x0, y0, min(bb[0] + bb[2], gx + gw) - x0, min(bb[1] + bb[3], gy + gh - lead) - y0)
             if not is_conn:
                 budget = 0.30 if (is_pic or is_wm) else edge_tol
                 off = [s for s, c in (("left", ext[0] < -budget), ("top", ext[1] < -budget),
@@ -14647,7 +14655,8 @@ def _lint_layout_impl(prs, *, verbose=True, strict=False, overlap_tol=0.05, esca
                     findings.append((n, "CRITICAL", "OFF_CANVAS",
                         f"{'text' if ink is not None else ('image' if is_pic else 'shape')} extends past the "
                         f"{', '.join(off)} edge — move/shrink it to stay inside the canvas "
-                        f"(full-bleed images: picture(..., fit='cover') at exact canvas size)"))
+                        f"(full-bleed images: picture(..., fit='cover') at exact canvas size; cut on purpose: "
+                        f"dk.bleed_intent(shape, why))"))
             if ink is not None:
                 # overlap-deflation budget: only a MULTI-line box can carry a fabricated extra wrapped
                 # line under a substituted font; a single measured line can't, so it isn't deflated

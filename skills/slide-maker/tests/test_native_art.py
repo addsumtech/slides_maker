@@ -180,6 +180,21 @@ try:
     na.multipoly(s, [SQ], "2438F0", box=(2.2, 1.5, 3.0, 2.0)); check(False, "multipoly(box=): a polygon outside the box is refused")
 except ValueError:
     check(True, "multipoly(box=): a polygon outside the box is refused")
+# a disc the page edge cuts ends at the edge; one off the page is nothing; one on it stays a plain ellipse
+prs = dk.blank_deck(13.333, 7.5); s = dk.add_slide(prs)
+_cut, _off, _in = na.disc(s, 0, 7.5, 2.0, "2438F0"), na.disc(s, -3, 1, 2.0, "2438F0"), na.disc(s, 5, 3, 2.0, "2438F0")
+_b = [round(v / 914400, 2) for v in (_cut.left, _cut.top, _cut.width, _cut.height)]
+check(_b == [0.0, 6.5, 1.0, 1.0] and _off is None and 'prst="ellipse"' in _in._element.xml, "disc: cut by the page edge, not hung over it ({})".format(_b))
+check(na.radial_glow(s, -3, 1, 2.0, "2438F0") is None, "a glow centred off the page draws nothing")
+# a giant character standing whole on the page passes though its line's empty lead does not; one that is cut does not pass
+for _y, _want in ((-0.32, []), (-1.6, ["OFF_CANVAS"])):
+    prs = dk.blank_deck(13.333, 7.5); s = dk.add_slide(prs)
+    _t = s.shapes.add_textbox(*[dk.Inches(v) for v in (1.0, _y, 8.0, 8.1)]); _r = _t.text_frame.paragraphs[0].add_run()
+    _r.text, _r.font.size, _r.font.name = "A", dk.Pt(440), "Arial"
+    with contextlib.redirect_stdout(io.StringIO()):
+        _f = [c for _n, _s, c, _m in dk.lint_layout(prs, verbose=False) if c == "OFF_CANVAS"]
+    check(_f == _want, "a 440 pt character at y {}: {}".format(_y, _f))
+
 import visual_languages as vl
 def _flat_rings(slide):
     """Filled outlines that enclose nothing: some PDF viewers draw each one as a stray hairline."""

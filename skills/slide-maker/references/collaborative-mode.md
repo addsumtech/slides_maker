@@ -108,7 +108,9 @@ render **one real slide in the chosen style** and confirm it before the full bui
    (a ready one by name, or `"<module>.py"`, the one you wrote).
    (`cover_motif` / `ambient_motif`, raw HTML motifs, still mark a direction as invented where no real
    page can be rendered.) Keep the **fonts portable** (Georgia, Arial/Helvetica, 'Times New Roman',
-   Consolas, Verdana — present on macOS+Windows) so the preview and the eventual pptx agree. This same token set seeds the chosen
+   Consolas, Verdana — present on macOS+Windows; Chinese, Japanese and Korean have no such face, so take one this
+   machine has from `references/multilingual.md` → "Font choices" and ask which system the deck is shown on) so the
+   preview and the eventual pptx agree. This same token set seeds the chosen
    direction's `style.py` later, so there's **one source of truth** and no HTML→pptx drift. Write the
    2–4 directions to a `directions.json` in a disposable `_directions/` subfolder of the deck folder.
 3. 🔴 **Build the options as real pages, in the deck's `_directions/` folder:**
@@ -128,15 +130,16 @@ render **one real slide in the chosen style** and confirm it before the full bui
      Boxes, straight lines and dots are not a drawing, however they are made, and neither is one picture
      repeated beside every item; shapes in one flat colour read as clip art, so the main ones carry light.
    - **`python3 scripts/option_pages.py _directions --images photos|illustrations|none`** builds and
-     renders all of them, about ten seconds (a deck that is not 16:9 adds `--size WxH` in inches, such as
+     renders all of them, a few seconds a page (a deck that is not 16:9 adds `--size WxH` in inches, such as
      `--size 7.5x13.333`), and prints every fault with a ✗: an option that did not build, a page of your own
      that nothing carries, a small drawing (under a fifth of the page) or the same one for every item, an
      option laid out like the plain one or like another of your own, words missing from a page, a layout fault, and everything `directions_diversity.py` checks — a pair matching on ≥3 of the four
      axes, no option invented for the topic, and the picture rules. **`--images` is what
      `direction_gate.images` will record:** a deck WITH pictures (the user's, generated or fetched)
-     offers at least one visual language, and a deck with **NO pictures (`none`) at least one NATIVE**
-     one, unless none fits and the options are made for the topic (the list and per-topic fit: `references/interview-protocol.md` → "A native visual language
-     when the deck has no pictures"), with the pick's reason recorded as `direction_gate.native_fit`.
+     offers a visual language that fits, and a deck with **NO pictures (`none`) a NATIVE** one that fits (the list
+     and per-topic fit: `references/interview-protocol.md` → "A native visual language when the deck has no
+     pictures"), the reason recorded as `direction_gate.native_fit`; where none fits, every option is made for
+     the topic and the record says why.
      Fix each ✗ and run it again. Both hand-off gates read the `pages` record it leaves in
      `directions.json`. This is not distrust of the pick; it is that the agent writing the directions and
      the agent judging their difference are the same mind, and that mind's failure mode is confident,
