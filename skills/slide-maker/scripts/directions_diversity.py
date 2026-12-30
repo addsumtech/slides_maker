@@ -19,9 +19,10 @@ REDIVERGE the pair, or keep it WITH A NAMED JUSTIFICATION recorded on the `direc
 (a brand-locked accent is a legitimate reason for a palette match — the shared hue is a mandate,
 and divergence then has to move onto the other three axes).
 
-It ALSO enforces the SET's STRUCTURE, not just its pairs. The branch-(c) gate is one look drawn for the
-topic, one ready-made look that fits (or a second drawn one) and one structured deck — so at most ONE
-direction may be a *motif-less colourway* (no preset `dna`, no bespoke motif). A set of several bare
+It ALSO enforces the SET's STRUCTURE, not just its pairs. No kind of option has a reserved place (the user,
+2026-12-30: a set filled by quota put a sports board and a conclusion strip in front of a gala): at least one is
+invented for the topic, and the others are whatever suits this user. But two directions may not both be a
+*motif-less colourway* (no preset `dna`, no bespoke motif, no `form` of its own). A set of several bare
 colourways passes every PAIRWISE test — each pair can differ on palette/type — while being exactly
 the "the options were just different colours" failure the whole preset-driven gate exists to end.
 The divergence axes measure whether directions differ FROM EACH OTHER; this measures whether they
@@ -102,6 +103,7 @@ def _features(d):
         "density": str(d.get("density", "minimal")).strip().lower(),
         "comp": (_checked(d, "cover", _COVERS), _checked(d, "skeleton", _SKELETONS)),
         "drawn": bool(d.get("draw")),
+        "form": None if d.get("vl") or d.get("dna") or d.get("draw") else d.get("form"),
     }
 
 
@@ -123,7 +125,8 @@ def _pair(a, b):
     matched = [k for k, v in axes.items() if v]
     # Pages drawn for the topic are not a recolouring of pages that are not: with a brand colour, the drawn option and the
     # structured one share it, and a plain sans, and stay two different decks (2026-12-24). Same composition too: one look.
-    two_decks = a["drawn"] != b["drawn"] and not axes["composition"]
+    # Two structured decks in different forms put everything in other places, in one brand's colour too.
+    two_decks = a["drawn"] != b["drawn"] and not axes["composition"] or bool(a["form"] and b["form"] and a["form"] != b["form"])
     return {"a": a["name"], "b": b["name"], "palette_distance": round(pal, 1),
             "same_mode": a["mode"] == b["mode"],
             "matched_axes": matched, "too_similar": len(matched) >= 3 and not two_decks,
@@ -192,14 +195,17 @@ def _own_looks(directions):
 
 
 def _none_fits(directions):
-    """The set says none of them fits: no ready-made look in it, and two looks drawn for the topic instead."""
-    return not any(isinstance(d, dict) and d.get("vl") for d in (directions or [])) and _own_looks(directions) >= 2
+    """The set says none of them fits: no ready-made look in it, and a look invented for the topic, drawn as real pages (as
+    sketches only: two of them)."""
+    ds = [d for d in (directions or []) if isinstance(d, dict)]
+    return not any(d.get("vl") for d in ds) and (any(d.get("draw") and not d.get("dna") for d in ds) or _own_looks(ds) >= 2)
 
 
-# The other way out of both rules below (the user, 2026-12-28): a library cannot cover every subject, and the least bad
-# one is no offer. Two options drawn for the topic are more work than naming a template, so nobody takes this to save effort.
-NONE_FITS = ("; if no ready-made look fits this user, draw two looks of your own for the topic instead "
-             "(references/interview-protocol.md, \"Does a ready-made look fit THIS user?\")")
+# The other way out of both rules below (the user, 2026-12-28 and 12-30): a library cannot cover every subject, and the least
+# bad one is no offer. Such a set says which look came nearest and why it does not fit (none_fits_fault), so a library nobody
+# opened cannot pass for one that had nothing to give.
+NONE_FITS = ("; if none was made for this occasion, invent the look yourself and record the nearest one and why not "
+             "(option_pages.py --looks shows them all, --try <name>,<name> sets them in the user's words)")
 
 IMAGES = ("photos", "illustrations", "none")
 
@@ -308,8 +314,8 @@ def none_fits_fault(directions, fit=None):
 def native_fault(images, directions, fit=None):
     """The native-language rule, held by BOTH runtimes' direction gates: a deck with NO pictures offers at least one
     native visual language (drawn, no pictures needed) — the one that fits the topic — and records why in
-    direction_gate.native_fit (the user's decision, 2026-10-05: an optional offer is never made). When none fits, two
-    looks drawn for the topic stand in, with none_fits_fault's record. Returns the fault, or None."""
+    direction_gate.native_fit (the user's decision, 2026-10-05: an optional offer is never made). When none fits, a look
+    invented for the topic stands in, with none_fits_fault's record. Returns the fault, or None."""
     unsaid = none_fits_fault(directions, fit)
     if unsaid:
         return unsaid
@@ -355,7 +361,7 @@ def set_faults(r, directions, images=None):
         out.append("no option was invented for this topic: start one with option_pages.py <folder> --new \"<Name>\"")
     if r["colourway_excess"]:
         out.append("more than one option is only a palette and type: " + ", ".join(r["plain"])
-                   + " — make all but one a preset, a visual language or a drawn option")
+                   + " — give each another \"form\" (option_pages.py --forms), or draw one for the topic")
     if images:
         out += [f for f in (images_fault(images, directions), native_offer_fault(images, directions)) if f]
     return out
@@ -366,9 +372,14 @@ def check(directions):
     pairs = [_pair(x, y) for x, y in itertools.combinations(feats, 2)]
     bespoke = [d.get("name", "?") for d in directions if _bespoke(d)]
     # STRUCTURE gate: at most one motif-less colourway (the colour-scheme option). The first plain
-    # direction is the allowed one; any beyond it are the excess this flags.
-    plain = [d.get("name", "?") for d in directions if not _styled(d)]
-    colourway_excess = plain[1:]
+    # direction is the allowed one; any beyond it are the excess this flags, unless it is another FORM: that is another deck.
+    plain, seen, colourway_excess = [], set(), []
+    for d in directions:
+        if not _styled(d):
+            plain.append(d.get("name", "?"))
+            if seen and (not d.get("form") or d["form"] in seen):
+                colourway_excess.append(plain[-1])
+            seen.add(d.get("form") or "cards")
     prose = [(d.get("name", "?"), k, t) for d in directions for k, t in _prose_motif(d)]
     return {"pairs": pairs, "flagged": [p for p in pairs if p["too_similar"]],
             "bespoke": bespoke, "no_bespoke": not bespoke,
@@ -449,11 +460,9 @@ def main():
     if r["colourway_excess"]:
         print("[styles]   x UNDER-DESIGNED SET: {} motif-less colourway(s) ({}) beyond the one".format(
             len(r["colourway_excess"]), ", ".join(r["colourway_excess"])))
-        print("             allowed structured option. The branch-(c) gate is one look DRAWN for the topic,")
-        print("             one ready-made look that fits (or a second drawn one) and one structured deck —")
-        print("             so at most ONE direction may be a bare palette+type with no motif.")
-        print("             FIX: name a visual language that fits ({\"vl\": \"<name>\"}) or draw another option")
-        print("             for the topic (option_pages.py <folder> --new \"<Name>\").")
+        print("             allowed. Two structured options are two decks only in two different forms.")
+        print("             FIX: give each its own \"form\" (option_pages.py --forms), name a visual language that")
+        print("             fits ({\"vl\": \"<name>\"}) or draw another option for the topic (--new \"<Name>\").")
         print("             ESCAPE (same as the others): keep the set and record why on the")
         print("             `direction gate:` line (e.g. 'brand mandates a single palette+type; the")
         print("             other three slots carry motif/composition variance').")

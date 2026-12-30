@@ -11,12 +11,20 @@ section is a distilled summary — the full notes live on the
 
 - **A retired Codex model no longer stops the pictures**: when `~/.codex/config.toml` names a model the account has lost, the image script now
   says so in Codex's own words and goes on with one the account lists; `--model NAME` picks one. It used to say only "no image produced".
-- **Three options to pick from, not four**: one drawn for your topic, the ready-made look that fits, and the classic structured deck. The
-  quiet presets are off the page unless you ask for one (minimal, dark business, terminal) or for more options.
-- **A ready-made look is offered only when it fits you**: it is judged by the audience and the occasion, by whether its world says something
-  true about the subject, and by whether its pages can carry your content. When none fits, a second option drawn for the topic takes its
-  place, and the record names the nearest look and why it was left out. Both hand-off gates used to refuse a set without a ready-made
-  look, and the Codex gate one with fewer than four options.
+- **Three options to pick from, and no kind has a reserved place**: at least one is made for your topic; ready-made looks and structured decks
+  stand beside it where they suit the occasion, and a gala or a launch may get two or three made for it. One command,
+  `option_pages.py --brief "<your request>"`, prints the whole method on one screen, the same for every agent, with what the occasion asks for.
+- **An option of its own may be carried by more than a drawn object**: a picture made for it, very large type on strong colour, or light and pattern
+  over the whole page. The drawing kit has light (`na.lit`, `na.metal`, `na.haze`, curves), the set shows a page for one thing said large, and
+  the agent looks at the whole set on one contact sheet, mends its weakest points and has it read once by a fresh reader before you see it.
+- **A ready-made look is offered only when it fits you**: the agent sees all thirty in one picture (`--looks`), tries the likely ones on in your own
+  words (`--try`), and judges them by the audience and the occasion, by whether their world says something true about the subject, and by
+  whether their pages can carry your content. When none fits, none is offered, and the record names the nearest look and why it was left out.
+  Both hand-off gates used to refuse such a set.
+- **An evening is planned as an evening**: galas, award nights, weddings and graduations are a kind of deck of their own, read by a hall and hosted by a
+  person. A company's year-end party used to be planned as a staff meeting with a readout.
+- **On Codex, a LibreOffice that the sandbox stops is named at once**, with what to do about it, and one that hangs is ended together with everything
+  it started. It used to wait for minutes and say that no PDF came out.
 - **The classic structured deck comes in thirteen forms, not one**: soft cards, a ruled brief for a board, a report with a title bar and a
   conclusion strip, a contents rail for a course, section tabs for a defence, tables, tiles of unequal size, four fields, large statements for a
   stage, a coloured panel, a hub with its parts, stairs, and a house on pillars. They come from published guides and template libraries, take the

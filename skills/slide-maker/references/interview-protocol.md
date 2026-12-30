@@ -95,9 +95,8 @@ batch: *a conference talk* → ask which venue, then research it; *a new templat
 hand over the file; *"design a clean one" (no template)* → run the **direction gate**
 (DEFAULT on this branch — see Q1's design-one branch for the named skip carves; a Q4 Mode-A
 mimic example decides the look and skips it) — show **3** options as real slides to pick
-from before the full build (one DRAWN for the topic + the ready-made visual language that fits, or a
-second drawn one when none does + one structured deck —
-see Q1(c)); *"generate a template with an image tool"* → run the mini-interview + generation
+from before the full build (at least one made for the topic; ready-made and structured ones where they suit the
+occasion — see Q1(c)); *"generate a template with an image tool"* → run the mini-interview + generation
 + feedback loop in `references/generated-template.md` (its style gate shows **3** best-fit
 image-backed styles), then **skip the direction gate** (the look is already decided).
 **The count is 3 on both branches; a fourth only when the user asks to see more.** The
@@ -183,16 +182,20 @@ four template choices:
        different colours", and for an invented option that could only show a cover ornament while its
        points, steps and chart were the same drawn boxes as everyone's: it now shows its own pages, so it
        can win.
-       - 🔴 **On this no-image-tool branch, offer THREE options:** one **DRAWN for this topic**; the **ready-made
-         visual language** that fits (`{"vl": "<name>"}`), or a second drawn one when none does; and always one
-         **STRUCTURED** (a name, an `accent` and one of thirteen classic `form`s, `option_pages.py --forms`, or a form you write when none of them says how this deck's parts relate: soft blocks, icons,
-         numbered steps — the classic deck a user asked to keep on the menu; only a user who has ruled that kind of deck out gets another drawn one instead). The page labels them A–C and **D — describe your own** as the last slot (the own-letter is
+       - 🔴 **On this no-image-tool branch, offer THREE options, and give no kind a reserved place.** Start with
+         `python3 scripts/option_pages.py --brief "<the ask and the answers>"`; it prints the whole method. At least one is **made for
+         this topic**; beside it stands whatever suits the occasion: more of your own (a gala, a wedding, a launch, a brand's own
+         world), a **ready-made visual language** made for such an occasion (`{"vl": "<name>"}`), a **STRUCTURED** deck or two in
+         different forms (a name, an `accent` and one of thirteen classic `form`s, `option_pages.py --forms`, or a form you
+         write) for a deck that is read, decided on or learned from. A set filled by quota put a sports board and a
+         conclusion strip in front of a gala (2026-12-30). The page labels them A–C and **D — describe your own** as the last slot (the own-letter is
          dynamic). A **quiet** preset (`{"dna": "<name>"}`) is not a slot: add one as a FOURTH option only when the
          user asks for that register (minimal, dark business, terminal, …) or to see more. *(With an image tool it's the
          OTHER branch — Q1(d)'s style gate — which shows 3 of its own.)*
-       - 🔴 **Does a ready-made look fit THIS user?** Look through the library first: a look that fits is the surest
-         option on the page, since a finished deck already exists in it. Take up to three whose uses (the list under
-         "A native visual language" below) or mood come near, and ask three things of each, from what the user said in
+       - 🔴 **Does a ready-made look fit THIS user?** Look through the library first (`option_pages.py <folder> --looks`: all
+         of them in one picture): a look that fits is the surest
+         option on the page, since a finished deck already exists in it. Take up to three whose uses or mood come near, set them in
+         the user's words (`--try <name>,<name>`), look, and ask three things of each, from what the user said in
          the interview and what their material holds, not from the words of the title:
          1. **The room.** Would this presenter be at ease showing it to this audience for this purpose? Toy bricks for a
             board, or a metro map at a memorial: no. What the user said about tone, colour or what they do not want
@@ -206,14 +209,14 @@ four template choices:
          Three yeses: it takes the slot (of several, the one whose second answer is the most specific, then the one
          nearer to this audience), and
          `direction_gate.native_fit` says why in terms of this user. One no and it is out: **never offer the least bad
-         one.** When none is left, draw a **second option for the topic** instead, on a look of its own: another object or
-         another side of the subject, composed differently from the first. Record what came nearest and which of the
+         one.** When none is left, the place goes to another option **made for the topic**, carried by something else than the
+         first and composed differently, or to a structured one where the deck is a report. Record what came nearest and which of the
          three it failed: `direction_gate.native_fit: {"language": "none", "nearest": "<name>", "why": "<reason>"}`.
          Both gates accept that set, with or without pictures, and hold it without the record.
        - 🔴 **AT LEAST ONE of the offered directions MUST be a bespoke register invented for THIS
          topic — not a preset, and DRAWN as real pages** (`"draw": "<module>.py"`, started with
-         `option_pages.py --new`; with `--on <look>` when the topic has no object of its own to carry
-         four pages: its pages are then drawn on a ready-made look that fits, another one than the set already offers). Presets are the FLOOR you beat, not the menu you satisfy. It is a
+         `option_pages.py --new`; with `--on <look>` when the topic has nothing of its own to carry
+         the pages: they are then drawn on a ready-made look that fits, another one than the set already offers). Presets are the FLOOR you beat, not the menu you satisfy. It is a
          requirement, not a fallback for "a topic no preset fits". The library raises the floor;
          your job is still to beat it.
          **Why this became a MUST rather than a preference:** the previous wording ("PREFER a bespoke
@@ -267,8 +270,7 @@ four template choices:
          plan uses imagery) or fetch (real public images) — at least ONE offered direction is a visual
          language** (photos → editorial / soft / collage by tone; illustrations → storybook) when one fits, and the gate
          record states it: `direction_gate.images: photos | illustrations | none` — the KIND of picture,
-         whoever made it. Both runtimes' gates hold a picture deck whose set has none, unless two options are drawn
-         for the topic because none fits (above) or the set records a named `waived`, and they read `images` against the deck's own image records: `none` on a deck whose
+         whoever made it. Both runtimes' gates hold a picture deck whose set has none, unless none fits and the record says so (above) or the set records a named `waived`, and they read `images` against the deck's own image records: `none` on a deck whose
          `image_sources` say `generated`/`sourced` (or whose `imagery` is `series`) is refused as a
          contradiction. The user's own figures (`provided`) do not count — a paper's plots are not a photo deck.
        - **A native visual language when the deck has no pictures.** When `direction_gate.images` is `none`, the
@@ -389,7 +391,8 @@ four template choices:
    *company/stakeholder readout* · *product description / pitch* · *thesis defense* ·
    *teaching* · *webinar / online presentation* — and the other everyday genres:
    *student class / group presentation* · *client proposal / bid* · *investor pitch* ·
-   *corporate training / onboarding* · *all-hands / town hall / keynote*. Get the **time budget**.
+   *corporate training / onboarding* · *all-hands / town hall / keynote* ·
+   *celebration: gala, awards, year-end party, wedding, graduation*. Get the **time budget**.
    This selects the critic's rubric (`references/review-rubrics.md`) and the genre's playbook
    (`python3 scripts/purposes.py --brief "<their words>"` — run it once the genre is known).
    - **Teaching or training → also ask the AGE BAND / level** (K-12 — which grade · university ·
@@ -621,8 +624,8 @@ four template choices:
    unsure; carry the choice into the plan (steps 1–2) and the build (step 4).
    - **Direction gate (when to show rendered options first).** Two cases call for it:
      (a) **"design a clean one" / no template** → it's the *recommended default* there —
-     offer **3** options as described in Q1's design-one branch above (one drawn for the topic + the ready-made look that
-     fits, or a second drawn one + one structured deck); (b) any other case where the user is **unsure on style** or it's a
+     offer **3** options as described in Q1's design-one branch above (at least one made for the topic, the others whatever
+     suits the occasion); (b) any other case where the user is **unsure on style** or it's a
      **brand-defining / high-stakes** deck → offer **2–3 directions** as a lighter opt-in. Either way it's the same machinery
      (collaborative mode Gate A, `references/collaborative-mode.md` + `scripts/option_pages.py`):
      **one HTML link** showing real slides of each direction, which the user opens and picks

@@ -1760,6 +1760,13 @@ jobs:
           grep -qE "\\] ok$" /tmp/option_pages.log || {
             echo "::error::test_option_pages did not run to completion"; exit 1; }
 
+      - name: An option may be carried by a drawing, a picture, type or light, and no kind has a reserved place
+        run: |
+          set -o pipefail
+          python tests/test_option_routes.py | tee /tmp/option_routes.log
+          grep -qE "\\] ok$" /tmp/option_routes.log || {
+            echo "::error::test_option_routes did not run to completion"; exit 1; }
+
       - name: Every form of the structured option holds any deck, and no two are the same pages
         run: |
           set -o pipefail

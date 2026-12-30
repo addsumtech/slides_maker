@@ -11,7 +11,8 @@ the same place through another camera, and each page's own work is done by the d
   chart    the measured levels, drawn as the water they are       real numbers, no drawing of them needed
 
 What makes it work for any topic: real proportions, one drawing with a state, words where the drawing leaves room, no
-boxes round text, three or four soft hues each meaning one thing (sea, river, land, the moving part).
+boxes round text, three or four soft hues each meaning one thing (sea, river, land, the moving part), and ONE LIGHT: it comes
+from the sea side, so water, doors and hulls run from bright to dark the same way (na.lit, na.haze) and the doors throw a shadow.
 """
 import math
 
@@ -21,8 +22,8 @@ import native_art as na
 import scene as sc
 
 PAPER, INK, MUTE, SIGNAL = "F6F5F0", "1F2E35", "55666D", "D9602B"
-DAY = dict(land="DDE6CF", bank="EAE6DB", sea="A9CBD8", river="CBE0E6", door="FFFFFF", arm="5D7078", line="3A4D55")
-NIGHT = dict(land="16272C", bank="24393F", sea="205366", river="173A47", door="FBF7EA", arm="C9D3D2", line="0E1C21")
+DAY = dict(land="DDE6CF", field="B9CBA0", bank="EAE6DB", sea="A9CBD8", river="CBE0E6", door="FFFFFF", arm="5D7078", line="3A4D55", glint="F2FAFB", deep="8FB9C9")
+NIGHT = dict(land="16272C", field="2C4A4C", bank="24393F", sea="205366", river="173A47", door="FBF7EA", arm="C9D3D2", line="0E1C21", glint="4F8A9C", deep="0F3140")
 ARM, THICK, LONG, JOINT, HALF = 237.0, 15.0, 210.0, 187.0, 180.0              # metres; HALF: half the channel's width
 
 
@@ -32,11 +33,16 @@ def setup(prs):
     dk.set_ground(PAPER)
 
 
-def barrier(shut, c, ships=()):
-    """The place from above, in metres: x runs from the sea (left) to the city, y across the river. `shut` 0..1."""
+def barrier(shut, c, ships=(), calm=()):
+    """The place from above, in metres: x runs from the sea (left) to the city, y across the river. `shut` 0..1. No wave runs
+    through `calm`, [(from x, to x), ...]: small words stand there."""
     w = sc.World()
     w.rect("land", -3000, -1500, 6000, 3000, fill=c["land"], bleed=True)
-    w.rect("river", -3000, -HALF, 6000, 2 * HALF, fill=c["river"], bleed=True)
+    for i in range(64):                                                         # fields behind the dykes, each a tone apart
+        x, y = -1250 + (i // 4) * 128 + 9 * (i % 3), (212 + 92 * (i % 4 // 2)) * (1 if i % 2 else -1) - 40
+        w.poly("field%d" % i, [(x, y), (x + 118, y - 8), (x + 122, y + 76), (x + 4, y + 82)], bleed=True, decor=True,
+               fill=str(dk._blend(c["land"], c["field"], .12 + .16 * (i * 7 % 5))))
+    w.rect("river", -3000, -HALF, 6000, 2 * HALF, fill=na.lit(c["river"], .25, .16), angle=90, bleed=True)
     start = math.radians(-54 + 55.2 * shut)                                     # asleep in its dock .. across the channel
 
     def at(side, angle, r):
@@ -44,24 +50,33 @@ def barrier(shut, c, ships=()):
     arc = [start + LONG / ARM * i / 24 for i in range(25)]
     if shut >= 1:                                                               # the sea stands against the doors
         edge = [at(1, a, ARM + THICK) for a in arc]
-        w.poly("sea", [(-3000, HALF)] + edge + [(x, -y) for x, y in reversed(edge)] + [(-3000, -HALF)], fill=c["sea"], bleed=True)
+        w.poly("sea", [(-3000, HALF)] + edge + [(x, -y) for x, y in reversed(edge)] + [(-3000, -HALF)], bleed=True, angle=0,
+               fill=[(0, c["deep"], 1), (.72, c["deep"], 1), (.93, c["sea"], 1), (1, c["glint"], 1)])       # it piles up, bright, against the doors
+    for i in range(54):                                                         # long low waves, over sea and river
+        x, y, far = -1150 + (i * 137) % 1900, -HALF + 12 + (i * 61) % (2 * HALF - 30), 60 + 17 * (i % 6)
+        if any(a < x + far and x < b for a, b in calm):
+            continue
+        w.poly("wave%d" % i, na.curve((x, y), (x + far * .3, y - 7), (x + far * .7, y - 7), (x + far, y), (x + far * .7, y + 2), (x + far * .3, y + 2), (x, y)),
+               fill=na.haze(c["glint"], .5), angle=90, bleed=True, decor=True)
     for x, y in ships:
-        w.poly("ship%d" % len(w.items), [(x, y - 20), (x + 240, y - 20), (x + 290, y), (x + 240, y + 20), (x, y + 20)], fill="4B5E66",
-               bleed=True)
+        w.poly("ship%d" % len(w.items), [(x, y - 20), (x + 240, y - 20), (x + 290, y), (x + 240, y + 20), (x, y + 20)], fill=na.lit("4B5E66"),
+               angle=90, bleed=True)
         for i in range(11):
-            w.rect("box%d" % len(w.items), x + 10 + i * 20, y - 15, 17, 30, fill=("E7B9A0", "B7CBB0", "EBD9A8")[i % 3], decor=True)
+            w.rect("box%d" % len(w.items), x + 10 + i * 20, y - 15, 17, 30, fill=na.lit(("E7B9A0", "B7CBB0", "EBD9A8")[i % 3], .3, .2), decor=True)
     for side, name in ((1, "south"), (-1, "north")):
         dock = [at(side, math.radians(a), ARM + 34) for a in range(-60, 3, 3)] + [at(side, math.radians(a), ARM - 20) for a in range(2, -61, -3)]
-        w.poly("dock_" + name, dock, fill=c["bank"], line=c["line"], line_w=.5, bleed=True)
+        w.poly("dock_" + name, dock, fill=na.lit(c["bank"], .3, .12), angle=90, line=c["line"], line_w=.5, bleed=True)
         for j, share in enumerate((.1, .9)):                                    # each door hangs on two braced arms
             foot, a = at(side, start, 14), start + LONG / ARM * share
             left, right = at(side, a - .035, ARM), at(side, a + .035, ARM)
             brace = [tuple(foot[q] + ((left, right)[i % 2][q] - foot[q]) * i / 12 for q in (0, 1)) for i in range(2, 13)]
             for k, pts in enumerate(([foot, left], [foot, right], brace)):
                 w.line("arm_%s_%d_%d" % (name, j, k), pts, c["arm"], 1.4 if k < 2 else .75)
-        w.poly("door_" + name, [at(side, a, ARM + THICK) for a in arc] + [at(side, a, ARM) for a in reversed(arc)], fill=c["door"],
+        w.poly("shade_" + name, [at(side, a, ARM - 1) for a in arc] + [at(side, a, ARM - 22) for a in reversed(arc)],
+               fill=na.haze("0B1A20", .45), angle=0, bleed=True, decor=True)     # the shadow the door throws on the river
+        w.poly("door_" + name, [at(side, a, ARM + THICK) for a in arc] + [at(side, a, ARM) for a in reversed(arc)], fill=na.lit(c["door"], .4, .22), angle=0,
                line=c["line"], line_w=1.0, bleed=True)
-        w.disc("joint_" + name, -10, side * JOINT - 10, 20, fill=SIGNAL)
+        w.disc("joint_" + name, -10, side * JOINT - 10, 20, fill=na.lit(SIGNAL))
     return w
 
 
@@ -80,7 +95,7 @@ def cover(s, w):
 
 
 def points(s, w):
-    T = barrier(0, DAY, ships=[(-560, -70)]).shoot(s, cx=-300, view_w=1330, cy=0)
+    T = barrier(0, DAY, ships=[(-560, -70)], calm=[(-900, -650), (10, 300)]).shoot(s, cx=-300, view_w=1330, cy=0)
     say(s, .7, .5, 7.4, w["title"], 27, INK, True)
     parts = [(-560, -70), (-215, 262), (-5, -JOINT), (0, 0)]                    # the part each point is about: ship, door, joint
     places = [(.75, 2.75, 3.1), (3.4, 6.0, 4.0), (9.9, 2.9, 2.9), (9.9, 4.6, 2.9)]
@@ -107,7 +122,8 @@ def chart(s, w):
     n, top, base, high = len(first), 1.9, 6.3, max(max(v) for _n, v in w["series"])
     X = lambda i: .7 + 11.9 * i / (n - 1)                                       # noqa: E731
     Y = lambda v: base - (base - top) * v / high                                # noqa: E731
-    na.poly(s, [(X(0), base)] + [(X(i), Y(v)) for i, v in enumerate(first)] + [(X(n - 1), base)], fill="A9CBD8")
+    na.poly(s, [(X(0), base)] + [(X(i), Y(v)) for i, v in enumerate(first)] + [(X(n - 1), base)],
+            fill=na.lit("A9CBD8", .1, .25))
     for _name, vals in w["series"][1:]:
         na.polyline(s, [(X(i), Y(v)) for i, v in enumerate(vals)], INK, w=1.75)
     k = first.index(max(first))

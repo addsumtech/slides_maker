@@ -216,6 +216,29 @@ class Plain:
         b = self.put(s, x, top, tw, words["title"], size, bold=True, face=self.head, align=mid if centred else None)
         self.put(s, x, b + 0.2 * u, tw, words["subtitle"], 20, dk.MUTE, align=mid if centred else None)
 
+    def moment(self, page):
+        """One thing said large, and at most a line under it: an award, a draw, a reveal, a question to the room."""
+        u, line, mid = self.u, str(page.get("line") or ""), self.dk.PP_ALIGN.CENTER
+        s, x, y, w, h = self.slide("content", 1)
+        ink, soft = self.moment_ground(s)
+        size = self.moment_size(0.94 * w, 0.62 * h, page["title"])
+        th = self.dk.measure_text([(page["title"], True)], 0.94 * w, size * u, font=self.head)
+        lh = self.dk.measure_text([(line, False)], 0.8 * w, 26 * u, font=self.dk.FONT) + 0.3 * u if line else 0
+        b = self.put(s, x + 0.03 * w, y + (h - th - lh) / 2, 0.94 * w, page["title"], size, ink, True, self.head, mid)
+        if line:
+            self.put(s, x + 0.1 * w, b + 0.3 * u, 0.8 * w, line, 26, soft, align=mid)
+
+    def moment_ground(self, s):
+        """What a page of one thing stands on, and the colours of its words: the page of every day, words in the accent."""
+        return self.accent if self.dk.contrast_ratio(self.accent, self.dk.GROUND or self.dk._as_rgb(self.dk.WHITE)) >= 3 else None, None
+
+    def moment_size(self, w, h, words):
+        """The largest size at which it stands in the room on two lines at most, no word cut."""
+        dk = self.dk
+        longest = max(re.split(r"\s+", words), key=len)
+        return next((z for z in range(120, 44, -4) if dk.measure_text([(words, True)], w, z * self.u, font=self.head) <= min(h, 2.9 * z * self.u / 72)
+                     and (dk.script_of(longest) or dk.measure_text([(longest, True)], w, z * self.u, font=self.head) < 1.9 * z * self.u / 72)), 44)
+
     def title(self, s, x, y, w, words):
         return self.put(s, x, y, w, words, 32, bold=True, face=self.head) + 0.3 * self.u
 
@@ -343,6 +366,11 @@ class Structured(Plain):
                 raise ValueError("{!r}: {}".format(page["title"], "; ".join(bad)))
             self.fetched[names] = got
         return self.fetched[names]
+
+    def moment_ground(self, s):
+        self.ground(s, self.band)                                # the user's own colour from edge to edge: the one page that is all of it
+        ink = "FFFFFF" if self.dk.contrast_ratio(self.dk._as_rgb(self.band), "FFFFFF") >= 4.5 else self.dk.DEEP
+        return ink, ink
 
     def to_the_foot(self, s):
         self.dk.design_intent(s, envelope="bleed", reason="the fields of colour that say what the talk holds run off the foot of the page")
@@ -2280,6 +2308,6 @@ def use(d, prs, words, folder=None):
     """The form of a structured direction, ready to add slides to `prs`: .cover, .points, .steps, .chart, .page (see the top).
     `folder`: where the file of a form of your own stands, when it is not beside the build script."""
     k = form_class(d, folder)(prs, legible(d), words)
-    for name in ("cover", "points", "steps", "chart", "compare", "relation"):
+    for name in ("cover", "moment", "points", "steps", "chart", "compare", "relation"):
         setattr(k, name, functools.partial(k.fitted, getattr(k, name)))
     return k

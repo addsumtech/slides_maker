@@ -148,11 +148,14 @@ and drawn charts (bars put together from rectangles become `native_chart`, or `d
    - **Offer the same escape the choice-UI hosts offer**: "decide everything yourself" is a real
      answer, and it triggers the per-deck AUTO WAIVER — every checkpoint still gets POSTED as an
      FYI, the stops are what disappear. Silence is not that answer; only saying so is.
-1. **Make design visible before building.** On the `design a clean one` branch, create the normal
-   direction preview and wait for the user's pick. In plain Codex chat, use the HTML preview or
-   rendered archetype slides; do not replace the preview with a prose palette description. Keep the
-   exact direction tokens and run the normal diversity check, rather than claiming three colorways are
-   three directions. If a user says to decide, record the auto carve and the rejected alternatives.
+1. **Make design visible before building.** On the `design a clean one` branch the user picks from REAL SLIDES, on Codex
+   as everywhere. Run `python3 "$SKILL/scripts/option_pages.py" --brief "<the ask and the answers>"` and work from the screen it
+   prints: it is the whole method, short enough to arrive uncut. Give this step the time you would give a third of the deck.
+   Post the link it ends with AND the contact sheet `_directions/pages/all.jpg` in the chat, one line per option, and wait
+   for the pick; never a prose palette description. If the user says to decide, record the auto carve and the rejected
+   alternatives. **Your own image tool is free here: for an occasion, a launch or a story let at least one option be carried by a
+   picture you made for it** (`python3 "$SKILL/scripts/generate_images_codex.py" --help`, or the built-in tool), looked at before it goes on a page.
+   Shapes in one flat colour, twenty parts to a drawing and a row of cards are what users turned down as rough.
    **Pick the look for the SUBJECT, not the reflex — run the topic contest in
    `references/design-by-topic.md` FIRST** (domain → apt presets → ANTI-PICK, the guardrail vetoes,
    the CLICHÉ GUARD: no reflex `dark_tech`/`synthwave` for "AI/tech", `terminal` for every dev deck),
@@ -342,7 +345,7 @@ and drawn charts (bars put together from rectangles become `native_chart`, or `d
    device that advisory is the expected result — say so in the plan rather than adding a key you
    do not want.
 
-**The deck's GENRE may declare required content — `check_purpose.py`, on both gate paths.** SEVENTEEN of the eighteen
+**The deck's GENRE may declare required content — `check_purpose.py`, on both gate paths.** EIGHTEEN of the nineteen
 genres in `design-by-purpose.md` carry sections their audience is asked to judge against, so a deck
 missing one is not a lean deck: **grant** (aims · feasibility · risk) · **committee** (progress ·
 plan · **ask**) · **journal club** (attribution · critique) · **clinical case** (presentation ·
@@ -353,9 +356,10 @@ changed · open questions) · **work status** (outcome · the ask · risks) · *
 benefits · proof · next step) · **teaching** (objectives · worked example · recap · check for understanding) ·
 **student presentation** (introduction · conclusion · references) · **client proposal** (their goals · scope ·
 timeline · investment) · **investor pitch** (problem · market · business model · team · the ask) · **training**
-(objectives · practice · knowledge check · recap) · **all hands** (agenda · updates · recognition · q&a). Each
+(objectives · practice · knowledge check · recap) · **all hands** (agenda · updates · recognition · q&a) ·
+**celebration** (gala, awards night, wedding, graduation: thanks). Each
 genre's playbook — arc, content rules, design conventions, failure modes — prints with
-`python3 scripts/purposes.py --brief "<purpose>"`; read it before planning. 🔴 The eighteenth, **webinar**, has no list on
+`python3 scripts/purposes.py --brief "<purpose>"`; read it before planning. 🔴 The nineteenth, **webinar**, has no list on
 purpose — it is a delivery MODE, not a genre, and `check_purpose` says so and asks you for the
 GENRE rather than silently checking nothing. Matching is word-START boundary for Latin (naive
 substring made three of these VACUOUS: `ct` inside a-CT-ion, `fit` inside bene-FIT) and plain
@@ -532,8 +536,8 @@ interview answer at all — each reads the built file itself):
    `imagery` is `series`) is refused as a contradiction. With pictures, at least ONE candidate is a visual language
    (`visual_languages.direction("<name>")`: photos → editorial / soft / collage, illustrations → storybook),
    or the gate holds the deck; the set's named `waived` is the escape.
-   **When no ready-made look fits this user**, two looks you drew for the topic stand in for the ready-made one, with
-   or without pictures: record `"native_fit": {"language": "none", "nearest": "<the closest one>", "why":
+   **When no ready-made look fits this user**, offer none, with or without pictures: the options are made for the topic
+   (or a structured form where the deck is a report). Record `"native_fit": {"language": "none", "nearest": "<the closest one>", "why":
    "<what it does not fit>"}` (the three questions: `references/interview-protocol.md` → "Does a ready-made look fit
    THIS user?"). Otherwise, with `images: none`, at least ONE candidate is a native language (`visual_languages.direction("<a native language>")` — <!-- vl:list-drawn -->`ink` · `poster` · `cutpaper` · `drafting` · `starlit` · `broadsheet` · `journal` · `tally` · `chalkboard` · `interface` · `wayfinding` · `herbarium` · `airmail` · `vinyl` · `receipt` · `comic` · `pixel` · `bricks` · `boardgame` · `circuit` · `topo` · `scoreboard` · `periodic` · `recipe` · `stainedglass` · `calendar`<!-- /vl -->) and the record carries `native_fit` BESIDE `images`; `codex_delivery_gate.py`
    holds a set without it:
@@ -552,7 +556,7 @@ interview answer at all — each reads the built file itself):
    `"waived": "<why>"` beside it.
 
    It also reads the `pages` record that `python3 "$SKILL/scripts/option_pages.py" _directions --images …`
-   leaves in `directions.json`: the user picks from REAL slides, one option drawn for the topic by you
+   leaves in `directions.json`: the user picks from REAL slides, at least one option made for the topic by you
    (`--new "<Name>"` starts it; `references/examples/option_drawn_example.py` is a finished one). The steps are
    Gate A 1-4 of `references/collaborative-mode.md`, the same for every agent; run the printed `NEXT` line each time.
 

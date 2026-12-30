@@ -32,38 +32,36 @@ render **one real slide in the chosen style** and confirm it before the full bui
 > **Note:** Gate A is not collaborative-mode-only — on the Q1(c) *design-a-clean-one*
 > branch it runs BY DEFAULT (SKILL.md Q1(c); named carves there), because that is the one
 > branch where the look is invented from nothing and the user has seen no options.
-1. From the interview (purpose/audience/style) offer **differentiated directions** — distinct design
-   *languages*, never three shades of one idea. **The user picks from REAL SLIDES**: every option is
-   built as a .pptx in the user's own words and rendered, by one command that is the same for every
-   agent (`scripts/option_pages.py`, step 3). It shows three options (one is enough only when the user has already NAMED the look;
-   the design plan then records `direction_gate`: `"n/a - user supplied the look"`):
-   - **one DRAWN for this topic** (`"draw"`), at the level of the ready-made templates; give
-     it the work. Two ways:
-     *a look of its own*, when the topic has an object a stranger would recognise (a gate, a hive, an
-     engine): you draw it and compose all four pages round it;
-     *on a ready-made look*, when it has not (a quarterly review, a policy, a budget): take a visual
-     language that fits, another one than the set already offers, and draw one or two of its pages for this topic, the steps first
+1. **Run `python3 scripts/option_pages.py --brief "<what the user asked for, and their answers>"` and work from what it
+   prints.** One screen holds the method, the same for every agent: the occasion, the words, how the set is chosen, what can
+   carry an option, what makes one look finished, the loop. The user picks from REAL SLIDES: every option is built as a .pptx
+   in the user's own words and rendered. Three options (one is enough only when the user has already NAMED the look; the design
+   plan then records `direction_gate`: `"n/a - user supplied the look"`). **No kind has a reserved place**; what suits this
+   occasion decides. What each kind asks beyond that screen:
+   - **one or more made for this topic** (`"draw"`), at the level of the ready-made templates; give them the work. Each
+     is carried by something else: a drawn thing, a picture made for it, very large type, light or pattern over the whole
+     page. When the topic has no object of its own (a quarterly review, a policy, a budget), take a visual language that
+     fits, another one than the set already offers, and draw one or two of its pages, the steps first
      (`--new "<Name>" --on <look>`). The template carries the rest, so this is also the safer one;
-   - **the ready-made visual language that fits** (`"vl"`). Judge it by the user, not the title: the room, the
-     meaning, the content (`references/interview-protocol.md` → "Does a ready-made look fit THIS user?"). **When none
-     fits, a second DRAWN option takes this place**, on a look of its own, and `direction_gate.native_fit` records the
-     nearest one and why it does not fit;
-   - **always one STRUCTURED**, unless the user has ruled that kind of deck out (`{"name": …, "form": …, "rationale": …, "accent": "#…", "bg": "#…"}`, nothing else needed): the deck
-     most people expect of PowerPoint. Soft blocks, one icon family, numbered steps, the chart with its message
-     beside it. **It has thirteen forms, and you choose one**: `python3 scripts/option_pages.py --forms` lists each with the
-     deck it is for (a title bar and a conclusion strip for a report to the leadership, a contents rail for a course, one
-     claim per page for a board …) and, under them, the order to choose in; `cards` is for when nothing more particular is
+   - **a ready-made visual language** (`"vl"`), where one was made for this kind of occasion. Judge it by the user, not the
+     title, with `--looks` and `--try` (`references/interview-protocol.md` → "Does a ready-made look fit THIS user?").
+     Where none was, leave it out; `direction_gate.native_fit` records the nearest one and why it does not fit;
+   - **a STRUCTURED deck** (`{"name": …, "form": …, "rationale": …, "accent": "#…", "bg": "#…"}`; a form you wrote adds
+     `cover` and `skeleton`), the deck most people expect of a report, a review, a bid, a class with much to explain: soft
+     blocks, one icon family, numbered steps, the chart with its message beside it. Two may stand in one set, in two
+     different forms. **It has thirteen forms, and you choose one**: `python3 scripts/option_pages.py --forms` lists each with the
+     deck it is for and, under them, the order to choose in; `cards` is for when nothing more particular is
      true. **The thirteen are a start, not the limit.** Say in one sentence how the parts of this deck relate: when no form says
      that (they come round again, narrow down, face each other, work at the same time and hand over, follow a road …), or the user
      described how their pages are built, **you write the form**: `option_pages.py _directions --new "<Name>" --like <the nearest>`
      starts it, with the method and the kit at its top. It keeps the colours, icons and sizing of the others, and the
-     command below tries it with other counts and longer words. `rationale` holds that one sentence. Many occasions want exactly this, so it is a full option, not the leftover: recommend it for a
-     routine report, a review, a class with much to explain; a launch, a story or a culture topic leans to the first two.
+     command below tries it with other counts and longer words. `rationale` holds that one sentence.
      **`bg`, the page itself, is chosen too: white is one common answer, not the only one.** First what the user said or
      brought (a colour, "dark", "warm", their other decks). Else where the deck is seen: white for print and dense tables; white
      or a barely cool grey for a lit meeting room; a soft off-white for long reading, teaching, culture, care, food; a deep tone
      (navy, forest, plum, charcoal: the one the topic suggests) for a stage, a launch, an evening, a screen in a dim room.
-     Keep it very pale or deep, and the hues in the blocks; a page in a full mid-tone is for the user who asks for it. Set
+     Keep a structured page very pale or deep, and the hues in the blocks (the form `statement` and a page of one
+     sentence stand on a full colour by design). Set
      `bg` alone: words, quiet fields and charts follow. `rationale` says why this page colour;
    - *only on request, as a fourth:* **a quiet preset** (`"dna"`, read each `when` in `scripts/presets.py`), when the
      user asks for that register (minimal, dark business, terminal, …) or for more to choose from.
@@ -77,7 +75,7 @@ render **one real slide in the chosen style** and confirm it before the full bui
      your own" slot is the *user*-initiated path; this is the *agent*-initiated one — reach for it when
      the content earns it.
    - **The look runs through EVERY page, not just the cover** — a user reported a style that lived only
-     on the first and last page. That is why an option is four pages, and why the built `style.py` must
+     on the first and last page. That is why an option is three to five pages, and why the built `style.py` must
      do the same (step 7 and `agents/slide-design.md`, register-signature self-verify).
    🔴 **The rule is PAIRWISE and checkable: any two directions must differ on ≥2 of
    {palette mood · type attitude · density/scale · COMPOSITION ENVELOPE}.** Light-vs-dark and
@@ -115,35 +113,39 @@ render **one real slide in the chosen style** and confirm it before the full bui
    2–4 directions to a `directions.json` in a disposable `_directions/` subfolder of the deck folder.
 3. 🔴 **Build the options as real pages, in the deck's `_directions/` folder:**
    - **`words.json`**: the words every option shares, taken from the user's request and material — a
-     title and subtitle, 2-4 points with an icon each, 3-5 steps, and one small chart (`option_pages.py --help`
+     title and subtitle, 2-4 points (with an icon each for a structured option), 3-5 steps; a `moment` for a deck that lives on one thing
+     said large (an award, a draw, a reveal), a small chart only for a deck with figures (`option_pages.py --help`
      prints the shape; the forms `sidebar` and `tabs` also want a `nav`, the section each page belongs to). They are a draft to choose a look by, not the content plan. **Never invent a figure**: with
      no real numbers yet leave `chart` out, or set `"sample": true` and the page says so itself.
-   - **`python3 scripts/option_pages.py _directions --new "<Name>"`** writes the start of a drawn option.
-     Read `references/examples/option_drawn_example.py` first (the same four pages, finished, for another
+   - **`python3 scripts/option_pages.py _directions --new "<Name>"`** writes the start of an option of your own, with the
+     routes, the standard and the drawing kit at its top.
+     Read `references/examples/option_drawn_example.py` first (one finished, for another
      topic; take the method, not the look). `--on <look>` starts pages on a ready-made look instead, with the
-     steps page already composed round a `thing()` you draw. In short: find the ONE thing a stranger would recognise this
+     steps page already composed round a `thing()` you draw. For a drawn thing: find the ONE thing a stranger would recognise this
      topic by, look up its real shape and proportions, draw it once as a `scene.World` that takes a
      state, then let it do each page's work — the cover shows it at its most striking, each point sits on
      the part it is about, each step is the thing a little further on, the numbers take its material.
      Boxes, straight lines and dots are not a drawing, however they are made, and neither is one picture
-     repeated beside every item.
+     repeated beside every item; shapes in one flat colour read as clip art, so the main ones carry light.
    - **`python3 scripts/option_pages.py _directions --images photos|illustrations|none`** builds and
      renders all of them, about ten seconds (a deck that is not 16:9 adds `--size WxH` in inches, such as
-     `--size 7.5x13.333`), and prints every fault with a ✗: an option that did not build, a drawn page
-     that holds no drawing, a small one (under a fifth of the page) or the same one for every item, a
-     drawn option laid out like the plain one, words missing from a page, a layout fault, and everything `directions_diversity.py` checks — a pair matching on ≥3 of the four
+     `--size 7.5x13.333`), and prints every fault with a ✗: an option that did not build, a page of your own
+     that nothing carries, a small drawing (under a fifth of the page) or the same one for every item, an
+     option laid out like the plain one or like another of your own, words missing from a page, a layout fault, and everything `directions_diversity.py` checks — a pair matching on ≥3 of the four
      axes, no option invented for the topic, and the picture rules. **`--images` is what
      `direction_gate.images` will record:** a deck WITH pictures (the user's, generated or fetched)
      offers at least one visual language, and a deck with **NO pictures (`none`) at least one NATIVE**
-     one, unless none fits and two options are drawn for the topic (the list and per-topic fit: `references/interview-protocol.md` → "A native visual language
+     one, unless none fits and the options are made for the topic (the list and per-topic fit: `references/interview-protocol.md` → "A native visual language
      when the deck has no pictures"), with the pick's reason recorded as `direction_gate.native_fit`.
      Fix each ✗ and run it again. Both hand-off gates read the `pages` record it leaves in
      `directions.json`. This is not distrust of the pick; it is that the agent writing the directions and
      the agent judging their difference are the same mind, and that mind's failure mode is confident,
      well-argued sameness.
-4. **Look at the pages yourself** (`_directions/pages/A-1.jpg` …) at full size before the user does:
+4. **Look at the pages yourself** (`_directions/pages/all.jpg`, then `A-1.jpg` … at full size) before the user does:
    words crossing a line of the drawing, a thing cut at an edge, an empty half, a drawing nobody would
-   recognise. Then the page is ready: `_directions/directions.html` shows the four pages of each option
+   recognise. Name the three weakest points of each of your own options and mend them. **Then one fresh reader, once**: the
+   command prints the short text to give them with `all.jpg`; mend or replace what they find weakest or made for another
+   occasion. Then the page is ready: `_directions/directions.html` shows the pages of each option
    side by side in the same words, so only the design differs. *(No LibreOffice on this machine:
    `python3 scripts/archetypes_html.py directions.json _directions/directions.html "Deck Title"` still
    draws HTML sketches; record why in `direction_gate.waived`.)*

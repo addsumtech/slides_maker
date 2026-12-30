@@ -188,24 +188,30 @@ _rc, _out = _cli(_set, "--images", "none", "--json")
 check(_rc == 2 and _json.loads(_out).get("native_missing"),
       "--json reports native_missing and exits 2 (rc {}): {}".format(_rc, _out[-200:]))
 
-# 7. three options, and a ready-made look only when one FITS (the user, 2026-12-28: "do not force one of the thirty; when
-# none matches, two of your own"). Two looks drawn for the topic take its place, and the record names the nearest
-# one and why it does not fit this user, so the library was read and not skipped.
+# 7. three options, and a ready-made look only when one FITS (the user, 2026-12-28: "do not force one of the thirty"; and
+# 2026-12-30, after a gala was offered a sports board and a conclusion strip because each kind had its place: no quota at all).
+# A look drawn for the topic takes its place, and the record names the nearest one and why it does not fit this user, so the
+# library was read and not skipped.
 _draw = [dict(plain[0], name="Gate", draw="gate.py"), dict(plain[1], name="Hive", draw="hive.py")]
 _own = _draw + [dict(plain[2], name="Structured")]
 _none = {"language": "none", "nearest": "wayfinding", "why": "a memorial evening: a metro map is wrong for the families"}
 for _img in ("none", "photos", "illustrations"):
     check(dd.images_fault(_img, _own) is None and dd.native_offer_fault(_img, _own) is None,
-          "two looks drawn for the topic stand in for a ready-made one (images: {})".format(_img))
+          "looks drawn for the topic stand in for a ready-made one (images: {})".format(_img))
     check(dd.native_fault(_img, _own, _none) is None, "with the nearest one and the reason recorded it passes (images: {})".format(_img))
     for _bad in (None, {"language": "none", "why": _none["why"]}, dict(_none, nearest="nope"), dict(_none, why="no"), dict(_none, language="ink")):
         check("nearest" in (dd.native_fault(_img, _own, _bad) or ""), "not without them (images: {}): {}".format(_img, _bad))
-check(dd.native_offer_fault("none", [_draw[0], _own[2]]) and dd.images_fault("photos", [_draw[0], _own[2]]),
-      "one drawn option is not enough to leave the ready-made one out")
+_forms = [_draw[0], dict(plain[1], name="Report", form="report"), dict(plain[1], name="Rail", form="sidebar")]
+for _set7 in (_forms, _draw + [dict(plain[2], name="Third", draw="third.py")]):
+    check(dd.native_fault("none", _set7, _none) is None and "nearest" in (dd.native_fault("none", _set7) or "") and not dd.set_faults(dd.check(_set7), _set7, "none"),
+          "one drawn and two structured in different forms, or three drawn, are a set, with the same record: {}".format(dd.set_faults(dd.check(_set7), _set7, "none")))
+_same = [_draw[0], dict(plain[1], name="Report", form="report"), dict(plain[1], name="Again", form="report", accent="#2E8B57")]
+check(any("Again" in x for x in dd.set_faults(dd.check(_same), _same)), "one form in two colours is one deck: {}".format(dd.set_faults(dd.check(_same), _same)))
+check(dd.native_offer_fault("none", [dict(plain[0], cover_motif="<svg/>"), _own[2]]), "a sketch with a motif is no reason to leave the ready-made one out")
 check(dd.native_fault("none", _own + [vl.direction("editorial")], _none), "a photo-led look on a deck with no pictures is still a fault")
 _on = dict(vl.direction("tally"), name="Ledger", draw="ledger.py")
 check(dd._own_looks([_draw[0], _on]) == 1, "pages drawn ON a ready-made look are no look of their own")
-check("two" in (dd.native_offer_fault("none", plain) or "") and "two" in (dd.images_fault("photos", plain) or ""),
+check("invent the look yourself" in (dd.native_offer_fault("none", plain) or "") and "invent the look yourself" in (dd.images_fault("photos", plain) or ""),
       "the fault names both ways out")
 for _dg, _ok in (({"candidates": _own, "picked": "Gate", "images": "none", "native_fit": _none}, True),
                  ({"candidates": _own, "picked": "Gate", "images": "photos"}, False)):

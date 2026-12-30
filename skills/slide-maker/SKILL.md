@@ -27,7 +27,8 @@ a speaker*, not a document to be read — optimize for "understood in seconds." 
 judge of your own work — only the USER may decline the review, at the post-build
 question, with the rendered deck in front of them, and that decline is recorded.
 
-🔴 **Read this whole file before Step 1 — it is sized to be read in full.** The Step-4 component catalogue and
+🔴 **Read this whole file before Step 1 — it is sized to be read in full** (where a
+host shortens long output, 200 lines per call, to the end). The Step-4 component catalogue and
 the Step-5 render self-check are working knowledge, not lookup sections: measured 2026-11-07, runs that
 skipped them built flat card decks and lost a blind comparison with the older, shorter skill 4 of 4.
 Everything moved to `references/` is reached by a named trigger where it is needed.
@@ -1408,7 +1409,7 @@ A few rules that matter (see `references/design-principles.md`):
   A deck with NO pictures offers one of the NATIVE visual languages (<!-- vl:list-drawn -->`ink` · `poster` · `cutpaper` · `drafting` · `starlit` · `broadsheet` · `journal` · `tally` · `chalkboard` · `interface` · `wayfinding` · `herbarium` · `airmail` · `vinyl` · `receipt` · `comic` · `pixel` · `bricks` · `boardgame` · `circuit` · `topo` · `scoreboard` · `periodic` · `recipe` · `stainedglass` · `calendar`<!-- /vl -->, drawn, no
   pictures needed) — the one that fits the topic — and records why in
   `direction_gate.native_fit` (both gates hold it; `references/visual-languages.md`). When none of them fits
-  this user, two looks drawn for the topic stand in (`references/interview-protocol.md` has the three questions).
+  this user, looks made for the topic stand in (`references/interview-protocol.md` has the three questions).
   Build with `ground="auto"` (light paper, or the language's contrast ground when your last decks already
   sit on light paper) and record what it printed with
   `python3 "$SKILL/scripts/visual_languages.py" --gates NAME --ground G --deck "<deck folder>" --for "<what it is for>"`,
