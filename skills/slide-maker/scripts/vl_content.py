@@ -456,12 +456,119 @@ def draw_chart(k, slide, rect, f, *, label_size=15.0, cat_size=14.0, gap_width=5
         _part_end_names(ch, series, rect[3], cat_size * s, 0.93 - slant / rect[3] if thinned else 0.82)
         widest = max(line_w(str(n_), cat_size * s, face, True) for n_, _v in series)
         _plot_inset(ch, right=min(0.4, (widest + 0.25 * s) / rect[2]), labels_inside=thinned)
+    if bars:
+        across = rect[3] if kind.startswith("bar") else rect[2]
+        _wear(k, ch, 0.93 * across / len(cats) / ((1 if "stacked" in kind else len(series)) + plot.gap_width / 100.0), kind.startswith("bar"))
     if k.ea_face("body", names):
         _east_asian(ch, k.ea_face("body", names))
     dk.set_alt(slide.shapes[-1], "{}: {}".format(text_of(f, "title"), "; ".join(
         "{} {}".format(n_, ", ".join("{} {}".format(c, v) for c, v in zip(cats, vs))) for n_, vs in series))[:480]
         ) if hasattr(dk, "set_alt") else None
     return ch
+
+
+# ── the bars in a look's own material: PowerPoint's own fills, so the chart stays a native, editable one. A look that is not
+# named keeps plain colour: each was set beside the plain bars and stayed only where it read better (2026-12-30).
+def _clr(c):
+    return '<a:srgbClr val="{}"/>'.format(dk._as_rgb(c))
+
+
+def _flat(c):
+    return "<a:solidFill>{}</a:solidFill>".format(_clr(c))
+
+
+def _pattern(name, fg, bg):
+    return '<a:pattFill prst="{}"><a:fgClr>{}</a:fgClr><a:bgClr>{}</a:bgClr></a:pattFill>'.format(name, _clr(fg), _clr(bg))
+
+
+def _fade(top, foot):
+    return ('<a:gradFill rotWithShape="1"><a:gsLst><a:gs pos="0">{}</a:gs><a:gs pos="100000">{}</a:gs></a:gsLst>'
+            '<a:lin ang="5400000" scaled="0"/></a:gradFill>').format(_clr(top), _clr(foot))
+
+
+def _drawn(pattern, w):
+    """Hatched on the bare page and outlined, as a pen or a burin does it; the lead bar is filled in."""
+    def fill(P, g, c, edge, strong, alone):
+        q = dk._blend(P["ink"], g, 0.2) if alone and not strong else edge
+        return _flat(c) if strong else _pattern(pattern, q, g), q, w
+    return fill
+
+
+def _dotted(pattern, soft):
+    """The bar's own colour with dots of its edge colour printed on it, inside the look's heavy line."""
+    def fill(P, g, c, edge, strong, alone):
+        return _flat(c) if strong else _pattern(pattern, dk._blend(edge, c, soft), c), P["line"], 2.25
+    return fill
+
+
+def _wash(P, g, c, edge, strong, alone):                      # ink that runs out towards the foot
+    base = c if strong else dk._blend(P["ink"] if alone else edge, g, 0.35)
+    return _fade(base, dk._blend(base, g, 0.35 if strong else 0.70)), None, 0
+
+
+def _light(P, g, c, edge, strong, alone):                     # light that falls off into the night
+    return _fade(dk._blend(c, P["glow"], 0.5) if strong else dk._blend(edge, g, 0.35), dk._blend(edge, g, 0.70 if strong else 0.92)), None, 0
+
+
+def _slab(P, g, c, edge, strong, alone):                      # cut paper, black or white, shoulder to shoulder
+    return _flat(c if strong or not alone else max(("F3F0E8", "141414"), key=lambda q: vl._contrast(q, g))), None, 0
+
+
+_MATERIAL = {
+    "ink": _wash, "starlit": _light, "poster": _slab, "drafting": _drawn("ltUpDiag", 1.0), "chalkboard": _drawn("wdUpDiag", 2.25),
+    "broadsheet": _drawn("ltHorz", 0.75), "receipt": _drawn("narVert", 0.75), "comic": _dotted("pct25", 0.0), "pixel": _dotted("smCheck", 0.5),
+    "stainedglass": lambda P, g, c, edge, strong, alone: (_flat(c), P["lead"], 3.0),
+    "boardgame": lambda P, g, c, edge, strong, alone: (_flat(c), P["line"], 1.25),
+    "circuit": lambda P, g, c, edge, strong, alone: (_flat(P["chip"] if alone and not strong else c), edge, 1.75),
+}
+
+
+def _brick(c, thick, along_x):
+    """One brick of a bar `thick` inches across, as a PNG whose own size is the brick's: PowerPoint stacks it along the bar, and
+    a renderer that tiles a picture at its own size draws the same wall."""
+    import io
+    from PIL import Image, ImageDraw
+    dpi = 200
+    n, m = max(2, round(thick * dpi)), round(min(0.5, max(0.3, 0.3 * thick)) * dpi)
+    im, e = Image.new("RGB", (n, m), "#" + str(dk._as_rgb(c))), 4
+    d = ImageDraw.Draw(im)
+    d.rectangle((0, 0, n, e - 1), fill="#" + str(dk._blend(c, "FFFFFF", 0.28)))
+    d.rectangle((0, m - e, n, m), fill="#" + str(dk._blend(c, "000000", 0.28)))
+    buf = io.BytesIO()
+    (im.transpose(Image.ROTATE_270) if along_x else im).save(buf, "PNG", dpi=(dpi, dpi))
+    buf.seek(0)
+    return buf
+
+
+def _wear(k, ch, thick, along_x):
+    """Give the bars of a finished chart the look's material. native_chart outlines a quiet bar in its full hue and a lead one in
+    its own colour, which is how the two are told apart here."""
+    from pptx.opc.constants import RELATIONSHIP_TYPE as RT
+    from pptx.oxml import parse_xml
+    from pptx.oxml.ns import nsdecls, qn
+    fill = _MATERIAL.get(k.name)
+    if fill is None and k.name != "bricks":
+        return
+    g, sers = str(dk._as_rgb(ground_colour())), list(ch._chartSpace.iter(qn("c:ser")))
+    for sp in (sp for ser in sers for sp in ser.xpath("./c:spPr | ./c:dPt/c:spPr")):
+        c, edge = (sp.xpath(q)[0] for q in ("./a:solidFill/a:srgbClr/@val", "./a:ln/a:solidFill/a:srgbClr/@val"))
+        if fill:
+            xml, line, w = fill(k.P, g, c, edge, c == edge, len(sers) == 1)
+            if along_x:                                       # a fade runs from the bar's end to its foot, whichever way it lies
+                xml = xml.replace('ang="5400000"', 'ang="10800000"')
+        else:                                                 # a wall of bricks: PowerPoint's own "stack" picture fill
+            rid = ch.part.relate_to(ch.part.package.get_or_add_image_part(_brick(c, thick, along_x)), RT.IMAGE)
+            xml, line = '<a:blipFill rotWithShape="1"><a:blip r:embed="{}"/><a:stretch><a:fillRect/></a:stretch></a:blipFill>'.format(rid), None
+            stack = parse_xml('<c:pictureOptions {}><c:pictureFormat val="stack"/></c:pictureOptions>'.format(nsdecls("c")))
+            own = sp.getparent()
+            (sp if own.tag == qn("c:dPt") else own.find(qn("c:invertIfNegative"))).addnext(stack)
+        for old in sp.xpath("./a:solidFill | ./a:ln"):
+            sp.remove(old)
+        ln = '<a:ln w="{}">{}</a:ln>'.format(int(w * 12700), _flat(line)) if line is not None else "<a:ln><a:noFill/></a:ln>"
+        for i, el in enumerate(list(parse_xml("<c:spPr {}>{}{}</c:spPr>".format(nsdecls("c", "a", "r"), xml, ln)))):
+            sp.insert(i, el)
+    if k.name == "poster" and len(sers) == 1:
+        ch.plots[0].gap_width = 14
 
 
 def _east_asian(ch, face):

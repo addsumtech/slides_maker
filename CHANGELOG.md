@@ -24,6 +24,9 @@ section is a distilled summary — the full notes live on the
 - **Every drawn look has a process page of its own**: a moon that fills on its way across the page, the tracks of a record, a stair of bricks, a metro
   line, a plant that grows, a jar filled layer by layer, a window being glazed, a climb to the summit. All but four drew the same row of cards
   joined by arrows. The words keep their size and stay editable; more than five steps, tall pages and steps with pictures keep the cards.
+- **Thirteen drawn looks make the bars of a chart out of their own material**: bricks stacked to the value, chalk hatching, an ink wash, halftone dots
+  under a heavy line, engraved rules, chips with gold pads. They are PowerPoint's own fills, so the data is still edited as before. The other looks
+  keep plain colour, where it read better.
 - **An evening is planned as an evening**: galas, award nights, weddings and graduations are a kind of deck of their own, read by a hall and hosted by a
   person. A company's year-end party used to be planned as a staff meeting with a readout.
 - **A part the frame cuts no longer vanishes without a word**: a wheel at the edge of a drawn step picture is shown cut, and what a camera leaves

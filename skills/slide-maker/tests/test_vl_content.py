@@ -241,6 +241,47 @@ def procs(a):
     return "{}/{} {:g}x{:g}".format(L, g, W, H), sorted(set(why))
 
 
+def marks(L):
+    """The bars of a language's chart: still a native chart whose data can be edited, the lead bar told apart from the rest, and
+    nothing in the file PowerPoint would repair, whatever the bars are made of."""
+    import vl_content as vc
+    import ooxml_safety as ox
+    from pptx.chart.data import CategoryChartData
+    from pptx.oxml.ns import qn
+    os.chdir(tempfile.mkdtemp(prefix="vlc_"))
+    why, own = [], L == "bricks" or L in vc._MATERIAL
+    one = [("Repairs", [40, 52, -6, 81])]
+    many = [("Shop", [62, 60, 55, 51]), ("Online", [31, None, 47, 58]), ("Phone", [20, 19, 17, 16])]
+    prs = dk.blank_deck(13.333, 7.5)
+    with contextlib.redirect_stdout(io.StringIO()):
+        k = vl.use(L, prs, ground=list(vl.VARIANTS[L])[-1])
+        for f in (dict(series=one, lead=3), dict(series=one, lead=0, kind="bar"), dict(series=many, lead=1), dict(series=many[:1] + many[2:], lead=0, kind="column_stacked"),
+                  dict(series=one), dict(series=many, lead=1, kind="line")):
+            s = k.new_slide()
+            k.chart(s, title="Repairs doubled in a year", categories=["Q1", "Q2", "Q3", "Q4"], **f)
+            ch = next(sh.chart for sh in s.shapes if getattr(sh, "has_chart", False) and sh.has_chart)
+            data = CategoryChartData()
+            data.categories = ["Q1", "Q2", "Q3", "Q4"]
+            for n, v in f["series"]:
+                data.add_series(n, [None if q is None else q + 1 for q in v])
+            ch.replace_data(data)                             # what "Edit Data" does: the marks keep what they are made of
+            many_, line = len(f["series"]) > 1, f.get("kind") == "line"
+            sps = ch._chartSpace.xpath(".//c:ser/c:spPr" if many_ or f.get("lead") is None else ".//c:ser/c:dPt/c:spPr")
+            fills = [next((e for e in sp if e.tag != qn("a:ln")), None) for sp in sps]
+            if line:
+                if any(e is not None and e.tag in (qn("a:pattFill"), qn("a:gradFill"), qn("a:blipFill")) for e in fills):
+                    why.append("a line chart was given a bar's material")
+                continue
+            looks = [re.sub(r'r:embed="\w+"', lambda m: str(hash(ch.part.related_part(m.group(0)[9:-1]).blob)), ox.etree.tostring(e).decode()) for e in fills]
+            if f.get("lead") is not None and (len(looks) < 2 or looks.count(looks[f["lead"]]) != 1):
+                why.append("{}: the lead bar is not told apart".format(f.get("kind") or "column"))
+            if not own and any(e.tag != qn("a:solidFill") for e in fills):
+                why.append("a language with no material of its own keeps plain colour")
+        prs.save("d.pptx")
+    dk.set_theme(None)
+    return L, why + ox.xml_findings("d.pptx")
+
+
 def main():
     ok, bad = [], []
 
@@ -262,6 +303,8 @@ def main():
         own = [(L, g, W, H) for L in vl_own(True) for g, (W, H) in zip(vl.VARIANTS[L], ((13.333, 7.5), (10.0, 5.625)))]
         for name, why in ex.map(procs, own):
             check(not why, "{}: its own process page ({} faults: {})".format(name, len(why), why[:3]))
+        for name, why in ex.map(marks, vl.LANGS, chunksize=4):
+            check(not why, "{}: its bars stay native, editable and safe ({} faults: {})".format(name, len(why), why[:3]))
         for name, why in ex.map(mixed, vl.LANGS, chunksize=2):
             check(not why, "{}: Chinese with Latin in it is planned as it is drawn ({} faults: {})".format(name, len(why), why[:3]))
 

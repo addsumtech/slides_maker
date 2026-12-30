@@ -377,7 +377,9 @@ prs.save("collage.pptx")
     goes under the figure.
   - `journal`, `tally`, `receipt` and `calendar` draw their own versions (numbered figures and margin notes; a ledger
     total; an itemised bill; a week of day cells). Every other drawn look draws a sequence of 2 to 5 steps on a wide page as its
-    own thing, a little further on at each step (a moon that fills, a stair of bricks; `scripts/vl_process.py`). Charts, tables,
+    own thing, a little further on at each step (a moon that fills, a stair of bricks; `scripts/vl_process.py`), and where it
+    helps, the bars of a chart are made of what the look is made of (chalk hatching, an ink wash, stacked bricks): fills of
+    PowerPoint's own, so the data stays editable. Charts, tables,
     longer sequences and steps with pictures share one engine that wears each language's cards, rules, markers and faces
     (`scripts/vl_content.py`).
 - **Ordinary pages in the same look** (agenda, bullets, anything the figure pages do not draw) — every page starts with `k.new_slide()`,
