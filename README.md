@@ -22,7 +22,7 @@ slide-maker is an open-source skill for the AI assistant you already use. Give i
 **December 2026**
 
 - **[<!-- vl:design-count -->38<!-- /vl --> reusable PowerPoint designs](https://slides.addsumtech.com/?lang=en#languages)**. Play any deck online or download the `.pptx`. To reuse a design, copy its prompt and send it to your AI assistant along with your material.
-- **Preview slides before choosing a style.** Ask slide-maker to lay out a few sample slides with your content, then pick a style for the full deck.
+- **Preview slides before choosing a style.** If you have no template of your own, slide-maker lays out your content in three designs, and you pick one for the full deck. For a live event such as a gala or a launch, you get three different looks. For a report or a lesson, you get two looks and one structured layout.
 
 See the [changelog](CHANGELOG.md) for other updates.
 
@@ -75,6 +75,14 @@ Build a new presentation in English from paper.pdf.
 ```
 
 You can also share brand guidelines or a logo. Your assistant asks you to confirm the fonts and colours before saving them. You can override those choices for any presentation.
+
+#### Describe the page structure and colours
+
+```text
+Use slide-maker to turn this quarterly summary into a report.
+Put the title at the top of each page and a one-line conclusion at the bottom.
+Use dark blue on a white background.
+```
 
 #### Choose a slide size
 
@@ -168,7 +176,7 @@ To try editing a deck in PowerPoint, download [Inside the Transformer](https://s
 
 ## How it works
 
-<p align="center"><img src="docs/readme/how-it-works-en.webp" alt="Six steps shown with one real deck. 1, your material: a paper, data, a repository or only a topic. 2, an outline, which you approve. 3, four designs shown as real slides, of which you pick one. 4, every page is built in that design. 5, checks measure the finished file and independent reviewers look at every page; what they find goes back to step 4. 6, you get the PowerPoint file, a PDF, a browser preview and speaker notes." width="880"></p>
+<p align="center"><img src="docs/readme/how-it-works-en.webp" alt="Six steps shown with one real deck. 1, your material: a paper, data, a repository or only a topic. 2, an outline, which you approve. 3, three designs shown as real slides, one made for the topic, one ready-made template and one structured layout, of which you pick one. 4, every page is built in that design. 5, checks measure the finished file and independent reviewers look at every page; what they find goes back to step 4. 6, you get the PowerPoint file, a PDF, a browser preview and speaker notes." width="880"></p>
 
 - **Check each slide.** slide-maker scans the finished `.pptx` and slide previews for overflowing text, overlapping elements, font issues and poor contrast. It also checks key figures against your sources. Before presenting, review the numbers and conclusions yourself.
 - **Choose a review level.** Once you’ve seen the slides, you decide how thorough the review should be. If your assistant supports multiple agents, independent AI reviewers check the content and design and send feedback to the agent that built the slides.
@@ -197,8 +205,8 @@ For longer presentations, reviewers check each section and then the presentation
 <br>
 
 - **Plan the presentation.** A content planner proposes two or three ways to tell the story. `arc_divergence.py` checks that they differ in substance. Your assistant picks the approach that best fits your goal. Once you approve the outline, a designer plans the layout and other agents prepare the visuals. A single assistant can handle all these steps if needed.
-- **Preview the designs.** `option_pages.py` lays out the same content in several styles and generates a `.pptx` file and preview images for each. The slides you choose form the starting point for the full presentation.
-- **Build editable slides.** Your assistant can design slides for your topic, use a built-in template or follow one you provide. DeckKit creates text boxes, shapes and charts you can edit in PowerPoint.
+- **Preview the designs.** `option_pages.py` lays out the same content in three designs and generates a `.pptx` file and preview images for each. A ready-made template is one of them only when it fits your topic and audience. The slides you choose form the starting point for the full presentation.
+- **Build editable slides.** Your assistant can design slides for your topic, use a built-in template or follow one you provide. There are also 13 structured layouts, such as cards, tables, section tabs and stairs, and your assistant can build a new one from your description. DeckKit creates text boxes, shapes and charts you can edit in PowerPoint.
 - **Check the finished file.** Scripts inspect the `.pptx` and slide previews to see whether key slides stand out and light and dark backgrounds follow the design plan. They also trace key figures back to your sources.
 - **Review and revise.** Your assistant revises the slides based on feedback and records which review led to each approval. If important issues remain after the last review round, your assistant lists them.
 - **Check what comes across.** A reviewer who hasn’t seen the outline looks at the slides and answers questions such as “What’s the main point?” and “What’s hard to read?” The assistant compares the answers with the plan to spot possible misunderstandings.
@@ -293,7 +301,7 @@ Windows has less test coverage. If your terminal only provides the `python` comm
 
 When a newer version is available, slide-maker asks before updating. It stays quiet when current or offline. Remote version information is cached for 24 hours; local changes are checked each time. To disable version notifications, set `export SLIDE_MAKER_NO_VERSION_CHECK=1`.
 
-Ask for image generation when you need a cover or illustrations. It uses the image tool of your AI assistant, or an OpenAI API key you configure. It is optional: native text, shapes and charts do not depend on it.
+Ask for image generation when you need a cover or illustrations. It uses the image tool of your AI assistant, or an OpenAI API key you configure. For a live event, if your assistant has a free image tool, one of the three designs is built around a generated picture. Image generation is optional: native text, shapes and charts do not depend on it.
 
 </details>
 
