@@ -413,7 +413,7 @@ a decision, and they cannot do that without the information that was available w
 > is the critic's job. Terms are multilingual; extend them with `design_plan.purpose_section_terms`
 > rather than waiving, and waive in writing when a deck genuinely has none.
 >
-> **SEVENTEEN of the eighteen entries on this page are now checked.** The eighteenth, **webinar**, has no
+> **EIGHTEEN of the nineteen entries on this page are now checked.** The nineteenth, **webinar**, has no
 > section list on purpose: it is a delivery MODE, not a genre, and `check_purpose` says so rather
 > than checking nothing (see its entry above).
 >
@@ -426,7 +426,7 @@ a decision, and they cannot do that without the information that was available w
 > checks.
 
 ## The everyday genres — their playbooks live in `purposes.py`
-Five genres that make up most of the decks people build outside a lab, each with a full playbook — arc,
+Six genres that make up most of the decks people build outside a lab, each with a full playbook — arc,
 content rules, design conventions, failure modes, sources — printed by `python3 scripts/purposes.py --brief
 "<their words>"` (and on `deck_gates.py picks --set purpose=…`). The design conventions there sit INSIDE the
 direction you pick; they never replace the preset, the visual language, the signature move or the icons.
@@ -440,6 +440,8 @@ direction you pick; they never replace the preset, the visual language, the sign
   Modules end in a check (`deckkit.check_question`); self-paced decks stand alone.
 - **all hands** (town hall · keynote) — sections: agenda · updates · recognition · q&a. Picture-led,
   one engineered moment, honest about the hard news.
+- **celebration** (gala · awards night · year-end party · anniversary · wedding · graduation) — section: thanks. The page is
+  the scenery behind a host: one thing per page, a page of its own for each prize and surprise, no report furniture.
 The upgraded genres gained sections the same way: **teaching** adds *check for understanding* (a
 `check_question` / `prompt_card`, not "Questions?"), **work status** adds *risks*, **product pitch** adds
 *proof* and *next step*.
@@ -458,5 +460,6 @@ The upgraded genres gained sections the same way: **teaching** adds *check for u
 | Client proposal / bid | `consulting` · `editorial_report` · `swiss` · client co-brand | `synthwave` · `memphis` (unless the client is a creative brand) |
 | Investor pitch | `dark_tech` · `glassmorphism` · `swiss` | `editorial_paper` (reads as a report) · `museum_memorial` |
 | Training / onboarding | `swiss` · `bauhaus` · `midcentury` · visual languages `wayfinding` · `boardgame` · `chalkboard` | `luxury_dark` · `brutalist` (hostile to a learner) |
-| All-hands / keynote | brand custom · `glassmorphism` · `dark_tech` · `synthwave` (celebration) | `editorial_paper` · `consulting` (too quiet for a stage) |
+| All-hands / keynote | brand custom · `glassmorphism` · `dark_tech` · `synthwave` | `editorial_paper` · `consulting` (too quiet for a stage) |
+| Celebration: gala, awards, wedding | drawn for THIS occasion and its theme; no preset or visual language was made for one | every report look, however well it is made |
 | Culture / heritage / CN-brand | `ink_wash` · `eastern_traditional` · `museum_memorial` | `dark_tech` (register clash) — and the reverse: don't reach for ink/seal on a technical/clinical deck without a content reason (`east-asian-aesthetic.md`) |

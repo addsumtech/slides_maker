@@ -95,6 +95,13 @@ REGISTERS = {
         "A shop, a product, a city, an organism HAS a physical centre — but draw it only if it reads as that "
         "thing at a glance; abstract tiles standing in for a place read as noise, and then the photographs "
         "carry it."),
+    "stage": (
+        ("celebration",),
+        "REGISTER — stage. Nobody came to read: the page hangs behind a host, a prize or a song, in a dark hall, for people "
+        "far from the screen. One thing per page, very large; the occasion's own light, colour and material "
+        "fill the page to its edges, and a new composition marks each moment while one motif holds the evening together. "
+        "Business furniture (page numbers, source lines, cards, a chart where nobody asks for a figure) pulls the room back "
+        "into the office."),
     "readout": (
         (),
         "REGISTER — readout. Evidence first, as in an academic deck: the headline is the decision or the "
@@ -250,7 +257,9 @@ PURPOSES = (
         "10-20 minutes, an audience who did not read the paper and will not remember three things. "
         "The contribution and the evidence for it are the talk; everything else is context.",
         binds_on=("conference talk", "conference presentation", "miccai", "ismrm", "cvpr", "neurips",
-                  "oral presentation", "spotlight talk", "会议报告", "大会报告", "口头报告"),
+                  "oral presentation", "spotlight talk", "annual conference", "会议报告", "大会报告", "口头报告",
+                  # a learned society's or a trade body's yearly meeting shares two characters with a company's year-end party
+                  "学术年会", "学会年会", "协会年会", "年会报告", "年会论文"),
         required_sections=(
             ("contribution", ("contribution", "we propose", "our method", "this work", "novelty",
                               "我们提出", "本文", "贡献")),
@@ -309,7 +318,8 @@ PURPOSES = (
                   "executive readout", "steering committee", "quarterly review", "board meeting",
                   "business case", "decision deck", "approval request", "proposal to leadership",
                   "proposal to management", "投资人汇报", "董事会", "管理层汇报",
-                  "季度汇报", "立项", "决策汇报", "方案评审", "高层汇报"),
+                  "季度汇报", "立项", "决策汇报", "方案评审", "高层汇报",
+                  "shareholder meeting", "shareholders' meeting", "annual general meeting", "股东大会", "股东年会"),
         required_sections=(
             ("the ask", ("we recommend", "the ask", "decision", "approve", "we propose", "request",
                          "建议", "决策", "请批准")),
@@ -703,12 +713,12 @@ PURPOSES = (
                  "SHRM on onboarding check-ins"),
     ),
     Purpose(
-        "all_hands", "All-hands / town hall / keynote / company annual meeting",
+        "all_hands", "All-hands / town hall / keynote",
         "A leader speaking to the whole organisation or a large audience. The job is alignment and energy: where "
         "we are, where we are going, who made it happen — and honest answers about what people are worried about.",
         binds_on=("all-hands", "all hands", "town hall", "townhall", "company meeting", "company kickoff",
                   "sales kickoff", "kickoff meeting", "kick-off meeting", "keynote speech", "keynote talk",
-                  "keynote address", "annual meeting", "年会", "全员大会", "全员会", "誓师大会", "启动会", "开工大会"),
+                  "keynote address", "annual meeting", "全员大会", "全员会", "誓师大会", "启动会", "开工大会"),
         required_sections=(
             ("agenda", ("agenda", "today", "purpose of today", "what we will cover", "议程", "今天")),
             ("updates", ("update", "updates", "progress", "results", "highlights", "this year", "进展", "回顾",
@@ -741,6 +751,50 @@ PURPOSES = (
         sources=("SHRM on better town halls", "HBR 2025, leading an all-hands after bad news",
                  "Gallup, authentic recognition", "Lattice on all-hands (vendor)", "GitLab handbook, SAFE framework",
                  "Duarte, Resonate (what is / what could be)"),
+    ),
+    Purpose(
+        "celebration", "Celebration: gala, awards night, year-end party, anniversary, wedding, graduation",
+        "An evening, not a report. The pages open the room, say what comes next, lift a name, hold a surprise and say thank you; the "
+        "host talks and the page is the scenery. A leader's working session with updates and questions is `all_hands`, even on the same day.",
+        binds_on=("gala dinner", "gala night", "gala evening", "gala event", "gala ceremony", "annual gala", "company gala", "year-end gala",
+                  "awards gala", "charity gala", "award ceremony", "awards ceremony", "awards night", "awards evening", "awards dinner",
+                  "year-end party", "end-of-year party", "new year party", "new year's party", "christmas party", "holiday party",
+                  "anniversary celebration", "anniversary party", "company anniversary", "wedding reception", "wedding party",
+                  "wedding ceremony", "wedding slideshow", "our wedding", "birthday party", "birthday slideshow", "birthday celebration",
+                  "retirement party", "farewell party", "graduation ceremony", "graduation party", "opening ceremony",
+                  "年会", "尾牙", "晚会", "晚宴", "年终盛典", "年度盛典", "盛典", "庆典", "周年庆", "颁奖典礼", "颁奖礼", "表彰大会", "庆功", "答谢宴", "团拜会",
+                  "婚礼", "寿宴", "生日会", "生日派对", "毕业典礼", "开幕式", "欢送会",
+                  "忘年会", "新年会", "授賞式", "表彰式", "結婚式", "祝賀会", "周年記念", "卒業式", "송년회", "신년회", "시상식", "결혼식", "졸업식",
+                  "weihnachtsfeier", "preisverleihung", "hochzeitsfeier", "remise des prix", "soirée de gala", "cena de gala", "fiesta de fin de año"),
+        required_sections=(
+            ("thanks", ("thanks", "thank you", "thank", "congratulations", "cheers", "here's to", "best wishes", "in honour of", "in honor of", "salute",
+                        "感谢", "致谢", "致敬", "祝贺", "恭喜", "祝愿", "祝福", "祝", "谢谢", "干杯", "敬", "ありがとう", "感謝", "おめでとう", "감사", "축하", "danke", "merci", "gracias")),
+        ),
+        fidelity="Names, titles, departments, years and prizes are the user's own, spelled exactly as given and checked with them before the night. "
+                 "Never invent a winner, a citation or a prize: leave a marked place for it.",
+        arc=("Doors open: a page that can stand for twenty minutes while people find their seats",
+             "The opening: the theme of the evening, as large as the wall allows",
+             "What happens tonight, in order, short enough to take in at a glance",
+             "The year or the story behind the evening: a few pictures or moments, never a report",
+             "Each award: its name and what it honours, then the winner on a page of its own",
+             "The light pages between: a draw, a game, a performance, the toast",
+             "The close: thanks to the people by name, one wish, and a last page for the photographs"),
+        rules=("One thing per page. What the host says is not on the wall.",
+               "A winner's name never shows before it is called: the award and its winner are two pages (or two clicks).",
+               "A person's name is the largest thing on their page, with team and reason below it.",
+               "Numbers from the year only where the user gave them, one at a time, as something to applaud.",
+               "The words of the evening come from the user's theme, in the tone of a host, not of a report."),
+        design=("Dark or richly coloured grounds usually serve a dark hall and a lit stage; a wedding, a birthday or a daytime ceremony may want light ones.",
+                "The occasion's own things (a curtain, a stage, lights, glasses, flowers, fireworks, medals, the company's own product made festive), "
+                "drawn with light and depth, or large type on strong colour. Not an office motif in gold.",
+                "Give the prize, the draw and the toast each a page that looks like nothing else in the deck.",
+                "Leave the lower edge free of words: heads and the stage front stand there."),
+        pitfalls=("It looks like a business report in festive colours.", "Every page has the same layout, so no moment stands out.",
+                  "A list of twenty winners in small type.", "Clip-art balloons and a different style on each page.",
+                  "A chart or a process page nobody at a party asked for."),
+        sources=("Ticket Fairy, how to run a film festival awards ceremony (get every name right, check the winner cards, test the slides)",
+                 "Business Communication for Success, 15.7 Presenting or accepting an award (what it honours first, the name last)",
+                 "feedback from a user on a year-end gala deck, 2026-12-30"),
     ),
 )
 

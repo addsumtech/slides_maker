@@ -267,8 +267,8 @@ ck("purposes.py" in skill, "…and the registry")
 dbp = open(os.path.join(SKILL, "references/design-by-purpose.md")).read()
 for genre in ("Grant proposal", "guidance committee", "Journal club", "Clinical case"):
     ck(genre in dbp, "design-by-purpose.md carries the %r recipe" % genre)
-ck("SEVENTEEN of the eighteen" in dbp and "delivery MODE, not a genre" in dbp,
-   "…and states the coverage exactly (17 of 18) plus WHY the eighteenth has no list — a delivery "
+ck("EIGHTEEN of the nineteen" in dbp and "delivery MODE, not a genre" in dbp,
+   "…and states the coverage exactly (18 of 19) plus WHY the nineteenth has no list — a delivery "
    "mode is not a genre — rather than implying full coverage or vague under-coverage")
 
 print("\n— the Codex RUNBOOK is a hand-copy of the registry, and the drift guard must not be vacuous")
@@ -374,8 +374,13 @@ for text, want in (
         ("pitch deck for demo day", "investor_pitch"),
         ("corporate training on GDPR", "training"), ("新员工入职培训", "training"),
         ("self-paced onboarding course", "training"),
-        ("all-hands meeting", "all_hands"), ("公司年会", "all_hands"), ("keynote speech at a summit", "all_hands"),
+        ("all-hands meeting", "all_hands"), ("公司年会", "celebration"), ("keynote speech at a summit", "all_hands"),
         ("town hall Q3", "all_hands"),
+        # an evening is not a meeting (a gala deck was planned as an all-hands readout, 2026-12-30); nor is every yearly meeting an evening
+        ("我们公司的年会，300 人，晚上六点开始", "celebration"), ("年终盛典暨颁奖晚宴", "celebration"), ("awards ceremony for our sales team", "celebration"),
+        ("a slideshow for our wedding reception", "celebration"), ("2027届毕业典礼", "celebration"), ("会社の忘年会", "celebration"), ("송년회", "celebration"),
+        ("annual meeting of the whole company", "all_hands"), ("中国物理学会年会口头报告", "conference_talk"), ("在学术年会上作报告", "conference_talk"),
+        ("公司股东年会", "exec_readout"), ("annual general meeting of shareholders", "exec_readout"), ("a talk about how a galaxy forms", None),
         # traps: a retrospective is not a lesson, the Keynote APP is not a keynote, a seed is not a round
         ("lessons learned retrospective", None), ("make it in keynote please", None),
         ("a talk about seed germination", None), ("我们的培训手册里写了", "training")):
@@ -385,7 +390,7 @@ for text, want in (
 
 print("\n— every everyday genre carries a full playbook, printed where every runtime sees it")
 SCENARIOS = ("work_status", "exec_readout", "teaching", "student_presentation", "product_pitch", "client_proposal",
-             "investor_pitch", "training", "all_hands", "conference_talk", "defense")
+             "investor_pitch", "training", "all_hands", "conference_talk", "defense", "celebration")
 for name in SCENARIOS:
     p_ = purposes.BY_NAME[name]
     ck(len(p_.arc) >= 5 and p_.rules and p_.design and p_.pitfalls and p_.sources,
