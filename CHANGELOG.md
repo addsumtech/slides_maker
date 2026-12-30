@@ -24,9 +24,11 @@ section is a distilled summary — the full notes live on the
 - **The deck is held to the Chinese, Japanese or Korean face you chose**: the record of a picked option named only its Latin one.
 - **A Chinese, Japanese or Korean face named for a run of text now reaches those characters**: `text()` and `set_font()` used to give it to the Latin
   letters alone, so an agent that chose Songti for a title saw it in the deck's other face. A Latin face, or none, works as before.
-- **What a second Codex run of the options still missed is on that one screen or in the build**: which file the reason for leaving the ready-made looks out
-  goes into, no notes and review files beside the pages, one picture in the same cut on two pages (the build says so), where to take a symbol that a
-  few lines would not make recognisable, and how to scatter sparks without the slanting rows a formula makes.
+- **Why a ready-made look was offered or left out is written once, in `words.json`, on every host**: the build leaves it with the options, where both
+  hand-off gates read it. Claude and Codex keep gate records of different names, and an agent could write it where its own gate did not look.
+- **What a second Codex run of the options still missed is on that one screen or in the build**: no notes and review files beside the pages, one
+  picture in the same cut on two pages (the build says so), where to take a symbol that a few lines would not make recognisable, and how to scatter
+  sparks without the slanting rows a formula makes.
 - **A ready-made look is offered only when it fits you**: the agent sees all thirty in one picture (`--looks`), tries the likely ones on in your own
   words (`--try`), and judges them by the audience and the occasion, by whether their world says something true about the subject, and by
   whether their pages can carry your content. When none fits, none is offered, and the record names the nearest look and why it was left out.

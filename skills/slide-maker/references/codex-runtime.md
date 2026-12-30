@@ -538,7 +538,7 @@ interview answer at all — each reads the built file itself):
    `imagery` is `series`) is refused as a contradiction. With pictures, at least ONE candidate is a visual language
    (`visual_languages.direction("<name>")`: photos → editorial / soft / collage, illustrations → storybook),
    or the gate holds the deck; the set's named `waived` is the escape.
-   **When no ready-made look fits this user**, offer none, with or without pictures: its place goes to one more design made for the topic. Record `"native_fit": {"language": "none", "nearest": "<the closest one>", "why":
+   **When no ready-made look fits this user**, offer none, with or without pictures: its place goes to one more design made for the topic. Record in the options' `words.json` (the build leaves it with the options, and this gate reads it there; beside `images`, as below, is the same) `"native_fit": {"language": "none", "nearest": "<the closest one>", "why":
    "<what it does not fit>"}` (the three questions: `references/interview-protocol.md` → "Does a ready-made look fit
    THIS user?"). Otherwise, with `images: none`, at least ONE candidate is a native language (`visual_languages.direction("<a native language>")` — <!-- vl:list-drawn -->`ink` · `poster` · `cutpaper` · `drafting` · `starlit` · `broadsheet` · `journal` · `tally` · `chalkboard` · `interface` · `wayfinding` · `herbarium` · `airmail` · `vinyl` · `receipt` · `comic` · `pixel` · `bricks` · `boardgame` · `circuit` · `topo` · `scoreboard` · `periodic` · `recipe` · `stainedglass` · `calendar`<!-- /vl -->) and the record carries `native_fit` BESIDE `images`; `codex_delivery_gate.py`
    holds a set without it:

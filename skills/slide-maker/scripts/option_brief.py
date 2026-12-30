@@ -42,7 +42,7 @@ below answers to it.
       such an occasion, and would this user show it there as it is? 2. Does its world say something true about the subject? A ledger for a
       quarter's figures does; a sports board for "team spirit" is a pun. 3. Can its pages carry what this deck is made of (figures, long
       text, the user's photographs: those marked (P) are built on them)? Three yeses: it takes the place. One no, or turned down, or worn by their last deck: it is out. Never the least bad one.
-      Write which into <deck folder>/.deck-gates.json: {{"direction_gate": {{"native_fit": {{"language": "<name>", "why": "..."}}}}}}, or {{"language": "none", "nearest": "<name>", "why": "<the question it failed>"}}.
+      Write it into words.json: "native_fit": {{"language": "<name>", "why": "..."}}, or {{"language": "none", "nearest": "<name>", "why": "<the question it failed>"}}.
    c. EVERY OTHER PLACE IS A NEW DESIGN of yours, so there is always one:
         watched   a look fits: 1 ready + 2 new            none fits: 3 new
         read      a look fits: 1 ready + 1 new + 1 structured      none fits: 2 new + 1 structured

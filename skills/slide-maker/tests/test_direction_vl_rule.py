@@ -213,7 +213,13 @@ _on = dict(vl.direction("tally"), name="Ledger", draw="ledger.py")
 check(dd._own_looks([_draw[0], _on]) == 1, "pages drawn ON a ready-made look are no look of their own")
 check("invent the look yourself" in (dd.native_offer_fault("none", plain) or "") and "invent the look yourself" in (dd.images_fault("photos", plain) or ""),
       "the fault names both ways out")
+# the reason written once, in words.json: the build leaves it with the options, and both gates find it there
+_carried = [dict(d, pages=dict(d.get("pages") or {}, native_fit=_none)) for d in _own]
+_ink = [dict(d, pages={"native_fit": {"language": "ink", "why": "a talk on tea and craft"}}) for d in plain[:3] + [ink_dir]]
+check(dd.native_fault("none", _ink) is None and dd.native_fault("none", _ink, {"language": "poster", "why": "a manifesto"}),
+      "a look that is offered has its reason there too; one in the gate's own record goes first")
 for _dg, _ok in (({"candidates": _own, "picked": "Gate", "images": "none", "native_fit": _none}, True),
+                 ({"candidates": _carried, "picked": "Gate", "images": "none"}, True),
                  ({"candidates": _own, "picked": "Gate", "images": "photos"}, False)):
     check(("nearest" not in rd_msg(_dg)) == _ok, "render_deck holds it: {}".format(rd_msg(_dg)[-300:]))
     check((not any("nearest" in x for x in cdg_errs(_dg))) == _ok, "the codex gate holds it: {}".format(cdg_errs(_dg)))

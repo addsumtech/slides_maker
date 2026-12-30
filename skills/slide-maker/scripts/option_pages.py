@@ -45,6 +45,7 @@ The folder holds two files. `directions.json`, the options in the order they are
 and `words.json`, the words every option shares:
 
     {"use": "watched: a gala, the host talks",                    or "read: ...", or "asked: <the user's words>"; it settles the set
+     "native_fit": {"language": "none", "nearest": "starlit", "why": "..."},                 the ready-made look that fits ("language"), or that came nearest
      "title": "...", "subtitle": "...",
      "points": {"title": "...", "items": [["head", "one line"], ...],                        2-4 of them
                 "icons": ["tabler:ship", ...]},                                              one per item (tabler.io/icons)
@@ -1181,14 +1182,6 @@ A FORM OF YOUR OWN keeps the colours, the icons and the sizing of these; you say
   python3 {} _directions --new "<Name>" --like <the nearest form above>""".format(Path(__file__).resolve()))
 
 
-def recorded_fit(folder):
-    """What the deck's own record already says about the ready-made looks (direction_gate.native_fit), or None."""
-    try:
-        return json.loads((folder.resolve().parent / ".deck-gates.json").read_text(encoding="utf-8"))["direction_gate"]["native_fit"]
-    except (OSError, ValueError, KeyError, TypeError):          # no record yet: the note asks for it
-        return None
-
-
 def main(argv=None):
     ap = argparse.ArgumentParser(description="the direction options as real slides, on one page", epilog=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -1267,6 +1260,8 @@ def main(argv=None):
     for i, (d, (what, names, notes)) in enumerate(zip(ds, built)):
         cut, notes = [n for n in notes if n.startswith(FRAME)], [n for n in notes if not n.startswith(FRAME)]
         d["pages"] = {"made": what, "files": ["pages/" + n for n in names], "faults": notes}
+        if words.get("native_fit"):
+            d["pages"]["native_fit"] = words["native_fit"]      # both hand-off gates read it here (directions_diversity._recorded_fit)
         if i in looks:
             d["pages"]["look"] = looks[i]                       # what the finished deck is held to (check_direction_applied.py)
         if d.get("draw"):
@@ -1301,8 +1296,8 @@ def main(argv=None):
               "If they have not, add the other options (three in all) and run this again before you show the page")
     elif a.images is None:
         print("  [pictures] NOT CHECKED — pass --images photos|illustrations|none")
-    if len(ds) > 1 and dd.none_fits_fault(ds, recorded_fit(folder)):
-        print("  [template] " + dd.none_fits_fault(ds))
+    if len(ds) > 1 and not dd.native_offer_fault(a.images, ds) and dd.native_fault(a.images, ds):
+        print("  [template] " + dd.native_fault(a.images, ds))
     shown = [(chr(ord("A") + i), [folder / "pages" / n for n in names]) for i, (_w, names, _n) in enumerate(built) if names]
     if shown:
         sheet(shown, folder / "pages" / "all.jpg")

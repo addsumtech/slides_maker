@@ -52,7 +52,7 @@ render **one real slide in the chosen style** and confirm it before the full bui
      (`--new "<Name>" --on <look>`). The template carries the rest, so this is also the safer one;
    - **a ready-made visual language** (`"vl"`), where one was made for this kind of occasion. Judge it by the user, not the
      title, with `--looks` and `--try` (`references/interview-protocol.md` → "Does a ready-made look fit THIS user?").
-     Where none was, leave it out; `direction_gate.native_fit` records the nearest one and why it does not fit;
+     Where none was, leave it out; `native_fit` in `words.json` records the nearest one and why it does not fit;
    - **a STRUCTURED deck** (`{"name": …, "form": …, "rationale": …, "accent": "#…", "bg": "#…"}`; a form you wrote adds
      `cover` and `skeleton`), the deck most people expect of a report, a review, a bid, a class with much to explain: soft
      blocks, one icon family, numbered steps, the chart with its message beside it. One stands in a set for a deck that is read, none
@@ -145,7 +145,7 @@ render **one real slide in the chosen style** and confirm it before the full bui
      `direction_gate.images` will record:** a deck WITH pictures (the user's, generated or fetched)
      offers a visual language that fits, and a deck with **NO pictures (`none`) a NATIVE** one that fits (the list
      and per-topic fit: `references/interview-protocol.md` → "A native visual language when the deck has no
-     pictures"), the reason recorded as `direction_gate.native_fit`; where none fits, every option is made for
+     pictures"), the reason recorded as `native_fit` in `words.json`; where none fits, every option is made for
      the topic and the record says why.
      Fix each ✗ and run it again. Both hand-off gates read the `pages` record it leaves in
      `directions.json`. This is not distrust of the pick; it is that the agent writing the directions and

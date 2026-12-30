@@ -210,10 +210,11 @@ four template choices:
             image-led look.
          Three yeses: offer it (of several, the one whose second answer is the most specific, then the one
          nearer to this audience), and
-         `direction_gate.native_fit` says why in terms of this user. One no and it is out: **never offer the least bad
+         `native_fit` in the options' `words.json` says why in terms of this user (the build leaves it with the options, where both gates
+         read it; `direction_gate.native_fit` says the same). One no and it is out: **never offer the least bad
          one.** When none is left, the place goes to another option **made for the topic**, carried by something else than the
          first, in other colours and composed differently. Record what came nearest and which of the
-         three it failed: `direction_gate.native_fit: {"language": "none", "nearest": "<name>", "why": "<reason>"}`.
+         three it failed: `"native_fit": {"language": "none", "nearest": "<name>", "why": "<reason>"}`.
          Both gates accept that set, with or without pictures, and hold it without the record.
        - 🔴 **AT LEAST ONE of the offered directions MUST be a bespoke register invented for THIS
          topic — not a preset, and DRAWN as real pages** (`"draw": "<module>.py"`, started with
@@ -278,7 +279,7 @@ four template choices:
        - **A native visual language when the deck has no pictures.** When `direction_gate.images` is `none`, the
          ready-made option is a NATIVE language (or none fits, as above) — <!-- vl:offer-paren -->`ink` (culture, history, craft), `poster` (launch, manifesto, opinion), `cutpaper` (children, storytelling, community), `drafting` (engineering, architecture, systems design), `starlit` (year in review, letter, thanks, commemoration), `broadsheet` (newsletter, periodic report, community update), `journal` (research talk, lab meeting, paper, defence), `tally` (metrics, quarterly review, operations, growth), `chalkboard` (lesson, class, training, explainer), `interface` (product launch, app, SaaS, feature tour, internal tool), `wayfinding` (roadmap, process, onboarding, journey, strategy route, transport/city), `herbarium` (nature, ecology, sustainability, field research, biology), `airmail` (travel, international, cross-border, logistics, global teams, exchange programme), `vinyl` (music, podcast, culture, creative work, anniversary), `receipt` (pricing, budget, cost breakdown, retail, e-commerce, expenses), `comic` (storytelling, user journey, explainer, product launch, team story), `pixel` (games, gamification, hackathon, youth event, onboarding challenge, game jam), `bricks` (children's education, modular product, system architecture, teamwork, building blocks, STEM workshop), `boardgame` (processes, onboarding, strategy, gamified training, step-by-step plans, game plan), `circuit` (hardware, IoT, embedded systems, AI infrastructure, engineering review, electronics), `topo` (geography, outdoors, climate, field work, strategy landscape), `scoreboard` (sports, competition, team results, sales push, leaderboard, tournament), `periodic` (science education, chemistry, building blocks of a topic, frameworks, taxonomies), `recipe` (food, cooking, recipes, how-to guide, step-by-step process, workshop), `stainedglass` (heritage, culture, celebrations, festivals, art and design history) or `calendar` (timeline, event, anniversary, schedule, countdown, daily habit)<!-- /vl --> — and
          the record states the pick and its reason:
-         `direction_gate.native_fit: {"language": "<name>", "why": "<why it fits this user>"}`. The guidance is an offer,
+         `"native_fit": {"language": "<name>", "why": "<why it fits this user>"}` in `words.json`. The guidance is an offer,
          not a rule; the record is the rule. Both runtimes hold it; a named `waived` is the escape.
        - **An image-led direction (only when an image tool is available).** One of the offered
          directions MAY be image-led: its visual language is a coherent series of art-directed

@@ -302,17 +302,27 @@ def native_offer_fault(images, directions):
             "references/visual-languages.md" + NONE_FITS)
 
 
+FIT_GOES = 'as "native_fit" in words.json, beside the options, and build them again (or as direction_gate.native_fit)'
+
+
+def _recorded_fit(directions, fit):
+    """Which ready-made look fits, or came nearest, and why: from the gate's own record, or from the options, where option_pages.py leaves
+    what words.json says. The two gates keep records of different names, so an agent at the options step writes it once, there."""
+    left = (d["pages"].get("native_fit") for d in (directions or []) if isinstance(d, dict) and isinstance(d.get("pages"), dict))
+    return fit if isinstance(fit, dict) else next((f for f in left if isinstance(f, dict)), None)
+
+
 def none_fits_fault(directions, fit=None):
     """A set that offers no ready-made look says which one came nearest and why it does not fit THIS user — whatever
     the pictures, so a library nobody opened cannot pass for one that had nothing to give. Returns the fault, or None."""
+    fit = _recorded_fit(directions, fit)
     if not _none_fits(directions):
         return None
     if (isinstance(fit, dict) and str(fit.get("language") or "").strip().lower() == "none" and fit.get("nearest") in ALL_LANGS
             and len(str(fit.get("why") or "").strip()) >= 8):
         return None
-    return ('no ready-made look is offered: say why in the deck folder\'s .deck-gates.json (no other file is read): {"direction_gate": '
-            '{"native_fit": {"language": "none", "nearest": "<the closest one>", "why": "<what about this user, this occasion or this '
-            'content it does not fit>"}}}')
+    return ('no ready-made look is offered: say why, ' + FIT_GOES + ': {"language": "none", "nearest": "<the closest one>", "why": "<what '
+            'about this user, this occasion or this content it does not fit>"}')
 
 
 def native_fault(images, directions, fit=None):
@@ -320,6 +330,7 @@ def native_fault(images, directions, fit=None):
     native visual language (drawn, no pictures needed) — the one that fits the topic — and records why in
     direction_gate.native_fit (the user's decision, 2026-10-05: an optional offer is never made). When none fits, a look
     invented for the topic stands in, with none_fits_fault's record. Returns the fault, or None."""
+    fit = _recorded_fit(directions, fit)
     unsaid = none_fits_fault(directions, fit)
     if unsaid:
         return unsaid
@@ -330,7 +341,7 @@ def native_fault(images, directions, fit=None):
         return missing
     offered = [d.get("vl") for d in (directions or []) if isinstance(d, dict) and d.get("vl") in NATIVE_LANGS]
     if not isinstance(fit, dict) or fit.get("language") not in offered or len(str(fit.get("why") or "").strip()) < 8:
-        return ('record direction_gate.native_fit: {"language": "<the native language offered>", "why": "<why it '
+        return ('say why the ready-made look fits, ' + FIT_GOES + ': {"language": "<the native language offered>", "why": "<why it '
                 'fits this topic>"} — offered: ' + ", ".join(offered))
     return None
 

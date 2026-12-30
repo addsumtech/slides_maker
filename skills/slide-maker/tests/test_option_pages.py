@@ -328,7 +328,8 @@ two, _ = op.complete([{"name": "Structured", "accent": "#2F5BD0"}, {"dna": "swis
 check(len(dd.set_faults(dd.check(two), two, "none")) >= 2, "two are, and are held to all of it")
 for spec in ({"name": "Structured", "accent": "#2F5BD0"}, {"dna": "consulting"}, {"vl": "journal"}):
     solo = Path(tempfile.mkdtemp())
-    (solo / "words.json").write_text(json.dumps(dict(WORDS, points=dict(WORDS["points"], icons=[]))), encoding="utf-8")
+    fit = {"language": "none", "nearest": "tally", "why": "the user named another look"}
+    (solo / "words.json").write_text(json.dumps(dict(WORDS, points=dict(WORDS["points"], icons=[]), native_fit=fit)), encoding="utf-8")
     (solo / "directions.json").write_text(json.dumps([spec]), encoding="utf-8")
     with contextlib.redirect_stdout(io.StringIO()) as said:
         code = op.main([str(solo), "--images", "none"])
@@ -336,6 +337,7 @@ for spec in ({"name": "Structured", "accent": "#2F5BD0"}, {"dna": "consulting"},
     if code == 1 and "LibreOffice is not installed" in said:
         break
     check(code == 0 and "✗" not in said and "user supplied the look" in said and "file://" in said, "a look the user named is shown, with what to record ({}): {} {}".format(spec, code, said[-900:]))
+    check(json.loads((solo / "directions.json").read_text(encoding="utf-8"))[0]["pages"]["native_fit"] == fit, "what words.json says about the ready-made looks is left with the options, where both gates read it")
 
 for f_ in fails:
     print("FAIL", f_)

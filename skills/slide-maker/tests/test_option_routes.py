@@ -238,13 +238,8 @@ check(len(op.complete([{"vl": ["poster"]}, {"dna": {"a": 1}}])[1]) == 2, "a name
 use_dir = Path(tempfile.mkdtemp()) / "_directions"
 use_dir.mkdir()
 (use_dir / "directions.json").write_text(json.dumps([{"vl": "tally"}, {"vl": "starlit"}]), encoding="utf-8")
-fit = {"language": "none", "nearest": "starlit", "why": "made for a quiet evening"}
-check(op.recorded_fit(use_dir) is None, "no record beside the options: nothing is recorded")
-(use_dir.resolve().parent / ".deck-gates.json").write_text(json.dumps({"direction_gate": {"native_fit": fit}}), encoding="utf-8")
-check(op.recorded_fit(use_dir) == fit and dd.none_fits_fault(built_own, op.recorded_fit(use_dir)) is None and dd.none_fits_fault(built_own),
-      "a reason already on record is not asked for again")
-check(all(".deck-gates.json" in t and '"direction_gate"' in t for t in (dd.none_fits_fault(built_own), option_brief.brief("a gala"))),
-      "the file the reason goes into is named: a run kept it in one of its own, which nothing reads")
+check(all("words.json" in t and '"native_fit"' in t for t in (dd.none_fits_fault(built_own), option_brief.brief("a gala"), op.__doc__)),
+      "the reason goes into the file the words are in, and the note, the brief and --help all say so")
 for use in (None, "party", "watched", "read: ", "asked: x"):
     (use_dir / "words.json").write_text(json.dumps(dict(WORDS, **({"use": use} if use else {}))), encoding="utf-8")
     told = io.StringIO()
