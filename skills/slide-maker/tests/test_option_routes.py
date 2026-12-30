@@ -140,7 +140,8 @@ for deck, fill in ((dark, "8FA878"), (light, na.lit("8FA878"))):
     check(bool(op.unlit(td / "leaves.pptx")) is (deck is dark), "a drawing of flat shapes is named, a lit one is not")
 
 # 3. words across several fields are judged by none of them, and not by the page behind them
-for cols, seen in ((["FF6B4A", "FFC93C", "FF7EB6", "35D0BA", "B79CFF"], False), ([], True), (["1E0E3F"], True)):
+for cols, seen in ((["FF6B4A", "FFC93C", "FF7EB6", "35D0BA", "B79CFF"], False), ([], True), (["1E0E3F"], True),
+                   (["1E0E3F"] * 3, True), (["FFC93C"] * 3, False)):
     prs = dk.blank_deck(13.333, 7.5)
     dk.set_ground("1E0E3F")
     s = dk.add_slide(prs)
@@ -211,17 +212,25 @@ check(len(same_colours(0, 1)) == 1 and same_colours(0, 1)[0].startswith("A and B
 check(not same_colours(0, 2) and not same_colours(3, 4), "red beside midnight blue is not, and white paper is nobody's colour")
 check(not same_colours(0, 1, asked="our red and gold"), "colours the user asked for are shared by every option")
 NEW, VL, FORM = {"draw": "a.py"}, {"vl": "tally"}, {"form": "report"}
-ON = dict(VL, draw="b.py")
-for use, sets in (("watched: a gala", {(0, 0, 0): "", (0, 0, 1): "", (0, 3, 0): "", (0, 0, 2): "C: a deck that is watched", (0, 1, 1): "B, C: one ready-made look"}),
+ON, QUIET = dict(VL, draw="b.py"), {"dna": "swiss"}
+for use, sets in (("watched: a gala", {(0, 0, 0): "", (0, 0, 1): "", (0, 3, 0): "", (0, 0, 2): "C: a deck that is watched", (0, 1, 1): "B, C: one ready-made look",
+                                       (0, 1, 4): "B, C: one ready-made look", (0, 3, 3): "B, C: one option at most is drawn on", (0, 1): "A, B: 2 options"}),
                   ("read: a review", {(0, 0, 2): "", (0, 1, 2): "", (0, 3, 2): "", (0, 0, 1): "A, B, C: none is structured", (0, 2, 2): "B, C: one structured deck is enough",
-                                      (1, 1, 2): "A, B: one ready-made look"}),
-                  ("Asked: \"only structured ones\"", {(2, 2, 2): "", (1, 1, 1): ""})):
+                                      (1, 1, 2): "A, B: one ready-made look", (0, 2): "A, B: 2 options"}),
+                  ("Asked: \"only structured ones\"", {(2, 2, 2): "", (1, 1, 1): "", (0, 1): ""})):
     for kinds, want in sets.items():
-        got = op.mix_faults([(NEW, VL, FORM, ON)[i] for i in kinds], {"use": use})
+        got = op.mix_faults([(NEW, VL, FORM, ON, QUIET)[i] for i in kinds], {"use": use})
         check(len(got) == bool(want) and all(g.startswith(want) for g in got), "{} {}: {}".format(use, kinds, got))
+same = {"bg": "#F6F5F0", "accent": "#2E7C93", "font_display": "Arial", "font_body": "Arial", "cover": "low-left", "skeleton": "full-bleed"}
+built_own = [dict(same, name=n, draw=n + ".py", pages={"files": ["pages/x.jpg"], "faults": []}) for n in "abc"]
+import directions_diversity as dd
+check(not dd.check(built_own)["flagged"], "drawn pages are compared as pages: the tokens --new wrote for all of them say nothing")
+check(len(dd.check([dict(d, vl="tally") for d in built_own])["flagged"]) == 3 and len(dd.check([{k: v for k, v in d.items() if k != "pages"} for d in built_own])["flagged"]) == 3,
+      "on one ready-made look, or not built yet, they still are")
+check(len(op.complete([{"vl": ["poster"]}, {"dna": {"a": 1}}])[1]) == 2, "a name that is no name is said, not raised")
 use_dir = Path(tempfile.mkdtemp())
 (use_dir / "directions.json").write_text(json.dumps([{"vl": "tally"}, {"vl": "starlit"}]), encoding="utf-8")
-for use in (None, "party", "watched", "read: "):
+for use in (None, "party", "watched", "read: ", "asked: x"):
     (use_dir / "words.json").write_text(json.dumps(dict(WORDS, **({"use": use} if use else {}))), encoding="utf-8")
     told = io.StringIO()
     with contextlib.redirect_stdout(told):

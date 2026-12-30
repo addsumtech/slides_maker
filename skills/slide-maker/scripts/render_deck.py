@@ -1191,35 +1191,42 @@ def sandbox_block():
     return None
 
 
-def _cpu_seconds(pid):
-    """The processor time a process and everything it started have used (a wrapper script waits while the real program works); None
-    when that cannot be read."""
+def _family(pid):
+    """{pid: processor seconds} of a process and everything it started (a wrapper script waits while the real program works);
+    empty when that cannot be read."""
     try:
         said = subprocess.run(["ps", "-A", "-o", "pid=,ppid=,cputime="], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10).stdout
         rows = [line.split() for line in said.splitlines() if len(line.split()) == 3]
-        ours, total = {str(pid)}, 0.0
+        ours, used = {str(pid)}, {}
         for _ in range(4):                                     # program, wrapper, its children, theirs
             ours |= {p for p, parent, _t in rows if parent in ours}
         for p, _parent, clock in rows:
             if p in ours:
                 days, _, clock = clock.rpartition("-")
-                used = 0.0
-                for part in clock.split(":"):
-                    used = used * 60 + float(part)
-                total += used + 86400 * int(days or 0)
-        return total if any(p == str(pid) for p, _parent, _t in rows) else None
+                used[int(p)] = 86400 * int(days or 0)
+                for i, part in enumerate(reversed(clock.split(":"))):
+                    used[int(p)] += float(part) * 60 ** i
+        return used if pid in used else {}
     except (OSError, ValueError, subprocess.SubprocessError):
-        return None
+        return {}
 
 
 def _stop_all(proc):
     """Stop a program and what it started. Homebrew's `soffice` is a script that waits for the real one: with only the script
-    stopped, LibreOffice ran on and its open pipe held this process for good."""
+    stopped, LibreOffice ran on and its open pipe held this process for good. They stay in this process's own group, so whoever
+    ends the whole run ends them with it."""
+    started = _family(proc.pid)
+    proc.kill()
+    for pid in started:
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except OSError:                                        # gone in the meantime
+            pass
     try:
-        os.killpg(proc.pid, signal.SIGKILL) if os.name == "posix" else proc.kill()
-    except OSError:                                            # gone in the meantime
-        pass
-    proc.communicate()
+        proc.communicate(timeout=OFFICE_POLL)
+    except subprocess.TimeoutExpired:                          # a child nobody could list still holds the pipe
+        for pipe in (proc.stdout, proc.stderr):
+            pipe.close()
 
 
 OFFICE_POLL = 10            # seconds between two looks at a LibreOffice that has not finished
@@ -1242,7 +1249,7 @@ def run_office(cmd, timeout=300):
                 home = tempfile.mkdtemp(prefix="lo_home_")
                 env = dict(os.environ, CFFIXED_USER_HOME=home)
             proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8",
-                                    errors="replace", env=env, start_new_session=os.name == "posix")
+                                    errors="replace", env=env)
             waited, used = 0, None
             while True:
                 try:
@@ -1253,7 +1260,8 @@ def run_office(cmd, timeout=300):
                     raise
                 except subprocess.TimeoutExpired:
                     waited += OFFICE_POLL
-                    now = _cpu_seconds(proc.pid) if sys.platform == "darwin" else None
+                    alive = _family(proc.pid) if sys.platform == "darwin" else {}
+                    now = sum(alive.values()) if alive else None
                     idle = now is not None and used is not None and 0 <= now - used < 0.05   # less than before: a part of it finished
                     used = now
                     if waited < timeout and not idle:

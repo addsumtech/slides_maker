@@ -5,7 +5,7 @@ show). Collaborative mode is
 **opt-in**: run it when the user asks to "see options/directions first", "let me check
 before you build it all", wants to be involved, or for a brand-defining deck where the
 *direction* is theirs to choose. Standard mode may **offer** it in one line
-("want me to show you 2–3 directions first?") — but don't force it.
+("want me to show you three directions first?") — but don't force it.
 
 Why it's worth having: the critic loop optimizes toward *objectively good*, but it
 can't read **preference**. Fixing direction at a cheap gate costs ~100× less than
@@ -119,7 +119,7 @@ render **one real slide in the chosen style** and confirm it before the full bui
    machine has from `references/multilingual.md` → "Font choices" and ask which system the deck is shown on) so the
    preview and the eventual pptx agree. This same token set seeds the chosen
    direction's `style.py` later, so there's **one source of truth** and no HTML→pptx drift. Write the
-   2–4 directions to a `directions.json` in a disposable `_directions/` subfolder of the deck folder.
+   directions to a `directions.json` in a disposable `_directions/` subfolder of the deck folder.
 3. 🔴 **Build the options as real pages, in the deck's `_directions/` folder:**
    - **`words.json`**: the words every option shares, taken from the user's request and material — a
      title and subtitle, 2-4 points (with an icon each for a structured option), 3-5 steps; a `moment` for a deck that lives on one thing

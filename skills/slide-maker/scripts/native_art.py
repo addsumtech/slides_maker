@@ -257,15 +257,18 @@ def soft_shadow(shape, *, blur=0.10, dist=0.04, alpha=0.25, color="2A1E10", dire
 
 
 def disc(slide, cx, cy, d, fill, *, shadow=False):
-    """A round of one colour. One the page edge cuts is clipped there, as poly() is; None when nothing of it is on the page."""
+    """A round of one colour, or of light as in poly(). One the page edge cuts is clipped there, as poly() is; None when nothing of it is on the page."""
     W, H = page_size(slide)
     r = d / 2.0
     if min(cx, cy, W - cx, H - cy) < r - 0.005:
         n = max(48, int(2 * math.pi * r * 24))                  # enough corners for its size that no facet shows
         b = poly(slide, [(cx + r * math.cos(2 * math.pi * i / n), cy + r * math.sin(2 * math.pi * i / n)) for i in range(n)], fill=fill)
         return soft_shadow(b, blur=0.12, dist=0.05, alpha=0.24) if b is not None and shadow else b
-    b = dk.box(slide, cx - d / 2.0, cy - d / 2.0, d, d, fill=hexstr(fill))
+    stops = fill if isinstance(fill, list) else None
+    b = dk.box(slide, cx - d / 2.0, cy - d / 2.0, d, d, fill=hexstr(stops[0][1] if stops else fill))
     b._element.spPr.find(qn("a:prstGeom")).set("prst", "ellipse")
+    if stops:
+        shade(b, stops)
     return soft_shadow(b, blur=0.12, dist=0.05, alpha=0.24) if shadow else b
 
 
@@ -466,6 +469,8 @@ def paper_sun(slide, cx, cy, diameters, colors):
     out = []
     for d, col in zip(diameters, colors):
         sh = disc(slide, cx, cy, d, col, shadow=True)
+        if sh is None:                                          # a sun that has set: this disc lies off the page
+            continue
         dk.decorative(sh, "a layered paper sun")
         dk.overlap_intent(sh, "a layered paper sun: its discs stack and the hills pass in front of it")
         out.append(sh)

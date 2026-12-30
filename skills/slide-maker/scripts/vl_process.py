@@ -644,9 +644,12 @@ def _pixel(k, slide, rect, steps, lead, s):
     head = (hh + 1) * P
     rise = min(.95 * s, max(0.0, room(k, slide, rect, steps, s, 2.7, under=.18) - head - th))
     at, words = columns(k, slide, rect, steps, s, head + th, lift=[rise * i / max(1, n - 1) for i in range(n)], under=.18)
+    tw = min(tw, P * max(16, int(at[0][2] / P) - 8))                                   # narrow columns: the tile gives way, the path stays a path
     tiles = [(px_._gx(k, x + w / 2 - tw / 2), px_._gy(k, t + head)) for x, t, w in at]
     here = lead or 0
     for (ax, ay), (bx, by) in zip(tiles, tiles[1:]):                                    # the way up, pixel by pixel: along, up, along
+        if bx - ax - tw < 6 * P:                                                        # crumbs on the tiles' edges
+            continue
         x0, y0, across, up = ax + tw + 2 * P, ay + th / 2, max(2, round((bx - ax - tw) / P) - 4), max(0, round((ay - by) / P))
         cells = ([(q, 0) for q in range(across // 2)] + [(across // 2, q) for q in range(up)] + [(q, up) for q in range(across // 2, across + 1)])[::2]
         art(na.multipoly(slide, [px_._rect_poly(x0 + (cx - .5) * P, y0 - (cy + .5) * P, P, P) for cx, cy in cells], k.P["path"]))
@@ -977,7 +980,8 @@ def _periodic(k, slide, rect, steps, lead, s):
         ink = str(dk._as_rgb(dk._legible_ink(face[i])) if i == lead else dk._on_surface(k.P["ink"], face[i]))
         dot = ink if i == lead else pt._shade(k, pt._fam(k, i), face[i], 3.2)
         number(k, slide, a + pad + .10 * s, y + .32 * s, i, 19 * s, ink, role="display")
-        cx, cy, r1, r2 = a + cw - .84 * s if cw > 2.0 * s else a + cw * .60, y + .10 * s + air / 2, .25 * air, .42 * air
+        r2 = min(.42 * air, (cw - pad - .42 * s) / 2)                                   # inside the tile, clear of its number
+        cx, cy, r1 = a + cw - max(.84 * s if cw > 2.0 * s else 0, r2 + .10 * s), y + .10 * s + air / 2, .6 * r2
         for q, r in enumerate((r1, r2)):
             if q == 0 or i >= 2:                                                        # two electrons fill the first shell
                 ring = circle(cx, cy, r, 56)

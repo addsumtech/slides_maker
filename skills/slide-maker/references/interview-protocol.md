@@ -260,8 +260,8 @@ four template choices:
          someone made; a silently preset-only set is the default this exists to interrupt. Note that
          a brand lock is rarely a real escape: a motif, a composition envelope and an interior
          register signature are all still yours even when the palette and type are not.
-       - **This gate also fires on the lighter case-(b) offer** (unsure-on-style / brand-defining,
-         2–3 directions) because it is the same machinery — which is the right default, since those
+       - **This gate also fires on the lighter case-(b) offer** (unsure-on-style / brand-defining)
+         because it is the same machinery — which is the right default, since those
          are exactly the decks where an invented register pays most.
        - **A curated visual language.** A direction may be one of the <!-- vl:count-all -->thirty<!-- /vl --> visual languages — <!-- vl:count-image -->four<!-- /vl --> image-led (<!-- vl:list-image-comma -->`editorial`, `soft`, `collage`, `storybook`<!-- /vl -->) and <!-- vl:count-drawn -->twenty-six<!-- /vl --> drawn (below) —
          `visual_languages.direction("<name>")` returns its entry for
@@ -627,7 +627,7 @@ four template choices:
    - **Direction gate (when to show rendered options first).** Two cases call for it:
      (a) **"design a clean one" / no template** → it's the *recommended default* there —
      offer **3** options as described in Q1's design-one branch above (watched or read, a look that fits or none); (b) any other case where the user is **unsure on style** or it's a
-     **brand-defining / high-stakes** deck → offer **2–3 directions** as a lighter opt-in. Either way it's the same machinery
+     **brand-defining / high-stakes** deck → offer the same **three** as a lighter opt-in. Either way it's the same machinery
      (collaborative mode Gate A, `references/collaborative-mode.md` + `scripts/option_pages.py`):
      **one HTML link** showing real slides of each direction, which the user opens and picks
      from before the full build. **Scope differs by case, and the difference matters:** on case (a)

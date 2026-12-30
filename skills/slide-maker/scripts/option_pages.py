@@ -144,9 +144,9 @@ def complete(ds):
         if not isinstance(d, dict):
             bad.append(who + " must be an object")
             continue
-        if d.get("vl") and d["vl"] not in vl.LANGS:
+        if d.get("vl") and str(d["vl"]) not in vl.LANGS:
             bad.append("{}: no visual language is called {!r}. There are: {}".format(who, d["vl"], ", ".join(sorted(vl.LANGS))))
-        elif d.get("dna") and d["dna"] not in presets.PRESETS:
+        elif d.get("dna") and str(d["dna"]) not in presets.PRESETS:
             bad.append("{}: no preset is called {!r}. There are: {}".format(who, d["dna"], ", ".join(sorted(presets.PRESETS))))
         else:
             if not d.get("bg") and (d.get("vl") or d.get("dna")):
@@ -780,14 +780,21 @@ def mix_faults(ds, words):
         kinds.setdefault("new" if d.get("draw") else kind(d), []).append(chr(65 + i))
     if use.group(1).lower() == "asked":
         return []
-    want, form, ready, out = use.group(1).lower() == "read", kinds.get("structured", []), kinds.get("language", []), []
+    want, form, out = use.group(1).lower() == "read", kinds.get("structured", []), []
+    ready = sorted(kinds.get("language", []) + kinds.get("plain", []))
+    dressed = [chr(65 + i) for i, d in enumerate(ds) if d.get("draw") and d.get("vl")]
+    if len(ds) < 3:
+        out.append("{}: {} options, and the user picks one of three".format(", ".join(sum(kinds.values(), [])), len(ds)))
     if want and not form:
         out.append("{}: none is structured, and words.json says this deck is read. Two looks and one structured deck: --forms".format(", ".join(sum(kinds.values(), []))))
     if len(form) > want:
         out.append("{}: {}".format(", ".join(form), "one structured deck is enough, the other places are looks: make them your own (--new)" if want else
                                    "a deck that is watched has no structured option: three looks, make this one your own (--new)"))
     if len(ready) > 1:
-        out.append("{}: one ready-made look at most. Keep the one that fits best and make the other your own (--new)".format(", ".join(ready)))
+        out.append("{}: one ready-made look at most. Keep the one that fits best and make the other your own (--new), unless the user named "
+                   "them: then `use` is \"asked: <their words>\"".format(", ".join(ready)))
+    if len(dressed) > 1:
+        out.append("{}: one option at most is drawn on a ready-made look. Give the other pages all its own (--new without --on)".format(", ".join(dressed)))
     return out
 
 
@@ -1211,7 +1218,7 @@ def main(argv=None):
     for name, faults in (("directions.json", wrong), ("words.json", bad)):
         if faults:
             print("[options] {}:\n  - {}".format(name, "\n  - ".join(faults)))
-    if len(ds) > 1 and not (USE.match(str(words.get("use") or "")) and len(USE.match(str(words["use"])).group(2).strip()) >= 4):
+    if len(ds) > 1 and not (USE.match(str(words.get("use") or "")) and len(USE.match(str(words["use"])).group(2).strip()) >= 2):
         bad.append('say what the pages are for, it settles the set: "use": "watched: <why>" (three looks), "read: <why>" (two looks and one '
                    'structured deck), or "asked: <the user\'s words>" where they chose the kinds themselves. --brief says how to tell')
         print("[options] words.json:\n  - " + bad[-1])

@@ -4,7 +4,7 @@ abort the next run can wait for an answer to a dialog nobody sees: 300 seconds, 
 LibreOffice is never launched, a silent one is stopped and started once with a home of its own, a working or slow one is left alone."""
 from __future__ import annotations
 import _hermetic  # noqa: F401,E402 — never read the user's own taste.md / taste ledger
-import contextlib, io, os, stat, subprocess, sys, tempfile, time
+import contextlib, io, os, signal, stat, subprocess, sys, tempfile, time
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -96,6 +96,21 @@ if sys.platform == "darwin":                                   # `ps` and the pr
     exc = raised(lambda: rd.run_office([fake("endless", '"{}" -c "while True: pass"\n'.format(sys.executable))], 3))
     check(isinstance(exc, subprocess.TimeoutExpired), "one that works past the limit is a timeout, as before: {!r}".format(exc))
     rd.OFFICE_POLL = real[1]
+
+if os.name == "posix":                                         # whoever ends the whole run (an outer time limit) ends LibreOffice with it
+    kid = td / "kid"
+    lone = fake("lone", 'echo $$ > "{}"\nexec sleep 47\n'.format(kid))
+    run = subprocess.Popen([sys.executable, "-c", "import sys; sys.path.insert(0, {!r}); import render_deck; render_deck.run_office([{!r}])".format(
+        str(ROOT / "scripts"), lone)], start_new_session=True)
+    for _ in range(100):
+        if kid.exists() and kid.read_text().strip():
+            break
+        time.sleep(0.1)
+    os.killpg(run.pid, signal.SIGTERM)
+    run.wait()
+    time.sleep(0.5)
+    left = subprocess.run(["ps", "-o", "command=", "-p", kid.read_text().strip()], capture_output=True, text=True).stdout
+    check("sleep 47" not in left, "a stopped run leaves no LibreOffice behind: {!r}".format(left))
 
 for f in fails:
     print("FAIL", f)

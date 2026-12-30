@@ -67,15 +67,24 @@ def _clause_break(k, f_, t, w, start):
 
 
 def _one_line_size(k, f_, t, w, start):
-    """A short Chinese/Japanese head (no clause mark) a little too wide for its line is set a little smaller, on ONE
-    line — wrapped, it left one character alone ("记下每次修 / 理"). None when it fits, or would need below 75% of its size
+    """The size at which a head a hair too wide for its line stands on it, or None. A short Chinese/Japanese head (no clause
+    mark) a little too wide for its line is set a little smaller, on ONE line — wrapped, it left one character alone ("记下每次修 / 理"). None when it fits, or would need below 75% of its size
     or its floor (then it wraps, and a layout that cares refuses — chalkboard's row gives way to its grid)."""
-    if f_ not in ("item_head", "label") or not t or "\n" in t or not dk._has_cjk(t) or len(t) > 14:
+    if f_ not in ("item_head", "label", "step_head") or not t or "\n" in t:
         return None
-    base, _role, _b, _c, _i, floor = vl.TYPE[k.name][f_]
+    base, role, bold, _c, _i, floor = vl.TYPE[k.name][f_]
     s_ = ctx(k)[2]
     sz = (start or {}).get(f_, base * s_)
     room = w - dk.TEXT_INSET_LR
+    if not dk._has_cjk(t):
+        # between the measure and the box (HEADROOM): counted as two lines, drawn on one, and the words under it stood a line
+        # too low ("Find the fault" in herbarium, comic and periodic, 2026-12-30). A few per cent smaller, it is one line in both
+        one = lambda q: vl._field_height(k, f_, t, q, w) < 1.5 * q / 72.0 * dk._LINT_LINE_H + 0.06      # noqa: E731
+        if one(sz) or vl._drawn_advance(k, role, t, sz, bold) > w / HEADROOM - dk.TEXT_INSET_LR + 0.02:
+            return None
+        return next((sz * (1 - i / 100.0) for i in range(1, 6) if one(sz * (1 - i / 100.0))), None)
+    if f_ == "step_head" or len(t) > 14:
+        return None
     nat = _cjk_width(k, f_, t, sz)
     if nat <= room:
         return None

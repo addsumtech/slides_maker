@@ -77,6 +77,15 @@ en = deck_dir("en", "English")
 txt = P.announce(str(en), "brief")
 check("en deck: English, step 1/6", txt.startswith("TELL THE USER (step 1/6):") and "brief is confirmed" in txt, txt)
 check("the look comes before the plan while none is chosen", "settling the look" in txt, txt)
+settled = TMP / "settled"
+settled.mkdir()
+for name, rec, is_open in ((".deck-gates.json", {"design_plan": {"direction_gate": {"picked": "Stage"}}}, False),
+                           (".deck-gates.json", {"design_plan": {"direction_gate": "n/a - locked template"}}, False),
+                           (".codex-deck-evidence.json", {"design": {"direction_gate": {"picked": "Stage"}}}, False),
+                           (".deck-gates.json", {"design_plan": {"direction_gate": {"candidates": "directions.json"}}}, True), (".deck-gates.json", [], True)):
+    (settled / name).write_text(json.dumps(rec), encoding="utf-8")
+    check("the look is {} with {}".format("open" if is_open else "settled", rec), P._look_open(settled) is is_open)
+    (settled / name).unlink()
 check("no language recorded → English", P.announce(str(deck_dir("nolang")), "plan").startswith("TELL THE USER"))
 check("'bilingual EN+中文' reads as Chinese (the user wrote Chinese)", P._lang(str(deck_dir("bi", "bilingual EN+中文"))) == "zh")
 check("an unknown stage prints nothing", P.announce(str(en), "nonsense") == "")

@@ -185,6 +185,9 @@ prs = dk.blank_deck(13.333, 7.5); s = dk.add_slide(prs)
 _cut, _off, _in = na.disc(s, 0, 7.5, 2.0, "2438F0"), na.disc(s, -3, 1, 2.0, "2438F0"), na.disc(s, 5, 3, 2.0, "2438F0")
 _b = [round(v / 914400, 2) for v in (_cut.left, _cut.top, _cut.width, _cut.height)]
 check(_b == [0.0, 6.5, 1.0, 1.0] and _off is None and 'prst="ellipse"' in _in._element.xml, "disc: cut by the page edge, not hung over it ({})".format(_b))
+_lit = [na.disc(s, x, 3, 2.0, na.lit("FF0000"))._element.xml for x in (0, 5)]
+check(all("gradFill" in x for x in _lit), "disc: light on a whole one as on a cut one")
+check(len(na.paper_sun(s, 6, 8.3, [3.0, 2.0, 1.0], ["F2C230", "F2A230", "F28230"])) == 2, "a sun that has set draws what is still up")
 check(na.radial_glow(s, -3, 1, 2.0, "2438F0") is None, "a glow centred off the page draws nothing")
 # a giant character standing whole on the page passes though its line's empty lead does not; one that is cut does not pass
 for _y, _want in ((-0.32, []), (-1.6, ["OFF_CANVAS"])):

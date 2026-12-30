@@ -29,6 +29,9 @@ section is a distilled summary — the full notes live on the
 - **Thirteen drawn looks make the bars of a chart out of their own material**: bricks stacked to the value, chalk hatching, an ink wash, halftone dots
   under a heavy line, engraved rules, chips with gold pads. They are PowerPoint's own fills, so the data is still edited as before. The other looks
   keep plain colour, where it read better.
+- **A step's name that just fits its line no longer leaves an empty line under it**. The exporter of the website's template library
+  (`vl_library_export.py`) writes a process and a chart page of every look beside the seven it had.
+- **A deck about a party is not taken for the party**: a budget, a plan to approve or a study of an annual gala gets the pages of a report.
 - **An evening is planned as an evening**: galas, award nights, weddings and graduations are a kind of deck of their own, read by a hall and hosted by a
   person. A company's year-end party used to be planned as a staff meeting with a readout.
 - **A part the frame cuts no longer vanishes without a word**: a wheel at the edge of a drawn step picture is shown cut, and what a camera leaves
@@ -37,7 +40,7 @@ section is a distilled summary — the full notes live on the
   looked like a result, on the question the meeting was called for. The options are also held to what you turned down on earlier decks.
 - **A giant character is measured by the character**: one standing whole on the page was refused as running off it, for the empty lead of its line.
 - **On Codex, a LibreOffice that the sandbox stops is named at once**, with what to do about it, and one that hangs is ended together with everything
-  it started. It used to wait for minutes and say that no PDF came out.
+  it started. A render that is stopped from outside leaves none running. It used to wait for minutes and say that no PDF came out.
 - **The classic structured deck comes in thirteen forms, not one**: soft cards, a ruled brief for a board, a report with a title bar and a
   conclusion strip, a contents rail for a course, section tabs for a defence, tables, tiles of unequal size, four fields, large statements for a
   stage, a coloured panel, a hub with its parts, stairs, and a house on pillars. They come from published guides and template libraries, take the

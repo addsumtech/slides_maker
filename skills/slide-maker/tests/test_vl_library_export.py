@@ -5,7 +5,7 @@ WHAT IS HELD. The page must never need a hand edit when a language is added, so 
 registry language in manifest order; stats counted from the registry, never typed; every image the JSON names exists;
 nothing written outside <site>/languages/; a language that left the skill leaves the page (its media too); `added_at`
 survives a re-export and a new id gets the export date; `--check` fails on a stale page and names the language. The
-render path (`--only ink`) writes seven 960px preview JPEGs and seven 1920px full-size JPEGs per ground.
+render path (`--only ink`) writes a 960px preview JPEG and a 1920px full-size JPEG of each page per ground.
 
 Run: python3 tests/test_vl_library_export.py   (the render half needs LibreOffice; without it, it says SKIP)
 """
@@ -28,7 +28,7 @@ import vl_specs  # noqa: E402
 
 EXPORT = SCRIPTS / "vl_library_export.py"
 REG = vl_specs.load()
-PAGES = ("cover", "section", "image_text", "points", "quote", "data", "closing")
+PAGES = ("cover", "section", "image_text", "points", "process", "chart", "quote", "data", "closing")
 ok, bad, skipped = [], [], []
 
 
@@ -72,7 +72,7 @@ with tempfile.TemporaryDirectory() as td:
             "components": len(ct.TIER1)}
     check(lib.get("stats") == want, "stats are counted from the registry ({} vs {})".format(lib.get("stats"), want))
     check([p.get("id") for p in lib.get("page_types", [])] == list(PAGES),
-          "the seven page types, in the page's reading order")
+          "the nine page types, in the page's reading order")
     for x in langs:
         s = REG.get(x.get("id"), {})
         check(x.get("blurb") == s.get("blurb"), "{}: the blurb is the manifest's".format(x.get("id")))
@@ -176,7 +176,7 @@ with tempfile.TemporaryDirectory() as td:
     check(code == 2 and "tally" in out and "blurb" in out and "Traceback" not in out,
           "a manifest without a blurb is refused by name ({}: {})".format(code, out.strip()[-200:]))
 
-    # ── the render path: seven pages per ground ──
+    # ── the render path: every page of each ground ──
     if not (shutil.which("soffice") or shutil.which("libreoffice") or Path("/Applications/LibreOffice.app").exists()):
         skipped.append("no LibreOffice — the render half of the exporter was not run")
     else:
@@ -186,7 +186,7 @@ with tempfile.TemporaryDirectory() as td:
         ink = {x["id"]: x for x in lib3["languages"]}["ink"]
         from PIL import Image
         for g in ink["grounds"]:
-            check(list(g.get("pages", {})) == list(PAGES), "ink/{}: all seven pages listed ({})".format(
+            check(list(g.get("pages", {})) == list(PAGES), "ink/{}: every page listed ({})".format(
                 g["id"], list(g.get("pages", {}))))
             for page, rel in g.get("pages", {}).items():
                 f = site / "languages" / rel
@@ -197,7 +197,7 @@ with tempfile.TemporaryDirectory() as td:
                 except Exception as e:      # noqa: BLE001 — any unreadable file is the finding
                     good, size = False, e
                 check(good, "ink/{}/{}: a 960px 16:9 JPEG ({})".format(g["id"], page, size))
-            check(list(g.get("pages_hd", {})) == list(PAGES), "ink/{}: all seven full-size pages listed".format(g["id"]))
+            check(list(g.get("pages_hd", {})) == list(PAGES), "ink/{}: every full-size page listed".format(g["id"]))
             for page, rel in g.get("pages_hd", {}).items():
                 with Image.open(site / "languages" / rel) as im:
                     check(im.format == "JPEG" and im.size == (1920, 1080),

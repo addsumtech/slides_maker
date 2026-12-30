@@ -556,6 +556,8 @@ def _wear(k, ch, thick, along_x):
             xml, line, w = fill(k.P, g, c, edge, c == edge, len(sers) == 1)
             if along_x:                                       # a fade runs from the bar's end to its foot, whichever way it lies
                 xml = xml.replace('ang="5400000"', 'ang="10800000"')
+            if "gradFill" in xml and any(float(v.text) < 0 for v in sp.xpath("ancestor::c:ser/c:val//c:v")):
+                xml = _flat(re.search(r'val="(\w{6})"', xml).group(1))      # a bar below the line would fade out at its value
         else:                                                 # a wall of bricks: PowerPoint's own "stack" picture fill
             rid = ch.part.relate_to(ch.part.package.get_or_add_image_part(_brick(c, thick, along_x)), RT.IMAGE)
             xml, line = '<a:blipFill rotWithShape="1"><a:blip r:embed="{}"/><a:stretch><a:fillRect/></a:stretch></a:blipFill>'.format(rid), None

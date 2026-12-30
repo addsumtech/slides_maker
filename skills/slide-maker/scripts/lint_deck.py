@@ -2002,8 +2002,11 @@ def _backing_fill(bx, ti, own=True, chrome=()):
         elif s["fill"]:
             # a background read from a picture is its colour only where the text sits on that colour
             best, best_is_bg = (_bg_under(s, t, s["w"], s["h"]) if s.get("bgpix") else s["fill"]), bool(s.get("bg"))
-    if (best is None or best_is_bg) and _jointly_covered(bx, ti):
-        return "UNKNOWN"                                 # words across several fields: no ONE of them is under the text, nor is the page
+    joint = _jointly_covered(bx, ti) if best is None or best_is_bg else None
+    if joint == "UNKNOWN":
+        return joint                                     # words across several fields: no ONE of them is under the text, nor is the page
+    if joint:
+        best, best_is_bg = joint, False
     if own and t["fill"] and best is not None:
         best = _over(t["fill"], t.get("alpha", 1.0), best)
     # inherited chrome sits between the page background and the slide's own shapes
@@ -2015,19 +2018,23 @@ def _backing_fill(bx, ti, own=True, chrome=()):
 
 
 def _jointly_covered(bx, ti):
-    """Whether shapes that each cover less than half of text bx[ti] cover most of it together: a title set across five
-    stripes. Compared with the page behind them, dark words on bright stripes scored 1.00:1 on a dark page (2026-12-30)."""
+    """What shapes that each cover less than half of text bx[ti], and most of it together, put under it: their colour when they
+    share one, else "UNKNOWN" (a title set across five stripes; compared with the page behind them, dark words on bright
+    stripes scored 1.00:1 on a dark page, 2026-12-30). None when they do not."""
     t = bx[ti]
     if t["w"] <= 0 or t["h"] <= 0:
-        return False
+        return None
     parts = [s for s in bx[:ti] if not s.get("bg") and (s["fill"] or s["pic"] or s.get("unk")) and s.get("alpha", 1.0) >= 0.5]
     parts = [s for s in parts if min(_inter(s, t)) > 0]
     if len(parts) < 2:
-        return False
+        return None
     at = [(t["l"] + (i + 0.5) / 20 * t["w"], t["t"] + (j + 0.5) / 6 * t["h"]) for i in range(20) for j in range(6)]
     held = sum(any(s["l"] <= x <= s["r"] and s["t"] <= y <= s["b"] and (not s.get("cpoly") or _in_polys(s["cpoly"], x, y))
                    for s in parts) for x, y in at)
-    return held >= 0.8 * len(at)
+    if held < 0.8 * len(at):
+        return None
+    fills = {s["fill"] if s["fill"] and s.get("alpha", 1.0) >= 0.999 else None for s in parts}
+    return fills.pop() if len(fills) == 1 and None not in fills else "UNKNOWN"
 
 
 def _fill_under_point(bx, x, y, zmax):

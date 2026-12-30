@@ -40,16 +40,17 @@ import vl_contract as ct  # noqa: E402
 import deckkit as dk  # noqa: E402
 import visual_languages as vl  # noqa: E402
 
-PAGES = ("cover", "section", "image_text", "points", "quote", "data", "closing")
+PAGES = ("cover", "section", "image_text", "points", "process", "chart", "quote", "data", "closing")
+FIGURES = ("process", "chart")                 # content pages: no picture, words and a figure only
 PAGE_NAMES = {"cover": ("Cover", "封面"), "section": ("Section", "章节页"), "image_text": ("Image & text", "图文页"),
-              "points": ("Points", "要点页"), "quote": ("Quote", "引语页"), "data": ("Data", "数据页"),
-              "closing": ("Closing", "结尾页")}
+              "points": ("Points", "要点页"), "process": ("Process", "流程页"), "chart": ("Chart", "图表页"),
+              "quote": ("Quote", "引语页"), "data": ("Data", "数据页"), "closing": ("Closing", "结尾页")}
 PICTURES_ZH = {"photos": "照片", "illustrations": "插画"}
 WIDTH = 960
 FULL_WIDTH = 1920
 
 # ONE demo text for every language, so languages compare on identical words. The words for the four sample pages are
-# the bundled samples' own (visual_languages._SAMPLE_COPY); the other three pages are added here. An illustration-led
+# the bundled samples' own (visual_languages._SAMPLE_COPY); the other pages are added here. An illustration-led
 # language gets the garden text on the bundled watercolours: repair-café words over garden paintings misstate the look.
 _EXTRA = {
     "photo": dict(subtitle="One evening a month, in the community hall", sec_kicker="How an evening runs",
@@ -57,12 +58,22 @@ _EXTRA = {
                   pts_kicker="Three steps", pts_title="How every repair begins",
                   items=[("Sign in", "Say what is broken"), ("Sit down", "A volunteer joins you"),
                          ("Fix it", "You hold the screwdriver")],
+                  process=dict(title="What happens to a broken lamp", lead=2, steps=[
+                      ("Open it up", "Two screws, no force"), ("Find the fault", "A meter shows where"),
+                      ("Mend it", "You hold the iron"), ("Test it", "Ten minutes on the bench")]),
+                  chart=dict(title="Lamps come in most often", categories=["Lamps", "Toasters", "Clothes", "Toys"],
+                             series=[("Repairs", [24, 17, 13, 9])], lead=0, source="Sample data"),
                   close_title="Bring something broken", close_line="See you at the next session"),
     "watercolour": dict(subtitle="What grows in a few pots, season by season", sec_kicker="Getting started",
                         sec_title="Start with one pot and a sunny rail", caption="The few tools a balcony needs",
                         pts_kicker="Three habits", pts_title="What a balcony garden asks for",
                         items=[("Light", "A sunny rail or sill"), ("Water", "A little, every evening"),
                                ("Patience", "A season to grow")],
+                        process=dict(title="From seed to supper", lead=2, steps=[
+                            ("Sow", "One seed in each pot"), ("Water", "A little, every evening"),
+                            ("Tie up", "Twine holds the stems"), ("Pick", "Supper from the rail")]),
+                        chart=dict(title="Tomatoes ask for the most patience", categories=["Radishes", "Lettuce", "Beans", "Tomatoes"],
+                                   series=[("Weeks to harvest", [4, 7, 9, 14])], lead=3, source="Sample data"),
                         close_title="Start with one pot", close_line="A window sill will do"),
 }
 
@@ -72,7 +83,7 @@ class ExportError(Exception):
 
 
 def demo_pages(name):
-    """[(page, fields, image path or None)] — the seven pages of `name`'s demo deck, pictures only on the pages the
+    """[(page, fields, image path or None)] — the pages of `name`'s demo deck, pictures only on the pages the
     language draws a picture on."""
     spec = vl.REGISTRY[name]
     kind = "watercolour" if spec["offer"].get("pictures") == "illustrations" else "photo"
@@ -84,6 +95,8 @@ def demo_pages(name):
         ("section", dict(number="01", kicker=X["sec_kicker"], title=X["sec_title"]), imgs[4]),
         ("image_text", dict(kicker=T["kicker"], title=T["it_title"], body=T["body"], caption=X["caption"]), imgs[1]),
         ("points", dict(kicker=X["pts_kicker"], title=X["pts_title"], items=X["items"]), imgs[3]),
+        ("process", X["process"], None),
+        ("chart", X["chart"], None),
         ("quote", dict(quote=T["quote"], attribution=T["attr"]), imgs[2]),
         ("data", dict(number=T["num"], label=T["label"], note=T["note"]), imgs[3]),
         ("closing", dict(title=X["close_title"], line=X["close_line"]), imgs[4]),
@@ -93,12 +106,12 @@ def demo_pages(name):
 
 
 def demo_deck(name, ground, out_pptx):
-    """Build the seven-page demo deck of `name` on `ground`; a page the language refuses raises naming both."""
+    """Build the demo deck, a page of each kind, of `name` on `ground`; a page the language refuses raises naming both."""
     prs = dk.blank_deck(13.333, 7.5)
     k = vl.use(name, prs, ground=ground)
     for page, fields, image in demo_pages(name):
         try:
-            getattr(k, page)(k.new_slide(), image=image, **fields)
+            getattr(k, page)(k.new_slide(), **(fields if page in FIGURES else dict(fields, image=image)))
         except Exception as e:  # noqa: BLE001 — every refusal is reported the same way, with its own words
             raise ExportError("{}.{} ({} ground) refused the shared demo text: {}: {} — the page set must be whole, "
                               "so nothing was written for it".format(name, page, ground, type(e).__name__, e)) from None
@@ -110,14 +123,15 @@ def demo_deck(name, ground, out_pptx):
 
 def deck_fingerprint(pptx):
     """sha256 of everything in a built deck that a render draws — slides, their relationships, every picture and
-    texture (ppt/media), theme, masters and layouts — i.e. every part but docProps. A slide-XML-only hash
+    texture (ppt/media), theme, masters and layouts — i.e. every part but docProps and a chart's workbook (its zip carries the time it was written; the
+    values a render draws are in the chart's own XML). A slide-XML-only hash
     (visual_languages.sample_fingerprint) stays the same when a photo is re-shot or a grain tile changes, so renders
     made from the old pictures would have been called fresh."""
     import hashlib
     import zipfile
     h = hashlib.sha256()
     with zipfile.ZipFile(str(pptx)) as z:
-        for n in sorted(n for n in z.namelist() if not n.startswith("docProps/")):
+        for n in sorted(n for n in z.namelist() if not n.startswith(("docProps/", "ppt/embeddings/"))):
             h.update(n.encode("utf-8") + b"\0" + z.read(n) + b"\0")
     return h.hexdigest()
 

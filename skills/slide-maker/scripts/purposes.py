@@ -259,7 +259,7 @@ PURPOSES = (
         binds_on=("conference talk", "conference presentation", "miccai", "ismrm", "cvpr", "neurips",
                   "oral presentation", "spotlight talk", "annual conference", "会议报告", "大会报告", "口头报告",
                   # a learned society's or a trade body's yearly meeting shares two characters with a company's year-end party
-                  "学术年会", "学会年会", "协会年会", "年会报告", "年会论文"),
+                  "学术年会", "行业年会", "学会年会", "协会年会", "年会报告", "年会论文"),
         required_sections=(
             ("contribution", ("contribution", "we propose", "our method", "this work", "novelty",
                               "我们提出", "本文", "贡献")),
@@ -761,7 +761,7 @@ PURPOSES = (
                   "year-end party", "end-of-year party", "new year party", "new year's party", "christmas party", "holiday party",
                   "anniversary celebration", "anniversary party", "company anniversary", "wedding reception", "wedding party",
                   "wedding ceremony", "wedding slideshow", "our wedding", "birthday party", "birthday slideshow", "birthday celebration",
-                  "retirement party", "farewell party", "graduation ceremony", "graduation party", "opening ceremony",
+                  "retirement party", "farewell party", "annual party", "annual dinner", "staff party", "company party", "office party", "graduation ceremony", "graduation party", "opening ceremony",
                   "年会", "尾牙", "晚会", "晚宴", "年终盛典", "年度盛典", "盛典", "庆典", "周年庆", "颁奖典礼", "颁奖礼", "表彰大会", "庆功", "答谢宴", "团拜会",
                   "婚礼", "寿宴", "生日会", "生日派对", "毕业典礼", "开幕式", "欢送会",
                   "忘年会", "新年会", "授賞式", "表彰式", "結婚式", "祝賀会", "周年記念", "卒業式", "송년회", "신년회", "시상식", "결혼식", "졸업식",
@@ -833,6 +833,11 @@ def not_a_genre(recorded: str):
     return None
 
 
+# a deck ABOUT a party is no party: its budget, the plan the manager approves, a study of its presents
+_ABOUT_A_PARTY = re.compile(r"(年会|晚会|晚宴|庆典|周年庆|活动)的?(策划|方案|预算|筹备|执行|复盘|礼品|费用|采购)|策划案|策划方案|审批|报批|调研"
+                            r"|\b(budget|proposal|spending|analysis|survey|history of|lecture|organi[sz]ing an?)\b")
+
+
 def match(recorded: str):
     """The Purpose a recorded purpose/goal string binds to, or None.
 
@@ -848,6 +853,8 @@ def match(recorded: str):
         return named[0] if named else BY_NAME[blob.strip()]
     best = None
     for p in PURPOSES:
+        if p.name == "celebration" and _ABOUT_A_PARTY.search(blob):
+            continue
         for term in p.binds_on:
             if term in blob:
                 # longest term wins: "progress review" should beat a bare "review" elsewhere

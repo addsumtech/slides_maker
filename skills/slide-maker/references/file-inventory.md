@@ -846,7 +846,7 @@ waiver once carried a whole deck through `all hand-off gates pass` with no indep
   collide; prints the `check_vl_contract.py` NEXT line that names what is still to do.
 - `vl_library_export.py` — `vl_library_export.py --site <slides_maker-site> [--no-render] [--only ID …] [--check]`:
   writes the visual-language library page's data and images (`languages/library.json`, each ground's sample sheet,
-  and the seven page types rendered from one shared demo text) from the manifests; writes only under
+  and the page types (a process and a chart page among them) rendered from one shared demo text) from the manifests; writes only under
   `<site>/languages/`, removes media of a language that left the skill, keeps each `added_at`; `--check` exits 1
   naming every stale language (data, sample sheet, or renders older than the demo deck).
 - `vl_docs.py` — `--write` / `--check` the `vl:NAME` marker blocks (counts, the drawn list, the offer

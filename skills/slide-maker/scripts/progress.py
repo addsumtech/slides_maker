@@ -107,9 +107,11 @@ def _look_open(deck_dir):
     """No record in the folder names a look the user chose: that choice comes before any plan."""
     for name in RECORDS:
         try:
-            if json.loads((Path(deck_dir) / name).read_text(encoding="utf-8"))["direction_gate"]["picked"]:
+            rec = json.loads((Path(deck_dir) / name).read_text(encoding="utf-8"))
+            gate = (rec.get("design_plan") or rec.get("design") or rec).get("direction_gate")   # the shared record, Codex's, or bare
+            if gate if isinstance(gate, str) else (gate or {}).get("picked"):       # "n/a - locked template" is settled too
                 return False
-        except (OSError, ValueError, KeyError, TypeError):
+        except (OSError, ValueError, AttributeError):
             continue
     return True
 

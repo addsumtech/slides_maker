@@ -353,6 +353,22 @@ def main():
         ch = next(sh.chart for sh in s.shapes if getattr(sh, "has_chart", False) and sh.has_chart)
         check((ch.category_axis.tick_label_position == TL.LOW) == (min(vals) < 0) and ch.value_axis.maximum_scale != 0,
               "bars under zero do not cross the category names, and an all-zero chart keeps a real axis ({})".format(vals))
+    with contextlib.redirect_stdout(io.StringIO()):
+        ks = vl.use("starlit", prs)
+        for vals in ([40, 52, -6, 81], [40, 52, 6, 81]):
+            s = ks.new_slide()
+            ks.chart(s, title="Profit", categories=["Q1", "Q2", "Q3", "Q4"], series=[("Profit", vals)], lead=3)
+            xml = next(sh.chart for sh in s.shapes if getattr(sh, "has_chart", False) and sh.has_chart)._chartSpace.xml
+            check(("gradFill" in xml) == (min(vals) > 0), "a bar under the line does not fade out at its value ({})".format(vals))
+    # five steps on a 4:3 page: every electron stays in its own tile, and a pixel path is a path or absent
+    small = dk.blank_deck(10, 7.5)
+    five = [("Ask", "One line"), ("Look", "One line"), ("Mend", "One line"), ("Test", "One line"), ("Hand over", "One line")]
+    with contextlib.redirect_stdout(io.StringIO()):
+        s = (kp := vl.use("periodic", small)).new_slide()
+        kp.process(s, title="Five steps", steps=five, lead=3)
+    boxes = [(sh.left, sh.left + sh.width) for sh in s.shapes if sh.height > 2.4 * 914400 and sh.width < 2.4 * 914400]
+    rings = [(sh.left, sh.left + sh.width) for sh in s.shapes if 0.3 * 914400 < sh.width < 1.6 * 914400 and abs(sh.width - sh.height) < 9144 * 2 and not (sh.has_text_frame and sh.text_frame.text)]
+    check(len(set(boxes)) == 5 and rings and all(any(a <= l and r <= b for a, b in boxes) for l, r in rings), "periodic, 4:3: each atom inside its tile ({} tiles, {} rings)".format(len(set(boxes)), len(rings)))
     # a value over a column: on one line with its unit, clear of its neighbours, or carried by a value axis
     from pptx.oxml.ns import qn
     for shown, want in ((("0.0\" km/h\"", 113.3), "113.3 km/h"), (("0.0%", 0.256), "25.6%"), (("#,##0", 1234567), "1,234,567"),

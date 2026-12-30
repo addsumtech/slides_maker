@@ -102,6 +102,8 @@ def _features(d):
         "density": str(d.get("density", "minimal")).strip().lower(),
         "comp": (_checked(d, "cover", _COVERS), _checked(d, "skeleton", _SKELETONS)),
         "drawn": bool(d.get("draw")),
+        # built from drawings of its own, on no ready-made look: option_pages.py compared the pages themselves (alike)
+        "seen": bool(d.get("draw") and not d.get("vl") and isinstance(d.get("pages"), dict) and d["pages"].get("files")),
         "form": None if d.get("vl") or d.get("dna") or d.get("draw") else d.get("form"),
     }
 
@@ -124,8 +126,10 @@ def _pair(a, b):
     matched = [k for k, v in axes.items() if v]
     # Pages drawn for the topic are not a recolouring of pages that are not: with a brand colour, the drawn option and the
     # structured one share it, and a plain sans, and stay two different decks (2026-12-24). Same composition too: one look.
-    # Two structured decks in different forms put everything in other places, in one brand's colour too.
-    two_decks = a["drawn"] != b["drawn"] and not axes["composition"] or bool(a["form"] and b["form"] and a["form"] != b["form"])
+    # Two structured decks in different forms put everything in other places, in one brand's colour too. Two whose pages are
+    # drawn and built are judged by those pages: the tokens beside them are what --new wrote for both (2026-12-30).
+    two_decks = (a["drawn"] != b["drawn"] and not axes["composition"] or bool(a["form"] and b["form"] and a["form"] != b["form"])
+                 or a["seen"] and b["seen"])
     return {"a": a["name"], "b": b["name"], "palette_distance": round(pal, 1),
             "same_mode": a["mode"] == b["mode"],
             "matched_axes": matched, "too_similar": len(matched) >= 3 and not two_decks,
